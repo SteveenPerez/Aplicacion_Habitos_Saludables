@@ -1,0 +1,2915 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hábitos Saludables — Prototipo UI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #E9E5DA;
+      --bg-screen: #F7F5EE;
+      --bg-card: #EFECE4;
+      --bg-card-soft: #F3F0E8;
+      --bg-card-sage: #DCE4DF;
+      --bg-white: #FFFFFF;
+      --bg-nav: #E2E7E2;
+
+      --forest-900: #133C2B;
+      --forest-800: #1A4734;
+      --forest-700: #2E5A47;
+      --forest-600: #4A6F5E;
+      --forest-500: #6C8B7D;
+
+      --mint-bg: #BCE8CE;
+      --mint-text: #133C2B;
+
+      --peach-bg: #FADCD0;
+      --peach-text: #8C3315;
+
+      --terracotta: #E85D1A;
+      --danger-bg: #FADAD8;
+      --danger-text: #B91C1C;
+
+      --text-primary: #14241C;
+      --text-secondary: #536159;
+      --text-muted: #849089;
+
+      --border-subtle: rgba(20, 36, 28, 0.08);
+      --shadow-card: 0 2px 10px rgba(19, 60, 43, 0.04);
+      --shadow-fab: 0 8px 20px rgba(19, 60, 43, 0.28);
+      --shadow-phone: 0 24px 60px rgba(20, 36, 28, 0.16), 0 0 0 1px rgba(20, 36, 28, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Barra superior de control para escritorio / vista previa de pantallas */
+    .preview-toolbar {
+      width: 100%;
+      background: rgba(247, 245, 238, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .toolbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--forest-900);
+      margin-right: 8px;
+    }
+
+    .toolbar-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    .toolbar-btn {
+      border: 1px solid rgba(19, 60, 43, 0.14);
+      background: var(--bg-white);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .toolbar-btn:hover {
+      background: var(--bg-card);
+    }
+
+    .toolbar-btn.active {
+      background: var(--forest-900);
+      color: #FFFFFF;
+      border-color: var(--forest-900);
+    }
+
+    .toolbar-btn.mode-btn {
+      background: var(--mint-bg);
+      color: var(--forest-900);
+      border-color: transparent;
+      margin-left: 6px;
+    }
+
+    /* Contenedor principal */
+    .stage {
+      width: 100%;
+      max-width: 1480px;
+      padding: 24px 16px 48px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 28px;
+      flex-wrap: wrap;
+    }
+
+    /* Marco de dispositivo móvil */
+    .phone-frame {
+      width: 100%;
+      max-width: 392px;
+      min-height: 844px;
+      background-color: var(--bg-screen);
+      border-radius: 36px;
+      box-shadow: var(--shadow-phone);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: transform 0.25s ease;
+    }
+
+    .stage:not(.grid-mode) .phone-frame {
+      display: none;
+    }
+
+    .stage:not(.grid-mode) .phone-frame.active-screen {
+      display: flex;
+    }
+
+    .stage.grid-mode .phone-frame {
+      display: flex;
+    }
+
+    @media (max-width: 480px) {
+      .preview-toolbar {
+        padding: 8px 10px;
+      }
+      .toolbar-brand,
+      .toolbar-btn.mode-btn {
+        display: none;
+      }
+      .stage {
+        padding: 0;
+      }
+      .phone-frame {
+        max-width: 100%;
+        min-height: calc(100vh - 46px);
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+
+    /* Barra de estado Android */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 22px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Contenido desplazable de pantalla */
+    .screen-body {
+      flex: 1;
+      padding: 6px 20px 24px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .screen-body.has-bottom-nav {
+      padding-bottom: 92px;
+    }
+
+    /* AppBars */
+    .app-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 20px 10px;
+      flex-shrink: 0;
+    }
+
+    .app-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .app-bar-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .app-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(19, 60, 43, 0.07);
+    }
+
+    .icon-btn.solid-forest {
+      background: var(--forest-900);
+      color: #FFFFFF;
+    }
+
+    .icon-btn.soft-circle {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    /* =========================================================
+       PANTALLA 1: INICIAR SESIÓN / REGISTRARSE
+       ========================================================= */
+    .login-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-top: 8px;
+      margin-bottom: 20px;
+    }
+
+    /* Nota: En la imagen de referencia el círculo superior mostraba un marcador roto ("Logotipo Hábitos");
+       se reemplaza con el emblema vectorial coherente de bienestar en verde bosque. */
+    .brand-logo-circle {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: #ECE9E0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      box-shadow: inset 0 0 0 1px rgba(19, 60, 43, 0.06);
+    }
+
+    .login-title {
+      font-size: 25px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .login-subtitle {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .auth-segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #E9E6DD;
+      padding: 4px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+
+    .auth-tab {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding: 11px 12px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .auth-tab.active {
+      background: var(--forest-900);
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(19, 60, 43, 0.2);
+    }
+
+    .auth-card {
+      background: var(--bg-card);
+      border-radius: 28px;
+      padding: 20px 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .welcome-pill {
+      background: #F6F4EC;
+      border-radius: 999px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding-left: 2px;
+    }
+
+    .input-box {
+      background: var(--bg-white);
+      border-radius: 14px;
+      height: 50px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid rgba(19, 60, 43, 0.06);
+      transition: border-color 0.15s ease;
+    }
+
+    .input-box:focus-within {
+      border-color: var(--forest-900);
+    }
+
+    .input-box input {
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      width: 100%;
+    }
+
+    .input-box input::placeholder {
+      color: #939B96;
+    }
+
+    .forgot-link {
+      align-self: flex-end;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--terracotta);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+      margin-top: -4px;
+    }
+
+    .btn-primary-pill {
+      width: 100%;
+      height: 52px;
+      border-radius: 999px;
+      border: none;
+      background: var(--forest-900);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(19, 60, 43, 0.22);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .btn-primary-pill:hover {
+      background: var(--forest-800);
+    }
+
+    .btn-primary-pill:active {
+      transform: scale(0.985);
+    }
+
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin: 2px 0;
+    }
+
+    .auth-divider::before,
+    .auth-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(20, 36, 28, 0.1);
+    }
+
+    .social-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-social {
+      height: 46px;
+      border-radius: 999px;
+      border: 1px solid rgba(20, 36, 28, 0.08);
+      background: var(--bg-white);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-social:hover {
+      background: #FAF9F4;
+    }
+
+    .login-footer {
+      margin-top: auto;
+      padding-top: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .firebase-note {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .ritual-pill {
+      background: #EFECE3;
+      border-radius: 999px;
+      padding: 7px 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .dot-forest {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--forest-900);
+      display: inline-block;
+    }
+
+    .gesture-bar {
+      width: 124px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(20, 36, 28, 0.25);
+      margin-top: 14px;
+    }
+
+    /* =========================================================
+       PANTALLA 2: INICIO / CHECKLIST DIARIO
+       ========================================================= */
+    .greeting-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .date-kicker {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #B4B7AE;
+      margin-bottom: 2px;
+    }
+
+    .greeting-title {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .leaf-badge-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #E1E7E2;
+      color: var(--forest-900);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+
+    .progress-card {
+      background: var(--bg-card-soft);
+      border-radius: 24px;
+      padding: 18px 18px 16px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
+    }
+
+    .progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .progress-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .mint-pill {
+      background: var(--mint-bg);
+      color: var(--mint-text);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .progress-numbers {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .progress-fraction {
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .progress-pending {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 9px;
+      background: #DCE2DD;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--forest-900);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .progress-tip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .filter-chip {
+      border: none;
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      background: var(--bg-white);
+      color: var(--text-primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+
+    .filter-chip.active {
+      background: var(--forest-900);
+      color: #FFFFFF;
+    }
+
+    .habit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .habit-card {
+      background: var(--bg-card);
+      border-radius: 22px;
+      padding: 15px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.12s ease;
+    }
+
+    .habit-info {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .habit-badges {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-cat {
+      background: var(--bg-white);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .chip-streak {
+      background: var(--peach-bg);
+      color: var(--peach-text);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .chip-record {
+      background: var(--bg-white);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .habit-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .habit-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.3;
+    }
+
+    .habit-check-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: var(--bg-white);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.18s ease;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .habit-check-btn .ring-inner {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #727C76;
+      display: block;
+    }
+
+    .habit-check-btn.checked {
+      background: var(--forest-900);
+      color: #FFFFFF;
+    }
+
+    .encouragement-card {
+      background: var(--bg-card-soft);
+      border-radius: 20px;
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--text-secondary);
+    }
+
+    .encouragement-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--mint-bg);
+      color: var(--forest-900);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* FAB + Bottom Navigation */
+    .fab-btn {
+      position: absolute;
+      right: 18px;
+      bottom: 76px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: none;
+      background: var(--forest-900);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-fab);
+      z-index: 15;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .fab-btn:hover {
+      background: var(--forest-800);
+      transform: scale(1.04);
+    }
+
+    .bottom-nav {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 68px;
+      background: var(--bg-nav);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      align-items: center;
+      padding: 6px 12px;
+      z-index: 10;
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .nav-pill {
+      width: 58px;
+      height: 30px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .nav-item.active .nav-pill {
+      background: var(--forest-900);
+      color: #FFFFFF;
+    }
+
+    .nav-item.active span {
+      font-weight: 700;
+    }
+
+    /* =========================================================
+       PANTALLA 3: NUEVO HÁBITO
+       ========================================================= */
+    .hero-banner-card {
+      background: var(--bg-card);
+      border-radius: 24px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-banner-card::after {
+      content: '';
+      position: absolute;
+      right: -18px;
+      bottom: -24px;
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      background: rgba(188, 232, 206, 0.35);
+      pointer-events: none;
+    }
+
+    .hero-circle-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--forest-900);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .hero-banner-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .hero-banner-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.35;
+      margin-top: 2px;
+    }
+
+    .form-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .form-label-main {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .form-label-main .req {
+      color: var(--terracotta);
+    }
+
+    .form-label-main .opt {
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .char-counter {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .kicker-right {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .rounded-input-pill {
+      background: var(--bg-white);
+      border-radius: 999px;
+      height: 50px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+    }
+
+    .rounded-input-pill input {
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      width: 100%;
+    }
+
+    .rounded-input-pill input::placeholder {
+      color: #8E9691;
+    }
+
+    .rounded-textarea {
+      background: var(--bg-white);
+      border-radius: 22px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+    }
+
+    .rounded-textarea textarea {
+      width: 100%;
+      min-height: 56px;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text-primary);
+    }
+
+    .rounded-textarea textarea::placeholder {
+      color: #8E9691;
+    }
+
+    .category-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 16px;
+      scrollbar-width: none;
+    }
+
+    .category-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-pill {
+      border: none;
+      height: 38px;
+      padding: 0 15px;
+      border-radius: 999px;
+      background: var(--bg-white);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+      transition: all 0.15s ease;
+    }
+
+    .cat-pill.active {
+      background: var(--forest-900);
+      color: #FFFFFF;
+    }
+
+    .freq-card {
+      background: var(--bg-card-soft);
+      border-radius: 24px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .freq-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .all-days-btn {
+      border: none;
+      background: var(--peach-bg);
+      color: var(--peach-text);
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      padding: 6px 11px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .days-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .day-circle {
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: none;
+      background: var(--bg-white);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .day-circle.active {
+      background: var(--forest-900);
+      color: #FFFFFF;
+    }
+
+    .freq-caption {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .reminder-card {
+      background: var(--bg-card-sage);
+      border-radius: 24px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .reminder-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .reminder-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .reminder-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .reminder-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    /* Toggle Switch */
+    .switch-btn {
+      width: 50px;
+      height: 28px;
+      border-radius: 999px;
+      border: none;
+      background: #A9B5AE;
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+    }
+
+    .switch-btn.on {
+      background: var(--forest-900);
+      justify-content: flex-end;
+    }
+
+    .switch-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      color: var(--forest-900);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .time-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .time-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .time-pill {
+      background: var(--bg-white);
+      border-radius: 999px;
+      padding: 8px 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      border: none;
+      cursor: pointer;
+    }
+
+    /* =========================================================
+       PANTALLA 4: PROGRESO Y ESTADÍSTICAS
+       ========================================================= */
+    .stats-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .stats-kicker {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #C2C5BC;
+    }
+
+    .stats-title {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .period-segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #EAE7DE;
+      padding: 4px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    .period-tab {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding: 9px 10px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .period-tab.active {
+      background: var(--forest-900);
+      color: #FFFFFF;
+    }
+
+    .kpi-card {
+      background: var(--bg-card-soft);
+      border-radius: 24px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kpi-label-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .kpi-big-num {
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--forest-900);
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+
+    .kpi-big-num span {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .donut-ring {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: conic-gradient(var(--forest-900) 0% 84%, #DCE2DD 84% 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .donut-inner {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--bg-card-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--forest-900);
+    }
+
+    .kpi-meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 14px 0 7px;
+    }
+
+    .kpi-meta-row .meta-goal {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .kpi-quote {
+      font-size: 11.5px;
+      font-style: italic;
+      color: var(--text-secondary);
+      line-height: 1.35;
+      margin-top: 10px;
+    }
+
+    .chart-card {
+      background: var(--bg-white);
+      border-radius: 26px;
+      padding: 18px 16px 16px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .chart-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .chart-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .goal-badge {
+      background: #EFECE3;
+      border-radius: 999px;
+      padding: 5px 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .bars-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      align-items: end;
+      padding-top: 4px;
+      margin-bottom: 14px;
+    }
+
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bar-pct {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .bar-pill {
+      width: 100%;
+      max-width: 28px;
+      border-radius: 999px;
+      display: flex;
+      justify-content: center;
+      padding-top: 7px;
+      color: #FFFFFF;
+      transition: height 0.3s ease;
+    }
+
+    .bar-day {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .chart-footer {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(20, 36, 28, 0.06);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .chart-footer-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      line-height: 1.3;
+    }
+
+    .section-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .section-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .active-count-pill {
+      background: var(--peach-bg);
+      color: var(--peach-text);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .streak-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .streak-card {
+      background: var(--bg-card);
+      border-radius: 20px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .streak-top {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .streak-icon-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--bg-white);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .streak-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .streak-name-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .streak-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .streak-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .streak-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .streak-best {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mindful-tip-card {
+      background: #E4E8E4;
+      border-radius: 20px;
+      padding: 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .mindful-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--forest-900);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .mindful-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+    }
+
+    .mindful-text {
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================
+       PANTALLA 5: PERFIL HÁBITOS SALUDABLES
+       ========================================================= */
+    .profile-hero-card {
+      background: linear-gradient(180deg, #E8ECE7 0%, #EFECE5 100%);
+      border-radius: 28px;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .avatar-wrapper {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .avatar-circle {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: var(--forest-900);
+      color: #FFFFFF;
+      font-size: 24px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .avatar-leaf-badge {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--mint-bg);
+      color: var(--forest-900);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #ECEBE4;
+    }
+
+    .profile-name {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .profile-email {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      margin-bottom: 10px;
+    }
+
+    .member-pill {
+      background: var(--bg-white);
+      border-radius: 999px;
+      padding: 5px 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .metric-box {
+      background: var(--bg-white);
+      border-radius: 22px;
+      padding: 14px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .metric-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .metric-icon.stone {
+      background: #EFECE4;
+      color: var(--forest-900);
+    }
+
+    .metric-icon.peach {
+      background: var(--peach-bg);
+      color: var(--peach-text);
+    }
+
+    .metric-icon.mint {
+      background: var(--mint-bg);
+      color: var(--forest-900);
+    }
+
+    .metric-val {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .metric-val.sync {
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .metric-lbl {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.2;
+    }
+
+    .settings-group-card {
+      background: var(--bg-card);
+      border-radius: 24px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .settings-row {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .settings-row:not(:last-child) {
+      border-bottom: 1px solid rgba(20, 36, 28, 0.06);
+    }
+
+    .settings-row:hover {
+      background: rgba(19, 60, 43, 0.04);
+    }
+
+    .settings-icon-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #F7F5EE;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .settings-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .settings-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .settings-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .privacy-card {
+      background: var(--bg-card-soft);
+      border-radius: 22px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      margin-bottom: 16px;
+    }
+
+    .privacy-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+    }
+
+    .privacy-text {
+      font-size: 11px;
+      line-height: 1.42;
+      color: var(--text-secondary);
+    }
+
+    .btn-logout {
+      width: 100%;
+      height: 48px;
+      border-radius: 999px;
+      border: none;
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+
+    .btn-logout:hover {
+      filter: brightness(0.97);
+    }
+
+    /* Toast de retroalimentación */
+    .toast-banner {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: var(--forest-900);
+      color: #FFFFFF;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+      z-index: 999;
+      opacity: 0;
+      transition: all 0.28s ease;
+      pointer-events: none;
+    }
+
+    .toast-banner.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Barra de navegación entre las 5 pantallas del prototipo -->
+  <nav class="preview-toolbar" aria-label="Selector de pantallas del prototipo">
+    <div class="toolbar-brand">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+      <span>Hábitos Saludables</span>
+    </div>
+    <div class="toolbar-pills">
+      <button class="toolbar-btn" data-target="view-login" onclick="switchScreen('view-login')">1. Iniciar Sesión</button>
+      <button class="toolbar-btn active" data-target="view-inicio" onclick="switchScreen('view-inicio')">2. Inicio</button>
+      <button class="toolbar-btn" data-target="view-nuevo" onclick="switchScreen('view-nuevo')">3. Nuevo Hábito</button>
+      <button class="toolbar-btn" data-target="view-estadisticas" onclick="switchScreen('view-estadisticas')">4. Estadísticas</button>
+      <button class="toolbar-btn" data-target="view-perfil" onclick="switchScreen('view-perfil')">5. Perfil</button>
+      <button class="toolbar-btn mode-btn" id="btn-grid-toggle" onclick="toggleGridMode()">Ver 5 pantallas</button>
+    </div>
+  </nav>
+
+  <main class="stage" id="stage">
+
+    <!-- =========================================================
+         VISTA 1: INICIAR SESIÓN / REGISTRARSE
+         ========================================================= -->
+    <section class="phone-frame" id="view-login" aria-label="Pantalla Iniciar Sesión">
+      <div class="status-bar">
+        <span>9:41</span>
+        <div class="status-icons">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9zM1.5 10l1.4 1.4C5.4 9.2 8.5 8 12 8s6.6 1.2 9.1 3.4L22.5 10C19.6 7.5 16 6 12 6S4.4 7.5 1.5 10z"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M2 22h20V2z"/></svg>
+          <svg width="12" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+        </div>
+      </div>
+
+      <div class="screen-body">
+        <div class="login-header">
+          <div class="brand-logo-circle" title="Logotipo Hábitos Saludables">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#133C2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+            </svg>
+          </div>
+          <h1 class="login-title">Hábitos Saludables</h1>
+          <p class="login-subtitle">Cultiva tu bienestar día a día</p>
+        </div>
+
+        <div class="auth-segmented">
+          <button type="button" class="auth-tab active" id="tab-login" onclick="setAuthMode('login')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            <span>Iniciar Sesión</span>
+          </button>
+          <button type="button" class="auth-tab" id="tab-register" onclick="setAuthMode('register')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+            <span>Registrarse</span>
+          </button>
+        </div>
+
+        <form class="auth-card" onsubmit="handleAuthSubmit(event)">
+          <div class="welcome-pill">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#133C2B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-9"/><path d="M12 13C12 8 7 5 3 6c0 5 3 8 9 7Z"/><path d="M12 13c0-5 5-8 9-7 0 5-3 8-9 7Z"/></svg>
+            <span id="auth-greeting-text">Nos alegra verte de nuevo por aquí</span>
+          </div>
+
+          <div class="field-group" id="register-name-group" style="display:none;">
+            <label class="field-label" for="input-name">Nombre completo</label>
+            <div class="input-box">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#536159" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <input id="input-name" type="text" placeholder="Steveen Pérez Polania" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="input-email">Correo electrónico</label>
+            <div class="input-box">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#536159" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              <input id="input-email" type="email" placeholder="tu.correo@ejemplo.com" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="input-pass">Contraseña</label>
+            <div class="input-box">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#536159" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <input id="input-pass" type="password" value="••••••••" placeholder="••••••••" />
+              <button type="button" class="icon-btn" style="width:28px;height:28px;" onclick="togglePasswordVisibility()" aria-label="Mostrar contraseña">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#536159" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <a class="forgot-link" id="forgot-link" onclick="showToast('Enlace de restablecimiento enviado por Firebase Auth')">¿Olvidaste tu contraseña?</a>
+
+          <button type="submit" class="btn-primary-pill">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            <span id="auth-submit-label">Iniciar Sesión</span>
+          </button>
+
+          <div class="auth-divider">o continúa con calma</div>
+
+          <div class="social-row">
+            <button type="button" class="btn-social" onclick="switchScreen('view-inicio')">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#133C2B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 12h-9"/></svg>
+              <span>Google</span>
+            </button>
+            <button type="button" class="btn-social" onclick="switchScreen('view-inicio')">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#133C2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/><path d="M5 19.5C5.5 18 6 15 6 12c0-.7.12-1.37.34-2"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/></svg>
+              <span>Biometría</span>
+            </button>
+          </div>
+        </form>
+
+        <div class="login-footer">
+          <div class="firebase-note">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#133C2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span>Acceso seguro con Firebase Auth</span>
+          </div>
+          <div class="ritual-pill">
+            <span class="dot-forest"></span>
+            <span>Cada pequeño ritual cuenta hoy</span>
+          </div>
+          <div class="gesture-bar"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VISTA 2: INICIO / CHECKLIST DIARIO
+         ========================================================= -->
+    <section class="phone-frame active-screen" id="view-inicio" aria-label="Pantalla Inicio">
+      <div class="status-bar">
+        <span>9:41</span>
+        <div class="status-icons">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9zM1.5 10l1.4 1.4C5.4 9.2 8.5 8 12 8s6.6 1.2 9.1 3.4L22.5 10C19.6 7.5 16 6 12 6S4.4 7.5 1.5 10z"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M2 22h20V2z"/></svg>
+          <svg width="12" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+        </div>
+      </div>
+
+      <header class="app-bar">
+        <div class="app-bar-left">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#133C2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-9"/><path d="M12 13C12 8 7 5 3 6c0 5 3 8 9 7Z"/><path d="M12 13c0-5 5-8 9-7 0 5-3 8-9 7Z"/></svg>
+          <span class="app-bar-title">Inicio</span>
+        </div>
+        <div class="app-bar-actions">
+          <button type="button" class="icon-btn" onclick="showToast('Sin notificaciones pendientes')" aria-label="Notificaciones">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          </button>
+          <button type="button" class="icon-btn solid-forest" onclick="switchScreen('view-perfil')" aria-label="Ir a perfil">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="screen-body has-bottom-nav">
+        <div class="greeting-row">
+          <div>
+            <div class="date-kicker">LUNES, 30 DE NOVIEMBRE</div>
+            <h2 class="greeting-title">Hola, Steveen</h2>
+          </div>
+          <div class="leaf-badge-circle">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+          </div>
+        </div>
+
+        <div class="progress-card">
+          <div class="progress-top">
+            <div class="progress-label">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#133C2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+              <span>Progreso de hoy</span>
+            </div>
+            <span class="mint-pill" id="home-pct-badge">75%</span>
+          </div>
+
+          <div class="progress-numbers">
+            <div class="progress-fraction" id="home-fraction">3 de 4 hábitos</div>
+            <div class="progress-pending" id="home-pending">1 pendiente</div>
+          </div>
+
+          <div class="progress-track">
+            <div class="progress-fill" id="home-progress-fill" style="width: 75%;"></div>
+          </div>
+
+          <div class="progress-tip">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8C3315" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+            <span id="home-tip-text">¡Casi listo! Solo falta un paso para un día perfecto.</span>
+          </div>
+        </div>
+
+        <div class="filter-row">
+          <button type="button" class="filter-chip active" id="chip-hoy" onclick="setHomeFilter('hoy')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>Hoy</span>
+          </button>
+          <button type="button" class="filter-chip" id="chip-todos" onclick="setHomeFilter('todos')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="6" x="3" y="4" rx="2"/><rect width="18" height="6" x="3" y="14" rx="2"/></svg>
+            <span>Todos</span>
+          </button>
+        </div>
+
+        <div class="habit-list" id="home-habit-list">
+          <!-- Renderizado dinámico con datos exactos de la referencia -->
+        </div>
+
+        <div class="encouragement-card">
+          <div class="encouragement-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-9"/><path d="M12 13C12 8 7 5 3 6c0 5 3 8 9 7Z"/><path d="M12 13c0-5 5-8 9-7 0 5-3 8-9 7Z"/></svg>
+          </div>
+          <span>Racha semanal en un 85% de constancia. Respira y avanza a tu propio compás.</span>
+        </div>
+      </div>
+
+      <button type="button" class="fab-btn" onclick="switchScreen('view-nuevo')" aria-label="Crear nuevo hábito">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+
+      <nav class="bottom-nav" aria-label="Navegación inferior">
+        <button type="button" class="nav-item active" onclick="switchScreen('view-inicio')">
+          <div class="nav-pill">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </div>
+          <span>Inicio</span>
+        </button>
+        <button type="button" class="nav-item" onclick="switchScreen('view-estadisticas')">
+          <div class="nav-pill">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </div>
+          <span>Estadísticas</span>
+        </button>
+        <button type="button" class="nav-item" onclick="switchScreen('view-perfil')">
+          <div class="nav-pill">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <span>Perfil</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- =========================================================
+         VISTA 3: NUEVO HÁBITO
+         ========================================================= -->
+    <section class="phone-frame" id="view-nuevo" aria-label="Pantalla Nuevo Hábito">
+      <div class="status-bar">
+        <span>9:41</span>
+        <div class="status-icons">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9zM1.5 10l1.4 1.4C5.4 9.2 8.5 8 12 8s6.6 1.2 9.1 3.4L22.5 10C19.6 7.5 16 6 12 6S4.4 7.5 1.5 10z"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M2 22h20V2z"/></svg>
+          <svg width="12" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+        </div>
+      </div>
+
+      <header class="app-bar">
+        <div class="app-bar-left">
+          <button type="button" class="icon-btn" onclick="switchScreen('view-inicio')" aria-label="Volver">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <span class="app-bar-title">Nuevo Hábito</span>
+        </div>
+        <button type="button" class="icon-btn solid-forest" onclick="switchScreen('view-perfil')" aria-label="Perfil">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </button>
+      </header>
+
+      <form class="screen-body" onsubmit="handleCreateHabit(event)">
+        <div class="hero-banner-card">
+          <div class="hero-circle-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>
+          </div>
+          <div>
+            <div class="hero-banner-title">Cultiva tu bienestar</div>
+            <div class="hero-banner-sub">Cada pequeño ritual florece con paciencia y constancia.</div>
+          </div>
+        </div>
+
+        <div class="form-label-row">
+          <label class="form-label-main" for="new-habit-title">Título del hábito <span class="req">*</span></label>
+          <span class="char-counter" id="title-char-count">0/50</span>
+        </div>
+        <div class="rounded-input-pill">
+          <input id="new-habit-title" type="text" maxlength="50" placeholder="Ej. Tomar 2L de agua fresca" oninput="updateCharCount(this)" />
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#133C2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-9"/><path d="M12 13C12 8 7 5 3 6c0 5 3 8 9 7Z"/><path d="M12 13c0-5 5-8 9-7 0 5-3 8-9 7Z"/></svg>
+        </div>
+
+        <div class="form-label-row">
+          <label class="form-label-main" for="new-habit-desc">Descripción <span class="opt">(opcional)</span></label>
+        </div>
+        <div class="rounded-textarea">
+          <textarea id="new-habit-desc" placeholder="Detalles o meta diaria: Llevar mi botella reutilizable a todos lados..."></textarea>
+        </div>
+
+        <div class="form-label-row">
+          <span class="form-label-main">Categoría</span>
+          <span class="kicker-right">ELIGE UNA</span>
+        </div>
+        <div class="category-scroll" id="category-pills">
+          <button type="button" class="cat-pill active" data-cat="Hidratación" onclick="selectCategory(this)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>
+            <span>Hidratación</span>
+          </button>
+          <button type="button" class="cat-pill" data-cat="Ejercicio" onclick="selectCategory(this)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m7 21 3-4 2.5 2.5L15 15"/><path d="M6 12c1.5-2 4-3 6-2l3 3h4"/></svg>
+            <span>Ejercicio</span>
+          </button>
+          <button type="button" class="cat-pill" data-cat="Alimentación" onclick="selectCategory(this)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></svg>
+            <span>Alimentación</span>
+          </button>
+          <button type="button" class="cat-pill" data-cat="Sueño" onclick="selectCategory(this)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <span>Sueño</span>
+          </button>
+          <button type="button" class="cat-pill" data-cat="Bienestar Mental" onclick="selectCategory(this)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span>Bienestar Mental</span>
+          </button>
+        </div>
+
+        <div class="freq-card">
+          <div class="freq-top">
+            <span class="form-label-main">Frecuencia semanal</span>
+            <button type="button" class="all-days-btn" onclick="selectAllDays()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span>TODOS LOS DÍAS</span>
+            </button>
+          </div>
+
+          <div class="days-row" id="days-selector">
+            <button type="button" class="day-circle active" onclick="toggleDay(this)">L</button>
+            <button type="button" class="day-circle" onclick="toggleDay(this)">M</button>
+            <button type="button" class="day-circle active" onclick="toggleDay(this)">X</button>
+            <button type="button" class="day-circle" onclick="toggleDay(this)">J</button>
+            <button type="button" class="day-circle active" onclick="toggleDay(this)">V</button>
+            <button type="button" class="day-circle" onclick="toggleDay(this)">S</button>
+            <button type="button" class="day-circle" onclick="toggleDay(this)">D</button>
+          </div>
+
+          <div class="freq-caption" id="days-caption">3 días seleccionados por semana</div>
+        </div>
+
+        <div class="reminder-card">
+          <div class="reminder-top">
+            <div class="reminder-title-wrap">
+              <div class="reminder-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#133C2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>Recordatorio diario</span>
+              </div>
+              <div class="reminder-sub">Notificación suave para acompañar tu momento</div>
+            </div>
+            <button type="button" class="switch-btn on" id="reminder-switch" onclick="toggleReminderSwitch(this)" aria-label="Activar recordatorio">
+              <span class="switch-thumb">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+            </button>
+          </div>
+
+          <div class="time-row" id="reminder-time-row">
+            <span class="time-label">Hora preferida:</span>
+            <button type="button" class="time-pill" onclick="cycleReminderTime(this)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8C3315" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+              <span id="reminder-time-text">08:00 AM</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary-pill" style="margin-top:auto;">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Guardar Hábito</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- =========================================================
+         VISTA 4: PROGRESO Y ESTADÍSTICAS
+         ========================================================= -->
+    <section class="phone-frame" id="view-estadisticas" aria-label="Pantalla Estadísticas">
+      <div class="status-bar">
+        <span>9:41</span>
+        <div class="status-icons">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9zM1.5 10l1.4 1.4C5.4 9.2 8.5 8 12 8s6.6 1.2 9.1 3.4L22.5 10C19.6 7.5 16 6 12 6S4.4 7.5 1.5 10z"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M2 22h20V2z"/></svg>
+          <svg width="12" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+        </div>
+      </div>
+
+      <header class="app-bar">
+        <div class="app-bar-left">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#133C2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-9"/><path d="M12 13C12 8 7 5 3 6c0 5 3 8 9 7Z"/><path d="M12 13c0-5 5-8 9-7 0 5-3 8-9 7Z"/></svg>
+          <span class="app-bar-title">Inicio</span>
+        </div>
+        <div class="app-bar-actions">
+          <button type="button" class="icon-btn" onclick="showToast('Recordatorios activos')" aria-label="Notificaciones">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          </button>
+          <button type="button" class="icon-btn solid-forest" onclick="switchScreen('view-perfil')" aria-label="Perfil">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="screen-body has-bottom-nav">
+        <div class="stats-header-row">
+          <div>
+            <div class="stats-kicker">• RITUALES &amp; CONSTANCIA</div>
+            <h2 class="stats-title">Progreso y Estadísticas</h2>
+          </div>
+          <div class="icon-btn soft-circle">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+        </div>
+
+        <div class="period-segmented">
+          <button type="button" class="period-tab active" id="tab-7d" onclick="setStatsPeriod('7d')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>Últimos 7 días</span>
+          </button>
+          <button type="button" class="period-tab" id="tab-30d" onclick="setStatsPeriod('30d')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+            <span>Últimos 30 días</span>
+          </button>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div>
+              <div class="kpi-label-row">
+                <span id="stats-kpi-label">Adherencia semanal</span>
+                <span class="mint-pill" id="stats-delta-pill">↑ +6%</span>
+              </div>
+              <div class="kpi-big-num" id="stats-big-pct">84<span>%</span></div>
+            </div>
+            <div class="donut-ring" id="stats-donut">
+              <div class="donut-inner">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-meta-row">
+            <span id="stats-completed-ratio">21 de 25 hábitos cumplidos</span>
+            <span class="meta-goal">Meta: 90%</span>
+          </div>
+
+          <div class="progress-track" style="height:7px;margin-bottom:0;">
+            <div class="progress-fill" id="stats-progress-bar" style="width:84%;"></div>
+          </div>
+
+          <p class="kpi-quote">“Tu compromiso florece de forma constante esta primavera.”</p>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Cumplimiento por día</div>
+              <div class="chart-sub">Registro diario de consistencia</div>
+            </div>
+            <div class="goal-badge">
+              <span class="dot-forest"></span>
+              <span>Meta: 100%</span>
+            </div>
+          </div>
+
+          <div class="bars-grid" id="stats-bars-grid">
+            <!-- Barras generadas dinámicamente -->
+          </div>
+
+          <div class="chart-footer">
+            <div class="chart-footer-item">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#133C2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span id="stats-perfect-days">3 días con 100% perfecto</span>
+            </div>
+            <div class="chart-footer-item">
+              <span id="stats-avg-days">Promedio: 5.7 hábitos/día</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-header-row">
+          <div>
+            <div class="section-title">Mejores Rachas por Hábito</div>
+            <div class="section-sub">Celebra la constancia de tus pequeños pasos</div>
+          </div>
+          <span class="active-count-pill">4 activos</span>
+        </div>
+
+        <div class="streak-list">
+          <div class="streak-card">
+            <div class="streak-top">
+              <div class="streak-icon-circle">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>
+              </div>
+              <div class="streak-meta">
+                <div class="streak-name-row">
+                  <span class="streak-name">Tomar 2 litros de agua</span>
+                  <span class="chip-cat">Hidratación</span>
+                </div>
+                <div class="streak-sub">Ritmo de hidratación matutina</div>
+              </div>
+            </div>
+            <div class="streak-bottom">
+              <span class="chip-streak">🔥 Racha actual: 7 días</span>
+              <span class="streak-best">🏆 Mejor racha: 12 días</span>
+            </div>
+          </div>
+
+          <div class="streak-card">
+            <div class="streak-top">
+              <div class="streak-icon-circle">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m7 21 3-4 2.5 2.5L15 15"/><path d="M6 12c1.5-2 4-3 6-2l3 3h4"/></svg>
+              </div>
+              <div class="streak-meta">
+                <div class="streak-name-row">
+                  <span class="streak-name">Correr 30 minutos</span>
+                  <span class="chip-cat">Ejercicio</span>
+                </div>
+                <div class="streak-sub">Cardio y energía vital</div>
+              </div>
+            </div>
+            <div class="streak-bottom">
+              <span class="chip-streak">🔥 Racha actual: 4 días</span>
+              <span class="streak-best">🏆 Mejor racha: 8 días</span>
+            </div>
+          </div>
+
+          <div class="streak-card">
+            <div class="streak-top">
+              <div class="streak-icon-circle">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+              </div>
+              <div class="streak-meta">
+                <div class="streak-name-row">
+                  <span class="streak-name">Dormir antes de las 10:30 PM</span>
+                  <span class="chip-cat">Sueño</span>
+                </div>
+                <div class="streak-sub">Descanso reparador profundo</div>
+              </div>
+            </div>
+            <div class="streak-bottom">
+              <span class="chip-streak">🔥 Racha actual: 7 días</span>
+              <span class="streak-best">🏆 Récord personal: 7 días</span>
+            </div>
+          </div>
+
+          <div class="streak-card">
+            <div class="streak-top">
+              <div class="streak-icon-circle">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              </div>
+              <div class="streak-meta">
+                <div class="streak-name-row">
+                  <span class="streak-name">Leer 15 minutos</span>
+                  <span class="chip-cat">Bienestar Mental</span>
+                </div>
+                <div class="streak-sub">Nutrición y calma reflexiva</div>
+              </div>
+            </div>
+            <div class="streak-bottom">
+              <span class="chip-streak">🔥 Racha actual: 2 días</span>
+              <span class="streak-best">🏆 Mejor racha: 5 días</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mindful-tip-card">
+          <div class="mindful-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/></svg>
+          </div>
+          <div>
+            <div class="mindful-title">Consejo de Mindful Habit</div>
+            <div class="mindful-text">Los hábitos más duraderos son los que disfrutas realizar día a día, no solo el resultado final.</div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="fab-btn" onclick="switchScreen('view-nuevo')" aria-label="Crear nuevo hábito">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+
+      <nav class="bottom-nav" aria-label="Navegación inferior">
+        <button type="button" class="nav-item" onclick="switchScreen('view-inicio')">
+          <div class="nav-pill">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </div>
+          <span>Inicio</span>
+        </button>
+        <button type="button" class="nav-item active" onclick="switchScreen('view-estadisticas')">
+          <div class="nav-pill">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </div>
+          <span>Estadísticas</span>
+        </button>
+        <button type="button" class="nav-item" onclick="switchScreen('view-perfil')">
+          <div class="nav-pill">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <span>Perfil</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- =========================================================
+         VISTA 5: PERFIL HÁBITOS SALUDABLES
+         ========================================================= -->
+    <section class="phone-frame" id="view-perfil" aria-label="Pantalla Perfil">
+      <div class="status-bar">
+        <span>9:41</span>
+        <div class="status-icons">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9zM1.5 10l1.4 1.4C5.4 9.2 8.5 8 12 8s6.6 1.2 9.1 3.4L22.5 10C19.6 7.5 16 6 12 6S4.4 7.5 1.5 10z"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M2 22h20V2z"/></svg>
+          <svg width="12" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+        </div>
+      </div>
+
+      <header class="app-bar">
+        <div class="app-bar-left">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>
+          <span class="app-bar-title" style="font-size:18.5px;">Perfil Hábitos Saludables</span>
+        </div>
+        <button type="button" class="icon-btn" onclick="showToast('Preferencias del sistema')" aria-label="Configuración">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </header>
+
+      <div class="screen-body has-bottom-nav">
+        <div class="profile-hero-card">
+          <div class="avatar-wrapper">
+            <div class="avatar-circle">SP</div>
+            <div class="avatar-leaf-badge">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-9"/><path d="M12 13C12 8 7 5 3 6c0 5 3 8 9 7Z"/><path d="M12 13c0-5 5-8 9-7 0 5-3 8-9 7Z"/></svg>
+            </div>
+          </div>
+          <h2 class="profile-name">Steveen Pérez Polania</h2>
+          <p class="profile-email">steveensp.adso@ejemplo.com</p>
+          <div class="member-pill">
+            <span class="dot-forest"></span>
+            <span>Miembro Activo • Ritmo consciente</span>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="metric-icon stone">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/></svg>
+            </div>
+            <div class="metric-val" id="profile-active-count">6</div>
+            <div class="metric-lbl">Hábitos activos</div>
+          </div>
+
+          <div class="metric-box">
+            <div class="metric-icon peach">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+            </div>
+            <div class="metric-val">12 d</div>
+            <div class="metric-lbl">Mejor racha</div>
+          </div>
+
+          <div class="metric-box">
+            <div class="metric-icon mint">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9 15 2 2 4-4"/></svg>
+            </div>
+            <div class="metric-val sync">Sincronizado</div>
+            <div class="metric-lbl">Offline activo</div>
+          </div>
+        </div>
+
+        <div class="settings-group-card">
+          <button type="button" class="settings-row" onclick="showToast('5 categorías saludables configuradas')">
+            <div class="settings-icon-circle">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 16 9 8 9 12 2"/><rect x="4" y="14" width="6" height="6" rx="1"/><circle cx="17" cy="17" r="3"/></svg>
+            </div>
+            <div class="settings-text">
+              <div class="settings-title">Categorías de hábitos</div>
+              <div class="settings-sub">Gestionar y personalizar etiquetas</div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#536159" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
+          <button type="button" class="settings-row" onclick="showToast('Notificaciones locales activadas')">
+            <div class="settings-icon-circle">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            </div>
+            <div class="settings-text">
+              <div class="settings-title">Notificaciones locales</div>
+              <div class="settings-sub">Recordatorios automáticos en el móvil</div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#536159" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
+          <button type="button" class="settings-row" onclick="showToast('Hábitos Saludables v1.0 MVP — SENA ADSO 3407799')">
+            <div class="settings-icon-circle">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            </div>
+            <div class="settings-text">
+              <div class="settings-title">Acerca de la aplicación (v1.0 MVP)</div>
+              <div class="settings-sub">Hábitos Saludables • Hecho con calma</div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#536159" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+
+        <div class="privacy-card">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#133C2B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <div>
+            <div class="privacy-title">Privacidad y Almacenamiento Seguro</div>
+            <div class="privacy-text">Tus registros diarios residen en tu base local SQLite/Room y se respaldan encriptados con Firebase Auth. Máxima autonomía y disponibilidad sin conexión.</div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-logout" onclick="switchScreen('view-login')">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Cerrar Sesión</span>
+        </button>
+      </div>
+
+      <nav class="bottom-nav" aria-label="Navegación inferior">
+        <button type="button" class="nav-item" onclick="switchScreen('view-inicio')">
+          <div class="nav-pill">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </div>
+          <span>Inicio</span>
+        </button>
+        <button type="button" class="nav-item" onclick="switchScreen('view-estadisticas')">
+          <div class="nav-pill">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </div>
+          <span>Estadísticas</span>
+        </button>
+        <button type="button" class="nav-item active" onclick="switchScreen('view-perfil')">
+          <div class="nav-pill">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <span>Perfil</span>
+        </button>
+      </nav>
+    </section>
+
+  </main>
+
+  <div class="toast-banner" id="toast-banner" role="status" aria-live="polite"></div>
+
+  <script>
+    // Estado inicial fiel a las capturas de referencia
+    const state = {
+      filter: 'hoy',
+      selectedCategory: 'Hidratación',
+      reminderTimeIndex: 0,
+      reminderTimes: ['08:00 AM', '09:30 AM', '02:00 PM', '08:30 PM'],
+      habits: [
+        {
+          id: 1,
+          categoria: 'Hidratación',
+          racha: '5 días',
+          record: 12,
+          titulo: 'Tomar 2 litros de agua',
+          descripcion: 'Meta diaria de salud celular',
+          completado: true,
+          hoy: true
+        },
+        {
+          id: 2,
+          categoria: 'Ejercicio',
+          racha: '3 días',
+          record: 8,
+          titulo: 'Correr 30 minutos',
+          descripcion: 'Ritmo moderado en parque',
+          completado: true,
+          hoy: true
+        },
+        {
+          id: 3,
+          categoria: 'Sueño',
+          racha: '7 días',
+          record: 7,
+          titulo: 'Dormir antes de las 10:30 PM',
+          descripcion: 'Desconexión de pantallas a las 10:00 PM',
+          completado: false,
+          hoy: true
+        },
+        {
+          id: 4,
+          categoria: 'Bienestar Mental',
+          racha: '1 día',
+          record: 5,
+          titulo: 'Leer 15 minutos',
+          descripcion: 'Lectura tranquila sin notificaciones',
+          completado: false,
+          hoy: true
+        }
+      ],
+      stats: {
+        '7d': {
+          label: 'Adherencia semanal',
+          delta: '↑ +6%',
+          pct: 84,
+          ratio: '21 de 25 hábitos cumplidos',
+          perfect: '3 días con 100% perfecto',
+          avg: 'Promedio: 5.7 hábitos/día',
+          bars: [
+            { day: 'L', pct: 100, height: 118, color: '#133C2B', check: true },
+            { day: 'M', pct: 80, height: 112, color: '#395E4F', check: false },
+            { day: 'X', pct: 100, height: 118, color: '#133C2B', check: true },
+            { day: 'J', pct: 75, height: 108, color: '#537466', check: false },
+            { day: 'V', pct: 100, height: 118, color: '#133C2B', check: true },
+            { day: 'S', pct: 60, height: 92, color: '#718D81', check: false },
+            { day: 'D', pct: 80, height: 112, color: '#395E4F', check: false }
+          ]
+        },
+        '30d': {
+          label: 'Adherencia mensual',
+          delta: '↑ +11%',
+          pct: 88,
+          ratio: '106 de 120 hábitos cumplidos',
+          perfect: '14 días con 100% perfecto',
+          avg: 'Promedio: 5.9 hábitos/día',
+          bars: [
+            { day: 'L', pct: 95, height: 114, color: '#133C2B', check: true },
+            { day: 'M', pct: 85, height: 106, color: '#395E4F', check: false },
+            { day: 'X', pct: 92, height: 112, color: '#133C2B', check: true },
+            { day: 'J', pct: 82, height: 102, color: '#537466', check: false },
+            { day: 'V', pct: 96, height: 116, color: '#133C2B', check: true },
+            { day: 'S', pct: 74, height: 94, color: '#718D81', check: false },
+            { day: 'D', pct: 86, height: 108, color: '#395E4F', check: false }
+          ]
+        }
+      }
+    };
+
+    function switchScreen(targetId) {
+      const stage = document.getElementById('stage');
+      if (stage.classList.contains('grid-mode')) {
+        stage.classList.remove('grid-mode');
+        document.getElementById('btn-grid-toggle').textContent = 'Ver 5 pantallas';
+      }
+
+      document.querySelectorAll('.phone-frame').forEach(frame => {
+        frame.classList.toggle('active-screen', frame.id === targetId);
+      });
+
+      document.querySelectorAll('.toolbar-btn[data-target]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.target === targetId);
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleGridMode() {
+      const stage = document.getElementById('stage');
+      const btn = document.getElementById('btn-grid-toggle');
+      const isGrid = stage.classList.toggle('grid-mode');
+      btn.textContent = isGrid ? 'Vista individual' : 'Ver 5 pantallas';
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast-banner');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    // Pantalla 1: Login / Registro
+    function setAuthMode(mode) {
+      const isLogin = mode === 'login';
+      document.getElementById('tab-login').classList.toggle('active', isLogin);
+      document.getElementById('tab-register').classList.toggle('active', !isLogin);
+      document.getElementById('register-name-group').style.display = isLogin ? 'none' : 'flex';
+      document.getElementById('forgot-link').style.display = isLogin ? 'inline' : 'none';
+      document.getElementById('auth-greeting-text').textContent = isLogin
+        ? 'Nos alegra verte de nuevo por aquí'
+        : 'Comienza tu camino hacia hábitos conscientes';
+      document.getElementById('auth-submit-label').textContent = isLogin ? 'Iniciar Sesión' : 'Crear Cuenta';
+    }
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById('input-pass');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function handleAuthSubmit(e) {
+      e.preventDefault();
+      switchScreen('view-inicio');
+      showToast('Sesión iniciada correctamente');
+    }
+
+    // Pantalla 2: Inicio / Checklist
+    function renderHabits() {
+      const listEl = document.getElementById('home-habit-list');
+      const items = state.filter === 'hoy'
+        ? state.habits.filter(h => h.hoy)
+        : state.habits;
+
+      listEl.innerHTML = items.map(habit => `
+        <article class="habit-card">
+          <div class="habit-info">
+            <div class="habit-badges">
+              <span class="chip-cat">${habit.categoria}</span>
+              <span class="chip-streak">🔥 ${habit.racha}</span>
+              <span class="chip-record">🏆 ${habit.record}</span>
+            </div>
+            <h3 class="habit-title">${habit.titulo}</h3>
+            <p class="habit-desc">${habit.descripcion}</p>
+          </div>
+          <button
+            type="button"
+            class="habit-check-btn ${habit.completado ? 'checked' : ''}"
+            onclick="toggleHabitCheck(${habit.id})"
+            aria-label="Marcar ${habit.titulo}"
+          >
+            ${habit.completado
+              ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+              : '<span class="ring-inner"></span>'
+            }
+          </button>
+        </article>
+      `).join('');
+
+      updateHomeProgress();
+    }
+
+    function updateHomeProgress() {
+      const todayHabits = state.habits.filter(h => h.hoy);
+      const total = todayHabits.length;
+      const done = todayHabits.filter(h => h.completado).length;
+      const pending = total - done;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById('home-pct-badge').textContent = `${pct}%`;
+      document.getElementById('home-fraction').textContent = `${done} de ${total} hábitos`;
+      document.getElementById('home-pending').textContent = pending === 1 ? '1 pendiente' : `${pending} pendientes`;
+      document.getElementById('home-progress-fill').style.width = `${pct}%`;
+      document.getElementById('home-tip-text').textContent = pending === 0
+        ? '¡Felicidades! Completaste todos tus hábitos de hoy.'
+        : pending === 1
+          ? '¡Casi listo! Solo falta un paso para un día perfecto.'
+          : `Mantén el ritmo: te quedan ${pending} hábitos por completar hoy.`;
+    }
+
+    function toggleHabitCheck(id) {
+      const habit = state.habits.find(h => h.id === id);
+      if (!habit) return;
+      habit.completado = !habit.completado;
+      renderHabits();
+      showToast(habit.completado ? `Completado: ${habit.titulo}` : `Desmarcado: ${habit.titulo}`);
+    }
+
+    function setHomeFilter(filter) {
+      state.filter = filter;
+      document.getElementById('chip-hoy').classList.toggle('active', filter === 'hoy');
+      document.getElementById('chip-todos').classList.toggle('active', filter === 'todos');
+      renderHabits();
+    }
+
+    // Pantalla 3: Nuevo Hábito
+    function updateCharCount(input) {
+      document.getElementById('title-char-count').textContent = `${input.value.length}/50`;
+    }
+
+    function selectCategory(btn) {
+      document.querySelectorAll('#category-pills .cat-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      state.selectedCategory = btn.dataset.cat;
+    }
+
+    function toggleDay(btn) {
+      btn.classList.toggle('active');
+      updateDaysCaption();
+    }
+
+    function selectAllDays() {
+      document.querySelectorAll('#days-selector .day-circle').forEach(d => d.classList.add('active'));
+      updateDaysCaption();
+    }
+
+    function updateDaysCaption() {
+      const count = document.querySelectorAll('#days-selector .day-circle.active').length;
+      document.getElementById('days-caption').textContent =
+        count === 7
+          ? '7 días seleccionados (todos los días)'
+          : `${count} ${count === 1 ? 'día seleccionado' : 'días seleccionados'} por semana`;
+    }
+
+    function toggleReminderSwitch(btn) {
+      const isOn = btn.classList.toggle('on');
+      document.getElementById('reminder-time-row').style.opacity = isOn ? '1' : '0.45';
+    }
+
+    function cycleReminderTime() {
+      state.reminderTimeIndex = (state.reminderTimeIndex + 1) % state.reminderTimes.length;
+      document.getElementById('reminder-time-text').textContent = state.reminderTimes[state.reminderTimeIndex];
+    }
+
+    function handleCreateHabit(e) {
+      e.preventDefault();
+      const titleInput = document.getElementById('new-habit-title');
+      const descInput = document.getElementById('new-habit-desc');
+      const title = titleInput.value.trim();
+
+      if (!title) {
+        showToast('Ingresa un título para el hábito');
+        titleInput.focus();
+        return;
+      }
+
+      state.habits.push({
+        id: Date.now(),
+        categoria: state.selectedCategory,
+        racha: '1 día',
+        record: 1,
+        titulo: title,
+        descripcion: descInput.value.trim() || 'Meta diaria personalizada',
+        completado: false,
+        hoy: true
+      });
+
+      titleInput.value = '';
+      descInput.value = '';
+      updateCharCount(titleInput);
+      renderHabits();
+      switchScreen('view-inicio');
+      showToast(`Hábito "${title}" guardado`);
+    }
+
+    // Pantalla 4: Estadísticas
+    function setStatsPeriod(period) {
+      document.getElementById('tab-7d').classList.toggle('active', period === '7d');
+      document.getElementById('tab-30d').classList.toggle('active', period === '30d');
+
+      const data = state.stats[period];
+      document.getElementById('stats-kpi-label').textContent = data.label;
+      document.getElementById('stats-delta-pill').textContent = data.delta;
+      document.getElementById('stats-big-pct').innerHTML = `${data.pct}<span>%</span>`;
+      document.getElementById('stats-completed-ratio').textContent = data.ratio;
+      document.getElementById('stats-progress-bar').style.width = `${data.pct}%`;
+      document.getElementById('stats-donut').style.background =
+        `conic-gradient(var(--forest-900) 0% ${data.pct}%, #DCE2DD ${data.pct}% 100%)`;
+      document.getElementById('stats-perfect-days').textContent = data.perfect;
+      document.getElementById('stats-avg-days').textContent = data.avg;
+
+      const barsGrid = document.getElementById('stats-bars-grid');
+      barsGrid.innerHTML = data.bars.map(b => `
+        <div class="bar-col">
+          <span class="bar-pct">${b.pct}%</span>
+          <div class="bar-pill" style="height:${b.height}px;background:${b.color};">
+            ${b.check
+              ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+              : ''
+            }
+          </div>
+          <span class="bar-day">${b.day}</span>
+        </div>
+      `).join('');
+    }
+
+    // Inicialización
+    renderHabits();
+    setStatsPeriod('7d');
+  </script>
+</body>
+</html>
