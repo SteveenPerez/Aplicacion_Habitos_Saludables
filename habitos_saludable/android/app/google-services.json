@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1098542720213",
+    "project_id": "habitos-saludables-p23",
+    "storage_bucket": "habitos-saludables-p23.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1098542720213:android:d6c64214aa278b406cae5c",
+        "android_client_info": {
+          "package_name": "com.example.habitos_saludable"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAXfIbB3xMhgwpVeSXQLAnU54kYPuQsmz0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
