@@ -17,10 +17,7 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
+      return web;
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -58,5 +55,14 @@ class DefaultFirebaseOptions {
     messagingSenderId: '1098542720213',
     projectId: 'habitos-saludables-p23',
     storageBucket: 'habitos-saludables-p23.firebasestorage.app',
+  );
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyD6Df4gf1iUQlUFLPnop1r42rM-AcfqhZc',
+    appId: '1:1098542720213:web:c631f624ffe125336cae5c',
+    messagingSenderId: '1098542720213',
+    projectId: 'habitos-saludables-p23',
+    authDomain: 'habitos-saludables-p23.firebaseapp.com',
+    storageBucket: 'habitos-saludables-p23.firebasestorage.app',
+    measurementId: 'G-SVS3NXYEYV',
   );
 }
