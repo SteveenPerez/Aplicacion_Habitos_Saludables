@@ -1,5 +1,12 @@
 # habitos_saludable
 
+## Documentación del proyecto
+
+| Sprint | Documento | Descripción |
+| :--- | :--- | :--- |
+| Sprint 1 — Análisis y diseño | [SRS_Habitos_Saludables.docx](docs/SRS_Habitos_Saludables.docx) | SRS v1.4 (ISO/IEC/IEEE 29148): requisitos RF/RNF, MER, modelo Firestore, casos de uso, criterios de aceptación, Product Backlog (HU-01 a HU-24) y prototipos UI. |
+| Sprint 2 — Backend | [backend_api_contratos.md](docs/backend_api_contratos.md) | Contratos de servicios backend (Firebase BaaS). |
+
 A new Flutter project.
 
 ## Getting Started
