@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/habit_provider.dart';
 import '../theme/app_theme.dart';
+import 'habit_form_screen.dart';
+import 'home_screen.dart';
 
 /// Contenedor principal con navegación inferior Material Design 3 (SRS 3.3.1).
 class HomeShellScreen extends StatefulWidget {
@@ -24,7 +26,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
         : 'Usuario';
 
     final pantallas = <Widget>[
-      _InicioPlaceholder(nombre: nombre, habitProvider: habitProvider),
+      const HomeScreen(),
       const _EstadisticasPlaceholder(),
       _PerfilPlaceholder(
         nombre: nombre,
@@ -38,6 +40,21 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
 
     return Scaffold(
       body: SafeArea(child: pantallas[_indiceActual]),
+      floatingActionButton: _indiceActual == 0
+          ? FloatingActionButton(
+              backgroundColor: AppTheme.verdeBosque,
+              foregroundColor: Colors.white,
+              tooltip: 'Nuevo hábito',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const HabitFormScreen(),
+                  ),
+                );
+              },
+              child: const Icon(Icons.add),
+            )
+          : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _indiceActual,
         onDestinationSelected: (index) {
@@ -58,44 +75,6 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
             label: 'Perfil',
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InicioPlaceholder extends StatelessWidget {
-  final String nombre;
-  final HabitProvider habitProvider;
-
-  const _InicioPlaceholder({
-    required this.nombre,
-    required this.habitProvider,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Hola, $nombre',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                'Hábitos activos cargados: ${habitProvider.habitosActivos.length}',
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
-            ),
           ),
         ],
       ),
