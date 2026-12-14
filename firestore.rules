@@ -1,0 +1,60 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Coleccion de perfiles de usuario (users/{uid})
+    match /users/{userId} {
+      allow read, delete: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if isOwner(userId)
+        && request.resource.data.uid == resource.data.uid;
+    }
+
+    // Coleccion de habitos (habits/{habitId})
+    match /habits/{habitId} {
+      allow read, delete: if isSignedIn()
+        && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.titulo is string
+        && request.resource.data.titulo.size() > 0
+        && request.resource.data.diasSemana is list
+        && request.resource.data.diasSemana.size() > 0;
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId;
+    }
+
+    // Coleccion de registros diarios (habit_logs/{habitId}_{YYYY-MM-DD})
+    match /habit_logs/{logId} {
+      allow read, delete: if isSignedIn()
+        && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.habitId is string
+        && request.resource.data.fecha is string
+        && logId == request.resource.data.habitId + '_' + request.resource.data.fecha
+        && exists(/databases/$(database)/documents/habits/$(request.resource.data.habitId))
+        && get(/databases/$(database)/documents/habits/$(request.resource.data.habitId)).data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.habitId == resource.data.habitId
+        && request.resource.data.fecha == resource.data.fecha;
+    }
+
+    // Bloqueo por defecto para cualquier otra coleccion
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
