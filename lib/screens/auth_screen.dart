@@ -1,7 +1,9 @@
+import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/animated_ui.dart';
 
 /// Pantalla de Inicio de Sesión, Registro y Recuperación de contraseña (HU-01, HU-03, HU-05).
 class AuthScreen extends StatefulWidget {
@@ -204,85 +206,151 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  bool _hoverEmblema = false;
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 68,
-                      height: 68,
-                      decoration: const BoxDecoration(
-                        color: AppTheme.verdeSalvia,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.eco_outlined,
-                        size: 34,
-                        color: AppTheme.verdeBosque,
-                      ),
-                    ),
+      body: OrganicGlowBackground(
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: math.max(0, constraints.maxHeight - 48),
+                    minWidth: double.infinity,
                   ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Hábitos Saludables',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.textoOscuro,
-                        ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Cultiva tu bienestar día a día',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppTheme.textoSecundario,
-                        ),
-                  ),
-                  const SizedBox(height: 20),
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: AppTheme.verdeSalvia,
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _ModoPillButton(
-                            etiqueta: 'Iniciar Sesión',
-                            activo: !_esRegistro,
-                            onTap: () => _cambiarModo(false),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          FadeSlideIn(
+                            child: Center(
+                              child: MouseRegion(
+                                onEnter: (_) =>
+                                    setState(() => _hoverEmblema = true),
+                                onExit: (_) =>
+                                    setState(() => _hoverEmblema = false),
+                                child: AnimatedScale(
+                                  scale: _hoverEmblema ? 1.08 : 1.0,
+                                  duration: const Duration(milliseconds: 200),
+                                  curve: Curves.easeOutCubic,
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 220),
+                                    width: 72,
+                                    height: 72,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          AppTheme.verdeSalvia,
+                                          AppTheme.esmeralda
+                                              .withValues(alpha: 0.22),
+                                        ],
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: AppTheme.esmeralda.withValues(
+                                            alpha: _hoverEmblema ? 0.35 : 0.16,
+                                          ),
+                                          blurRadius: _hoverEmblema ? 22 : 12,
+                                          spreadRadius: _hoverEmblema ? 2 : 0,
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Icon(
+                                      Icons.eco_outlined,
+                                      size: 36,
+                                      color: AppTheme.verdeBosque,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                        Expanded(
-                          child: _ModoPillButton(
-                            etiqueta: 'Registrarse',
-                            activo: _esRegistro,
-                            onTap: () => _cambiarModo(true),
+                          const SizedBox(height: 14),
+                          FadeSlideIn(
+                            delayMs: 50,
+                            child: Column(
+                              children: [
+                                Text(
+                                  'Hábitos Saludables',
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.textoOscuro,
+                                      ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Cultiva tu bienestar día a día',
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(
+                                        color: AppTheme.textoSecundario,
+                                      ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: AutofillGroup(
-                        key: ValueKey<bool>(_esRegistro),
-                        child: Form(
+                          const SizedBox(height: 20),
+                          FadeSlideIn(
+                            delayMs: 100,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: AppTheme.verdeSalvia,
+                                borderRadius: BorderRadius.circular(28),
+                                border: Border.all(
+                                  color: AppTheme.bordeSuave,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: HoverPillButton(
+                                      etiqueta: 'Iniciar Sesión',
+                                      activo: !_esRegistro,
+                                      onTap: () => _cambiarModo(false),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: HoverPillButton(
+                                      etiqueta: 'Registrarse',
+                                      activo: _esRegistro,
+                                      onTap: () => _cambiarModo(true),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          FadeSlideIn(
+                            delayMs: 140,
+                            child: HoverGlowCard(
+                              padding: const EdgeInsets.all(20),
+                              child: AnimatedSize(
+                                duration: const Duration(milliseconds: 240),
+                                curve: Curves.easeOutCubic,
+                                alignment: Alignment.topCenter,
+                                child: AutofillGroup(
+                                  key: ValueKey<bool>(_esRegistro),
+                                  child: Form(
                           key: _formKey,
                           autovalidateMode: _autovalidateMode,
                           child: Column(
@@ -515,83 +583,63 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                               const SizedBox(height: 12),
                             ],
-                            FilledButton(
-                              onPressed: auth.cargando ? null : _enviarFormulario,
-                              child: auth.cargando
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.2,
-                                        color: Colors.white,
+                            GlowButtonWrapper(
+                              child: FilledButton(
+                                onPressed:
+                                    auth.cargando ? null : _enviarFormulario,
+                                child: auth.cargando
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : Text(
+                                        _esRegistro
+                                            ? 'Crear cuenta'
+                                            : 'Iniciar Sesión',
                                       ),
-                                    )
-                                  : Text(_esRegistro ? 'Crear cuenta' : 'Iniciar Sesión'),
+                              ),
                             ),
                           ],
                         ),
                       ),
                     ),
+                  ),
+                ),
+              ),
+                          const SizedBox(height: 18),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              const Icon(
+                                Icons.verified_user_outlined,
+                                size: 16,
+                                color: AppTheme.esmeralda,
+                              ),
+                              Text(
+                                'Acceso seguro con Firebase Auth',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      color: AppTheme.textoSecundario,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      const Icon(
-                        Icons.verified_user_outlined,
-                        size: 16,
-                        color: AppTheme.esmeralda,
-                      ),
-                      Text(
-                        'Acceso seguro con Firebase Auth',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppTheme.textoSecundario,
-                            ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ModoPillButton extends StatelessWidget {
-  final String etiqueta;
-  final bool activo;
-  final VoidCallback onTap;
-
-  const _ModoPillButton({
-    required this.etiqueta,
-    required this.activo,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: activo ? AppTheme.verdeBosque : Colors.transparent,
-      borderRadius: BorderRadius.circular(24),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Text(
-            etiqueta,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: activo ? Colors.white : AppTheme.textoSecundario,
-            ),
+                ),
+              );
+            },
           ),
         ),
       ),

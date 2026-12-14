@@ -55,6 +55,7 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
+        hoverColor: verdeSalvia.withValues(alpha: 0.45),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -66,22 +67,49 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: verdeBosque, width: 1.6),
+          borderSide: const BorderSide(color: esmeralda, width: 1.8),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: verdeBosque,
-          foregroundColor: Colors.white,
-          minimumSize: const Size.fromHeight(50),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return verdeBosque.withValues(alpha: 0.45);
+            }
+            if (states.contains(WidgetState.hovered)) {
+              return esmeralda;
+            }
+            return verdeBosque;
+          }),
+          foregroundColor: const WidgetStatePropertyAll<Color>(Colors.white),
+          minimumSize: const WidgetStatePropertyAll<Size>(Size.fromHeight(50)),
+          elevation: WidgetStateProperty.resolveWith((states) {
+            return states.contains(WidgetState.hovered) ? 3 : 0;
+          }),
+          shape: WidgetStatePropertyAll<OutlinedBorder>(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
           ),
-          textStyle: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
+          textStyle: const WidgetStatePropertyAll<TextStyle>(
+            TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thickness: const WidgetStatePropertyAll<double>(6),
+        radius: const Radius.circular(8),
+        interactive: true,
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.dragged)) {
+            return verdeBosque.withValues(alpha: 0.72);
+          }
+          return verdeBosque.withValues(alpha: 0.35);
+        }),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: superficieClara,

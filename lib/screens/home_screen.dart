@@ -4,6 +4,7 @@ import '../models/habit_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/habit_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/animated_ui.dart';
 import '../widgets/habit_card.dart';
 import '../widgets/progress_summary_card.dart';
 import 'habit_form_screen.dart';
@@ -101,151 +102,197 @@ class HomeScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 88),
       children: [
-        Text(
-          _fechaLegibleHoy().toUpperCase(),
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: AppTheme.textoSecundario,
-                letterSpacing: 0.8,
-              ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Hola, $nombre',
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: AppTheme.textoOscuro,
-              ),
-        ),
-        const SizedBox(height: 16),
-        ProgressSummaryCard(
-          completados: habitProvider.completadosHoyCount,
-          total: habitProvider.totalHoyCount,
-          porcentaje: habitProvider.porcentajeHoy,
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            ChoiceChip(
-              selected: habitProvider.soloHoy,
-              avatar: Icon(
-                Icons.today_outlined,
-                size: 16,
-                color: habitProvider.soloHoy
-                    ? Colors.white
-                    : AppTheme.verdeBosque,
-              ),
-              label: const Text('Hoy'),
-              selectedColor: AppTheme.verdeBosque,
-              backgroundColor: Colors.white,
-              labelStyle: TextStyle(
-                color: habitProvider.soloHoy
-                    ? Colors.white
-                    : AppTheme.textoOscuro,
-                fontWeight: FontWeight.w600,
-              ),
-              onSelected: (_) => habitProvider.cambiarFiltroSoloHoy(true),
-            ),
-            const SizedBox(width: 8),
-            ChoiceChip(
-              selected: !habitProvider.soloHoy,
-              avatar: Icon(
-                Icons.view_list_outlined,
-                size: 16,
-                color: !habitProvider.soloHoy
-                    ? Colors.white
-                    : AppTheme.verdeBosque,
-              ),
-              label: const Text('Todos'),
-              selectedColor: AppTheme.verdeBosque,
-              backgroundColor: Colors.white,
-              labelStyle: TextStyle(
-                color: !habitProvider.soloHoy
-                    ? Colors.white
-                    : AppTheme.textoOscuro,
-                fontWeight: FontWeight.w600,
-              ),
-              onSelected: (_) => habitProvider.cambiarFiltroSoloHoy(false),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        if (habitProvider.error != null) ...[
-          Container(
-            padding: const EdgeInsets.all(12),
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFEE2E2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              habitProvider.error!,
-              style: const TextStyle(color: Color(0xFF991B1B), fontSize: 13),
-            ),
-          ),
-        ],
-        if (habitProvider.cargandoHabitos && habitProvider.habitosActivos.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
-            child: Center(child: CircularProgressIndicator()),
-          )
-        else if (visibles.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  const Icon(
-                    Icons.eco_outlined,
-                    size: 40,
-                    color: AppTheme.esmeralda,
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FadeSlideIn(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _fechaLegibleHoy().toUpperCase(),
+                        style:
+                            Theme.of(context).textTheme.labelSmall?.copyWith(
+                                  color: AppTheme.textoSecundario,
+                                  letterSpacing: 0.8,
+                                ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Hola, $nombre',
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.textoOscuro,
+                            ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    habitProvider.soloHoy
-                        ? 'No tienes hábitos programados para hoy'
-                        : 'Aún no tienes hábitos activos',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                ),
+                const SizedBox(height: 16),
+                FadeSlideIn(
+                  delayMs: 50,
+                  child: ProgressSummaryCard(
+                    completados: habitProvider.completadosHoyCount,
+                    total: habitProvider.totalHoyCount,
+                    porcentaje: habitProvider.porcentajeHoy,
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Usa el botón + para crear un nuevo hábito saludable.',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppTheme.textoSecundario,
+                ),
+                const SizedBox(height: 16),
+                FadeSlideIn(
+                  delayMs: 90,
+                  child: Row(
+                    children: [
+                      ChoiceChip(
+                        selected: habitProvider.soloHoy,
+                        avatar: Icon(
+                          Icons.today_outlined,
+                          size: 16,
+                          color: habitProvider.soloHoy
+                              ? Colors.white
+                              : AppTheme.verdeBosque,
                         ),
+                        label: const Text('Hoy'),
+                        selectedColor: AppTheme.verdeBosque,
+                        backgroundColor: Colors.white,
+                        labelStyle: TextStyle(
+                          color: habitProvider.soloHoy
+                              ? Colors.white
+                              : AppTheme.textoOscuro,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        onSelected: (_) =>
+                            habitProvider.cambiarFiltroSoloHoy(true),
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        selected: !habitProvider.soloHoy,
+                        avatar: Icon(
+                          Icons.view_list_outlined,
+                          size: 16,
+                          color: !habitProvider.soloHoy
+                              ? Colors.white
+                              : AppTheme.verdeBosque,
+                        ),
+                        label: const Text('Todos'),
+                        selectedColor: AppTheme.verdeBosque,
+                        backgroundColor: Colors.white,
+                        labelStyle: TextStyle(
+                          color: !habitProvider.soloHoy
+                              ? Colors.white
+                              : AppTheme.textoOscuro,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        onSelected: (_) =>
+                            habitProvider.cambiarFiltroSoloHoy(false),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                if (habitProvider.error != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEE2E2),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      habitProvider.error!,
+                      style: const TextStyle(
+                        color: Color(0xFF991B1B),
+                        fontSize: 13,
+                      ),
+                    ),
                   ),
                 ],
-              ),
-            ),
-          )
-        else
-          ...visibles.map((habito) {
-            final aplicaHoy = habito.diasSemana.contains(diaHoy);
-            final completado = habitProvider.logsHoy[habito.id] == true;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: HabitCard(
-                habito: habito,
-                completado: completado,
-                aplicaHoy: aplicaHoy,
-                mostrarDias: !habitProvider.soloHoy,
-                onToggleCheckIn:
-                    aplicaHoy ? () => habitProvider.toggleCheckIn(habito) : null,
-                onEditar: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => HabitFormScreen(habitoExistente: habito),
+                if (habitProvider.cargandoHabitos &&
+                    habitProvider.habitosActivos.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 40),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (visibles.isEmpty)
+                  FadeSlideIn(
+                    delayMs: 120,
+                    child: HoverGlowCard(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        children: [
+                          const Icon(
+                            Icons.eco_outlined,
+                            size: 40,
+                            color: AppTheme.esmeralda,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            habitProvider.soloHoy
+                                ? 'No tienes hábitos programados para hoy'
+                                : 'Aún no tienes hábitos activos',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Usa el botón + para crear un nuevo hábito saludable.',
+                            textAlign: TextAlign.center,
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: AppTheme.textoSecundario,
+                                    ),
+                          ),
+                        ],
+                      ),
                     ),
-                  );
-                },
-                onArchivar: () =>
-                    _confirmarArchivado(context, habitProvider, habito),
-              ),
-            );
-          }),
+                  )
+                else
+                  ...List.generate(visibles.length, (index) {
+                    final habito = visibles[index];
+                    final aplicaHoy = habito.diasSemana.contains(diaHoy);
+                    final completado =
+                        habitProvider.logsHoy[habito.id] == true;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: FadeSlideIn(
+                        delayMs: (index * 45).clamp(0, 225),
+                        child: HabitCard(
+                          habito: habito,
+                          completado: completado,
+                          aplicaHoy: aplicaHoy,
+                          mostrarDias: !habitProvider.soloHoy,
+                          onToggleCheckIn: aplicaHoy
+                              ? () => habitProvider.toggleCheckIn(habito)
+                              : null,
+                          onEditar: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    HabitFormScreen(habitoExistente: habito),
+                              ),
+                            );
+                          },
+                          onArchivar: () => _confirmarArchivado(
+                            context,
+                            habitProvider,
+                            habito,
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }

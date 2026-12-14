@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/habit_model.dart';
 import '../providers/habit_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/animated_ui.dart';
 
 /// Formulario para crear o editar un hábito saludable (HU-07, HU-08, HU-11, HU-22).
 class HabitFormScreen extends StatefulWidget {
@@ -39,6 +40,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
 
   bool _guardando = false;
   bool _mostrarErrorDias = false;
+  int? _diaHover;
 
   bool get _esEdicion => widget.habitoExistente != null;
 
@@ -71,22 +73,43 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
     if (horaStr == null || !horaStr.contains(':')) {
       return const TimeOfDay(hour: 8, minute: 0);
     }
-    final partes = horaStr.split(':');
-    final h = int.tryParse(partes[0]) ?? 8;
+    final limpia = horaStr.trim().toUpperCase();
+    final esAm = limpia.endsWith('AM');
+    final esPm = limpia.endsWith('PM');
+    final soloHora = (esAm || esPm)
+        ? limpia.substring(0, limpia.length - 2).trim()
+        : limpia;
+
+    final partes = soloHora.split(':');
+    int h = int.tryParse(partes[0]) ?? 8;
     final m = int.tryParse(partes[1]) ?? 0;
+
+    if (esAm) {
+      if (h == 12) h = 0;
+    } else if (esPm) {
+      if (h < 12) h += 12;
+    }
     return TimeOfDay(hour: h.clamp(0, 23), minute: m.clamp(0, 59));
   }
 
-  String _formatearHora24(TimeOfDay hora) {
-    final hh = hora.hour.toString().padLeft(2, '0');
+  String _formatearHora12(TimeOfDay hora) {
+    final hora12 = hora.hourOfPeriod == 0 ? 12 : hora.hourOfPeriod;
+    final hh = hora12.toString().padLeft(2, '0');
     final mm = hora.minute.toString().padLeft(2, '0');
-    return '$hh:$mm';
+    final periodo = hora.period == DayPeriod.am ? 'AM' : 'PM';
+    return '$hh:$mm $periodo';
   }
 
   Future<void> _seleccionarHora() async {
     final elegida = await showTimePicker(
       context: context,
       initialTime: _horaRecordatorio,
+      builder: (context, child) {
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: false),
+          child: child!,
+        );
+      },
     );
     if (elegida != null) {
       setState(() => _horaRecordatorio = elegida);
@@ -109,7 +132,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
     final habitProvider = context.read<HabitProvider>();
     final diasOrdenados = _diasSeleccionados.toList()..sort();
     final horaGuardar =
-        _recordatorioActivo ? _formatearHora24(_horaRecordatorio) : null;
+        _recordatorioActivo ? _formatearHora12(_horaRecordatorio) : null;
 
     bool ok;
     if (_esEdicion) {
@@ -171,277 +194,373 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
       appBar: AppBar(
         title: Text(_esEdicion ? 'Editar Hábito' : 'Nuevo Hábito'),
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Card(
-                  color: AppTheme.verdeSalvia,
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: const BoxDecoration(
-                            color: AppTheme.verdeBosque,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.spa_outlined,
-                            color: Colors.white,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+      body: OrganicGlowBackground(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 600),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      FadeSlideIn(
+                        child: HoverGlowCard(
+                          color: AppTheme.verdeSalvia,
+                          padding: const EdgeInsets.all(14),
+                          child: Row(
                             children: [
-                              Text(
-                                'Cultiva tu bienestar',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleSmall
-                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: AppTheme.verdeBosque,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppTheme.esmeralda
+                                          .withValues(alpha: 0.28),
+                                      blurRadius: 10,
+                                    ),
+                                  ],
+                                ),
+                                child: const Icon(
+                                  Icons.spa_outlined,
+                                  color: Colors.white,
+                                  size: 22,
+                                ),
                               ),
-                              Text(
-                                'Cada pequeño ritual florece con paciencia y constancia.',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(color: AppTheme.textoSecundario),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Cultiva tu bienestar',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall
+                                          ?.copyWith(
+                                              fontWeight: FontWeight.w700),
+                                    ),
+                                    Text(
+                                      'Cada pequeño ritual florece con paciencia y constancia.',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: AppTheme.textoSecundario,
+                                          ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _tituloController,
-                  maxLength: 50,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Título del hábito',
-                    hintText: 'Ej. Tomar 2L de agua fresca',
-                  ),
-                  validator: (value) {
-                    if ((value?.trim() ?? '').isEmpty) {
-                      return 'El título del hábito es obligatorio.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _descripcionController,
-                  maxLines: 3,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Descripción (opcional)',
-                    hintText: 'Detalles o meta diaria...',
-                    alignLabelWithHint: true,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Categoría',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
                       ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: HabitModel.categoriasValidas.map((cat) {
-                    final seleccionada = _categoria == cat;
-                    return ChoiceChip(
-                      selected: seleccionada,
-                      avatar: Icon(
-                        AppTheme.iconoCategoria(cat),
-                        size: 16,
-                        color: seleccionada ? Colors.white : AppTheme.verdeBosque,
+                      const SizedBox(height: 16),
+                      FadeSlideIn(
+                        delayMs: 50,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TextFormField(
+                              controller: _tituloController,
+                              maxLength: 50,
+                              textCapitalization: TextCapitalization.sentences,
+                              decoration: const InputDecoration(
+                                labelText: 'Título del hábito',
+                                hintText: 'Ej. Tomar 2L de agua fresca',
+                              ),
+                              validator: (value) {
+                                if ((value?.trim() ?? '').isEmpty) {
+                                  return 'El título del hábito es obligatorio.';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              controller: _descripcionController,
+                              maxLines: 3,
+                              textCapitalization: TextCapitalization.sentences,
+                              decoration: const InputDecoration(
+                                labelText: 'Descripción (opcional)',
+                                hintText: 'Detalles o meta diaria...',
+                                alignLabelWithHint: true,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      label: Text(cat),
-                      selectedColor: AppTheme.verdeBosque,
-                      backgroundColor: Colors.white,
-                      labelStyle: TextStyle(
-                        color: seleccionada ? Colors.white : AppTheme.textoOscuro,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12.5,
-                      ),
-                      onSelected: (_) => setState(() => _categoria = cat),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
+                      const SizedBox(height: 16),
+                      FadeSlideIn(
+                        delayMs: 90,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Frecuencia semanal',
+                              'Categoría',
                               style: Theme.of(context)
                                   .textTheme
                                   .titleSmall
                                   ?.copyWith(fontWeight: FontWeight.w700),
                             ),
-                            TextButton(
-                              onPressed: () {
-                                setState(() {
-                                  _diasSeleccionados = {1, 2, 3, 4, 5, 6, 7};
-                                  _mostrarErrorDias = false;
-                                });
-                              },
-                              child: const Text('Todos los días'),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: HabitModel.categoriasValidas.map((cat) {
+                                final seleccionada = _categoria == cat;
+                                return ChoiceChip(
+                                  selected: seleccionada,
+                                  avatar: Icon(
+                                    AppTheme.iconoCategoria(cat),
+                                    size: 16,
+                                    color: seleccionada
+                                        ? Colors.white
+                                        : AppTheme.verdeBosque,
+                                  ),
+                                  label: Text(cat),
+                                  selectedColor: AppTheme.verdeBosque,
+                                  backgroundColor: Colors.white,
+                                  labelStyle: TextStyle(
+                                    color: seleccionada
+                                        ? Colors.white
+                                        : AppTheme.textoOscuro,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12.5,
+                                  ),
+                                  onSelected: (_) =>
+                                      setState(() => _categoria = cat),
+                                );
+                              }).toList(),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: _dias.map((entry) {
-                            final activo = _diasSeleccionados.contains(entry.key);
-                            return Expanded(
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 2),
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(20),
-                                  onTap: () {
-                                    setState(() {
-                                      if (activo) {
-                                        _diasSeleccionados.remove(entry.key);
-                                      } else {
-                                        _diasSeleccionados.add(entry.key);
-                                      }
-                                      if (_diasSeleccionados.isNotEmpty) {
+                      ),
+                      const SizedBox(height: 16),
+                      FadeSlideIn(
+                        delayMs: 120,
+                        child: HoverGlowCard(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 8,
+                                children: [
+                                  Text(
+                                    'Frecuencia semanal',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                  TextButton(
+                                    onPressed: () {
+                                      setState(() {
+                                        _diasSeleccionados = {
+                                          1,
+                                          2,
+                                          3,
+                                          4,
+                                          5,
+                                          6,
+                                          7,
+                                        };
                                         _mostrarErrorDias = false;
-                                      }
-                                    });
-                                  },
-                                  child: Container(
-                                    height: 38,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: activo
-                                          ? AppTheme.verdeBosque
-                                          : Colors.white,
-                                      border: Border.all(
-                                        color: activo
-                                            ? AppTheme.verdeBosque
-                                            : AppTheme.bordeSuave,
+                                      });
+                                    },
+                                    child: const Text('Todos los días'),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: _dias.map((entry) {
+                                  final activo =
+                                      _diasSeleccionados.contains(entry.key);
+                                  final hover = _diaHover == entry.key;
+                                  return Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 2),
+                                      child: MouseRegion(
+                                        cursor: SystemMouseCursors.click,
+                                        onEnter: (_) =>
+                                            setState(() => _diaHover = entry.key),
+                                        onExit: (_) =>
+                                            setState(() => _diaHover = null),
+                                        child: InkWell(
+                                          borderRadius:
+                                              BorderRadius.circular(20),
+                                          onTap: () {
+                                            setState(() {
+                                              if (activo) {
+                                                _diasSeleccionados
+                                                    .remove(entry.key);
+                                              } else {
+                                                _diasSeleccionados
+                                                    .add(entry.key);
+                                              }
+                                              if (_diasSeleccionados
+                                                  .isNotEmpty) {
+                                                _mostrarErrorDias = false;
+                                              }
+                                            });
+                                          },
+                                          child: AnimatedScale(
+                                            scale: hover ? 1.10 : 1.0,
+                                            duration: const Duration(
+                                                milliseconds: 140),
+                                            child: AnimatedContainer(
+                                              duration: const Duration(
+                                                  milliseconds: 180),
+                                              height: 38,
+                                              alignment: Alignment.center,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: activo
+                                                    ? AppTheme.verdeBosque
+                                                    : (hover
+                                                        ? AppTheme.verdeSalvia
+                                                        : Colors.white),
+                                                border: Border.all(
+                                                  color: activo || hover
+                                                      ? AppTheme.esmeralda
+                                                      : AppTheme.bordeSuave,
+                                                ),
+                                                boxShadow: activo || hover
+                                                    ? [
+                                                        BoxShadow(
+                                                          color: AppTheme
+                                                              .esmeralda
+                                                              .withValues(
+                                                                  alpha: 0.25),
+                                                          blurRadius: 8,
+                                                        ),
+                                                      ]
+                                                    : const [],
+                                              ),
+                                              child: Text(
+                                                entry.value,
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                  color: activo
+                                                      ? Colors.white
+                                                      : AppTheme.textoOscuro,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                    child: Text(
-                                      entry.value,
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        color: activo
-                                            ? Colors.white
-                                            : AppTheme.textoOscuro,
-                                      ),
-                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                '$totalDias ${totalDias == 1 ? 'día seleccionado' : 'días seleccionados'} por semana',
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(color: AppTheme.textoSecundario),
+                              ),
+                              if (_mostrarErrorDias) ...[
+                                const SizedBox(height: 6),
+                                const Text(
+                                  'Debes seleccionar al menos un día de la semana.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Color(0xFFB91C1C),
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '$totalDias ${totalDias == 1 ? 'día seleccionado' : 'días seleccionados'} por semana',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: AppTheme.textoSecundario,
-                              ),
-                        ),
-                        if (_mostrarErrorDias) ...[
-                          const SizedBox(height: 6),
-                          const Text(
-                            'Debes seleccionar al menos un día de la semana.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Color(0xFFB91C1C),
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Card(
-                  color: AppTheme.verdeSalvia,
-                  child: Column(
-                    children: [
-                      SwitchListTile(
-                        title: const Text(
-                          'Recordatorio diario',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: const Text(
-                          'Hora preferida de aviso en días programados',
-                        ),
-                        value: _recordatorioActivo,
-                        activeThumbColor: AppTheme.verdeBosque,
-                        onChanged: (valor) {
-                          setState(() => _recordatorioActivo = valor);
-                        },
-                      ),
-                      if (_recordatorioActivo)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text('Hora preferida:'),
-                              OutlinedButton.icon(
-                                onPressed: _seleccionarHora,
-                                icon: const Icon(Icons.access_time, size: 18),
-                                label: Text(_formatearHora24(_horaRecordatorio)),
-                              ),
+                              ],
                             ],
                           ),
                         ),
+                      ),
+                      const SizedBox(height: 14),
+                      FadeSlideIn(
+                        delayMs: 150,
+                        child: HoverGlowCard(
+                          color: AppTheme.verdeSalvia,
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: [
+                              SwitchListTile(
+                                title: const Text(
+                                  'Recordatorio diario',
+                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                                subtitle: const Text(
+                                  'Hora preferida de aviso en días programados',
+                                ),
+                                value: _recordatorioActivo,
+                                activeThumbColor: AppTheme.verdeBosque,
+                                onChanged: (valor) {
+                                  setState(() => _recordatorioActivo = valor);
+                                },
+                              ),
+                              if (_recordatorioActivo)
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      const Text('Hora preferida:'),
+                                      OutlinedButton.icon(
+                                        onPressed: _seleccionarHora,
+                                        icon: const Icon(Icons.access_time,
+                                            size: 18),
+                                        label: Text(
+                                          _formatearHora12(_horaRecordatorio),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      GlowButtonWrapper(
+                        child: FilledButton.icon(
+                          onPressed: _guardando ? null : _guardar,
+                          icon: _guardando
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(Icons.check_circle_outline),
+                          label: Text(
+                            _esEdicion ? 'Guardar Cambios' : 'Guardar Hábito',
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
-                FilledButton.icon(
-                  onPressed: _guardando ? null : _guardar,
-                  icon: _guardando
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.check_circle_outline),
-                  label: Text(_esEdicion ? 'Guardar Cambios' : 'Guardar Hábito'),
-                ),
-              ],
+              ),
             ),
           ),
         ),
