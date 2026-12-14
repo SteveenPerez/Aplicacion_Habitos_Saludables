@@ -44,7 +44,11 @@ class _AuthScreenState extends State<AuthScreen> {
     if (_esRegistro == registro) return;
     context.read<AuthProvider>().limpiarError();
     _formKey.currentState?.reset();
+    _passwordController.clear();
     _confirmPasswordController.clear();
+    if (!registro) {
+      _nombreController.clear();
+    }
     setState(() {
       _esRegistro = registro;
       _aceptaTerminos = false;
@@ -276,102 +280,128 @@ class _AuthScreenState extends State<AuthScreen> {
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(20),
-                      child: Form(
-                        key: _formKey,
-                        autovalidateMode: _autovalidateMode,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (_esRegistro) ...[
+                      child: AutofillGroup(
+                        key: ValueKey<bool>(_esRegistro),
+                        child: Form(
+                          key: _formKey,
+                          autovalidateMode: _autovalidateMode,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (_esRegistro) ...[
+                                TextFormField(
+                                  key: const ValueKey<String>('reg_nombre'),
+                                  controller: _nombreController,
+                                  textCapitalization: TextCapitalization.words,
+                                  autofillHints: const [AutofillHints.name],
+                                  decoration: const InputDecoration(
+                                    labelText: 'Nombre completo',
+                                    prefixIcon: Icon(Icons.person_outline),
+                                  ),
+                                  validator: (value) {
+                                    final texto = value?.trim() ?? '';
+                                    if (texto.isEmpty) {
+                                      return 'Ingresa tu nombre completo.';
+                                    }
+                                    if (texto.length < 3) {
+                                      return 'El nombre debe tener al menos 3 caracteres.';
+                                    }
+                                    if (!_nombreRegex.hasMatch(texto)) {
+                                      return 'El nombre solo puede contener letras y espacios.';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 14),
+                              ],
                               TextFormField(
-                                controller: _nombreController,
-                                textCapitalization: TextCapitalization.words,
+                                key: ValueKey<String>(
+                                  _esRegistro ? 'reg_email' : 'login_email',
+                                ),
+                                controller: _emailController,
+                                keyboardType: TextInputType.emailAddress,
+                                autofillHints: _esRegistro
+                                    ? null
+                                    : const [AutofillHints.email],
                                 decoration: const InputDecoration(
-                                  labelText: 'Nombre completo',
-                                  prefixIcon: Icon(Icons.person_outline),
+                                  labelText: 'Correo electrónico',
+                                  prefixIcon: Icon(Icons.mail_outline),
                                 ),
                                 validator: (value) {
                                   final texto = value?.trim() ?? '';
                                   if (texto.isEmpty) {
-                                    return 'Ingresa tu nombre completo.';
+                                    return 'Ingresa tu correo electrónico.';
                                   }
-                                  if (texto.length < 3) {
-                                    return 'El nombre debe tener al menos 3 caracteres.';
-                                  }
-                                  if (!_nombreRegex.hasMatch(texto)) {
-                                    return 'El nombre solo puede contener letras y espacios.';
+                                  if (!_emailRegex.hasMatch(texto)) {
+                                    return 'El formato del correo no es válido.';
                                   }
                                   return null;
                                 },
                               ),
                               const SizedBox(height: 14),
-                            ],
-                            TextFormField(
-                              controller: _emailController,
-                              keyboardType: TextInputType.emailAddress,
-                              decoration: const InputDecoration(
-                                labelText: 'Correo electrónico',
-                                prefixIcon: Icon(Icons.mail_outline),
-                              ),
-                              validator: (value) {
-                                final texto = value?.trim() ?? '';
-                                if (texto.isEmpty) {
-                                  return 'Ingresa tu correo electrónico.';
-                                }
-                                if (!_emailRegex.hasMatch(texto)) {
-                                  return 'El formato del correo no es válido.';
-                                }
-                                return null;
-                              },
-                            ),
-                            const SizedBox(height: 14),
-                            TextFormField(
-                              controller: _passwordController,
-                              obscureText: _ocultarPassword,
-                              decoration: InputDecoration(
-                                labelText: 'Contraseña',
-                                helperText: _esRegistro
-                                    ? 'Mínimo 6 caracteres, al menos 1 letra y 1 número.'
-                                    : null,
-                                helperMaxLines: 2,
-                                prefixIcon: const Icon(Icons.lock_outline),
-                                suffixIcon: IconButton(
-                                  onPressed: () {
-                                    setState(() {
-                                      _ocultarPassword = !_ocultarPassword;
-                                    });
-                                  },
-                                  icon: Icon(
-                                    _ocultarPassword
-                                        ? Icons.visibility_outlined
-                                        : Icons.visibility_off_outlined,
+                              TextFormField(
+                                key: ValueKey<String>(
+                                  _esRegistro ? 'reg_password' : 'login_password',
+                                ),
+                                controller: _passwordController,
+                                obscureText: _ocultarPassword,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                autofillHints: _esRegistro
+                                    ? const [AutofillHints.newPassword]
+                                    : const [AutofillHints.password],
+                                decoration: InputDecoration(
+                                  labelText: 'Contraseña',
+                                  helperText: _esRegistro
+                                      ? 'Mínimo 6 caracteres, al menos 1 letra y 1 número.'
+                                      : null,
+                                  helperMaxLines: 2,
+                                  prefixIcon: const Icon(Icons.lock_outline),
+                                  suffixIcon: IconButton(
+                                    onPressed: () {
+                                      setState(() {
+                                        _ocultarPassword = !_ocultarPassword;
+                                      });
+                                    },
+                                    icon: Icon(
+                                      _ocultarPassword
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
+                                    ),
                                   ),
                                 ),
+                                validator: (value) {
+                                  final texto = value ?? '';
+                                  if (texto.isEmpty) {
+                                    return 'Ingresa tu contraseña.';
+                                  }
+                                  if (texto.contains(' ')) {
+                                    return 'La contraseña no puede contener espacios.';
+                                  }
+                                  if (texto.length < 6) {
+                                    return 'La contraseña debe tener al menos 6 caracteres.';
+                                  }
+                                  if (_esRegistro &&
+                                      (!_tieneLetraRegex.hasMatch(texto) ||
+                                          !_tieneNumeroRegex.hasMatch(texto))) {
+                                    return 'Debe incluir al menos una letra y un número.';
+                                  }
+                                  return null;
+                                },
                               ),
-                              validator: (value) {
-                                final texto = value ?? '';
-                                if (texto.isEmpty) {
-                                  return 'Ingresa tu contraseña.';
-                                }
-                                if (texto.contains(' ')) {
-                                  return 'La contraseña no puede contener espacios.';
-                                }
-                                if (texto.length < 6) {
-                                  return 'La contraseña debe tener al menos 6 caracteres.';
-                                }
-                                if (_esRegistro &&
-                                    (!_tieneLetraRegex.hasMatch(texto) ||
-                                        !_tieneNumeroRegex.hasMatch(texto))) {
-                                  return 'Debe incluir al menos una letra y un número.';
-                                }
-                                return null;
-                              },
-                            ),
-                            if (_esRegistro) ...[
-                              const SizedBox(height: 14),
-                              TextFormField(
-                                controller: _confirmPasswordController,
-                                obscureText: _ocultarConfirmPassword,
+                              if (_esRegistro) ...[
+                                const SizedBox(height: 14),
+                                TextFormField(
+                                  key: const ValueKey<String>(
+                                    'reg_confirm_password',
+                                  ),
+                                  controller: _confirmPasswordController,
+                                  obscureText: _ocultarConfirmPassword,
+                                  autocorrect: false,
+                                  enableSuggestions: false,
+                                  autofillHints: const [
+                                    AutofillHints.newPassword,
+                                  ],
                                 decoration: InputDecoration(
                                   labelText: 'Confirmar contraseña',
                                   prefixIcon: const Icon(Icons.lock_reset_outlined),
@@ -501,6 +531,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           ],
                         ),
                       ),
+                    ),
                     ),
                   ),
                   const SizedBox(height: 18),

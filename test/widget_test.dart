@@ -118,4 +118,22 @@ void main() {
     final checkbox = tester.widget<Checkbox>(find.byType(Checkbox));
     expect(checkbox.value, isTrue);
   });
+
+  testWidgets('Limpia la contraseña al cambiar de Iniciar Sesión a Registrarse',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(construirAppPrueba());
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Contraseña'),
+      'MiClaveAnterior1',
+    );
+
+    await tester.tap(find.text('Registrarse'));
+    await tester.pumpAndSettle();
+
+    final campoPassRegistro = tester.widget<TextFormField>(
+      find.widgetWithText(TextFormField, 'Contraseña'),
+    );
+    expect(campoPassRegistro.controller?.text, isEmpty);
+  });
 }
