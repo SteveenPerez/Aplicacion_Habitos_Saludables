@@ -1,4 +1,6 @@
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show TextInput;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
@@ -35,6 +37,11 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   void dispose() {
+    TextInput.finishAutofillContext(shouldSave: false);
+    _nombreController.clear();
+    _emailController.clear();
+    _passwordController.clear();
+    _confirmPasswordController.clear();
     _nombreController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -45,12 +52,12 @@ class _AuthScreenState extends State<AuthScreen> {
   void _cambiarModo(bool registro) {
     if (_esRegistro == registro) return;
     context.read<AuthProvider>().limpiarError();
+    TextInput.finishAutofillContext(shouldSave: false);
     _formKey.currentState?.reset();
+    _nombreController.clear();
+    _emailController.clear();
     _passwordController.clear();
     _confirmPasswordController.clear();
-    if (!registro) {
-      _nombreController.clear();
-    }
     setState(() {
       _esRegistro = registro;
       _aceptaTerminos = false;
@@ -61,6 +68,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _enviarFormulario() async {
     FocusScope.of(context).unfocus();
+    TextInput.finishAutofillContext(shouldSave: false);
     setState(() {
       _autovalidateMode = AutovalidateMode.onUserInteraction;
       if (_esRegistro) {
@@ -154,7 +162,12 @@ class _AuthScreenState extends State<AuthScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: correoCtrl,
-                  keyboardType: TextInputType.emailAddress,
+                  keyboardType:
+                      kIsWeb ? TextInputType.text : TextInputType.emailAddress,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  enableIMEPersonalizedLearning: false,
+                  autofillHints: null,
                   decoration: const InputDecoration(
                     labelText: 'Correo electrónico',
                     prefixIcon: Icon(Icons.mail_outline),
@@ -346,12 +359,10 @@ class _AuthScreenState extends State<AuthScreen> {
                                 duration: const Duration(milliseconds: 240),
                                 curve: Curves.easeOutCubic,
                                 alignment: Alignment.topCenter,
-                                child: AutofillGroup(
-                                  key: ValueKey<bool>(_esRegistro),
-                                  child: Form(
-                          key: _formKey,
-                          autovalidateMode: _autovalidateMode,
-                          child: Column(
+                                child: Form(
+                                  key: _formKey,
+                                  autovalidateMode: _autovalidateMode,
+                                  child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               if (_esRegistro) ...[
@@ -359,7 +370,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                   key: const ValueKey<String>('reg_nombre'),
                                   controller: _nombreController,
                                   textCapitalization: TextCapitalization.words,
-                                  autofillHints: const [AutofillHints.name],
+                                  enableSuggestions: false,
+                                  enableIMEPersonalizedLearning: false,
+                                  autofillHints: null,
                                   decoration: const InputDecoration(
                                     labelText: 'Nombre completo',
                                     prefixIcon: Icon(Icons.person_outline),
@@ -385,10 +398,13 @@ class _AuthScreenState extends State<AuthScreen> {
                                   _esRegistro ? 'reg_email' : 'login_email',
                                 ),
                                 controller: _emailController,
-                                keyboardType: TextInputType.emailAddress,
-                                autofillHints: _esRegistro
-                                    ? null
-                                    : const [AutofillHints.email],
+                                keyboardType: kIsWeb
+                                    ? TextInputType.text
+                                    : TextInputType.emailAddress,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                enableIMEPersonalizedLearning: false,
+                                autofillHints: null,
                                 decoration: const InputDecoration(
                                   labelText: 'Correo electrónico',
                                   prefixIcon: Icon(Icons.mail_outline),
@@ -413,9 +429,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                 obscureText: _ocultarPassword,
                                 autocorrect: false,
                                 enableSuggestions: false,
-                                autofillHints: _esRegistro
-                                    ? const [AutofillHints.newPassword]
-                                    : const [AutofillHints.password],
+                                enableIMEPersonalizedLearning: false,
+                                autofillHints: null,
                                 decoration: InputDecoration(
                                   labelText: 'Contraseña',
                                   helperText: _esRegistro
@@ -465,9 +480,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                   obscureText: _ocultarConfirmPassword,
                                   autocorrect: false,
                                   enableSuggestions: false,
-                                  autofillHints: const [
-                                    AutofillHints.newPassword,
-                                  ],
+                                  enableIMEPersonalizedLearning: false,
+                                  autofillHints: null,
                                 decoration: InputDecoration(
                                   labelText: 'Confirmar contraseña',
                                   prefixIcon: const Icon(Icons.lock_reset_outlined),
@@ -607,7 +621,6 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                   ),
                 ),
-              ),
                           const SizedBox(height: 18),
                           Wrap(
                             alignment: WrapAlignment.center,

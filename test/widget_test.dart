@@ -136,4 +136,36 @@ void main() {
     );
     expect(campoPassRegistro.controller?.text, isEmpty);
   });
+
+  testWidgets(
+      'Desactiva autorrelleno de credenciales en Iniciar Sesión y Registrarse',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(construirAppPrueba());
+
+    expect(find.byType(AutofillGroup), findsNothing);
+    final camposLogin = tester.widgetList<EditableText>(
+      find.byType(EditableText),
+    );
+    expect(camposLogin.length, 2);
+    for (final editable in camposLogin) {
+      expect(editable.autofillHints, isNull);
+      expect(editable.autocorrect, isFalse);
+      expect(editable.enableSuggestions, isFalse);
+      expect(editable.enableIMEPersonalizedLearning, isFalse);
+    }
+
+    await tester.tap(find.text('Registrarse'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AutofillGroup), findsNothing);
+    final camposRegistro = tester.widgetList<EditableText>(
+      find.byType(EditableText),
+    );
+    expect(camposRegistro.length, 4);
+    for (final editable in camposRegistro) {
+      expect(editable.autofillHints, isNull);
+      expect(editable.enableSuggestions, isFalse);
+      expect(editable.enableIMEPersonalizedLearning, isFalse);
+    }
+  });
 }
