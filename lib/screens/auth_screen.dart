@@ -13,20 +13,30 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   static final RegExp _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+  static final RegExp _nombreRegex = RegExp(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$');
+  static final RegExp _tieneLetraRegex = RegExp(r'[A-Za-z]');
+  static final RegExp _tieneNumeroRegex = RegExp(r'[0-9]');
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _nombreController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
 
   bool _esRegistro = false;
   bool _ocultarPassword = true;
+  bool _ocultarConfirmPassword = true;
+  bool _aceptaTerminos = false;
+  bool _mostrarErrorTerminos = false;
+  AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
 
   @override
   void dispose() {
     _nombreController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -34,14 +44,27 @@ class _AuthScreenState extends State<AuthScreen> {
     if (_esRegistro == registro) return;
     context.read<AuthProvider>().limpiarError();
     _formKey.currentState?.reset();
+    _confirmPasswordController.clear();
     setState(() {
       _esRegistro = registro;
+      _aceptaTerminos = false;
+      _mostrarErrorTerminos = false;
+      _autovalidateMode = AutovalidateMode.disabled;
     });
   }
 
   Future<void> _enviarFormulario() async {
     FocusScope.of(context).unfocus();
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() {
+      _autovalidateMode = AutovalidateMode.onUserInteraction;
+      if (_esRegistro) {
+        _mostrarErrorTerminos = !_aceptaTerminos;
+      }
+    });
+
+    final formValido = _formKey.currentState?.validate() ?? false;
+    if (!formValido) return;
+    if (_esRegistro && !_aceptaTerminos) return;
 
     final auth = context.read<AuthProvider>();
     if (_esRegistro) {
@@ -55,6 +78,51 @@ class _AuthScreenState extends State<AuthScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
+    }
+  }
+
+  Future<void> _mostrarDialogoTerminos() async {
+    final acepto = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Términos y Condiciones'),
+          content: const SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '1. Uso de la aplicación\n'
+                  'Hábitos Saludables es una herramienta personal de seguimiento diario. La información registrada tiene fines organizativos y de bienestar, y no sustituye asesoría médica o profesional.\n\n'
+                  '2. Cuenta y seguridad\n'
+                  'Eres responsable de mantener la confidencialidad de tu correo y contraseña (mínimo 6 caracteres). Tus credenciales se gestionan mediante Firebase Authentication.\n\n'
+                  '3. Privacidad y datos\n'
+                  'Tus hábitos y registros diarios se almacenan de forma privada en Cloud Firestore bajo reglas de aislamiento por propietario (firestore.rules). Al archivar un hábito se conserva tu historial estadístico.',
+                  style: TextStyle(fontSize: 13.5, height: 1.4),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cerrar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Aceptar'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (acepto == true && mounted) {
+      setState(() {
+        _aceptaTerminos = true;
+        _mostrarErrorTerminos = false;
+      });
     }
   }
 
@@ -210,6 +278,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       padding: const EdgeInsets.all(20),
                       child: Form(
                         key: _formKey,
+                        autovalidateMode: _autovalidateMode,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -226,8 +295,11 @@ class _AuthScreenState extends State<AuthScreen> {
                                   if (texto.isEmpty) {
                                     return 'Ingresa tu nombre completo.';
                                   }
-                                  if (texto.length < 2) {
-                                    return 'El nombre debe tener al menos 2 caracteres.';
+                                  if (texto.length < 3) {
+                                    return 'El nombre debe tener al menos 3 caracteres.';
+                                  }
+                                  if (!_nombreRegex.hasMatch(texto)) {
+                                    return 'El nombre solo puede contener letras y espacios.';
                                   }
                                   return null;
                                 },
@@ -258,6 +330,10 @@ class _AuthScreenState extends State<AuthScreen> {
                               obscureText: _ocultarPassword,
                               decoration: InputDecoration(
                                 labelText: 'Contraseña',
+                                helperText: _esRegistro
+                                    ? 'Mínimo 6 caracteres, al menos 1 letra y 1 número.'
+                                    : null,
+                                helperMaxLines: 2,
                                 prefixIcon: const Icon(Icons.lock_outline),
                                 suffixIcon: IconButton(
                                   onPressed: () {
@@ -277,13 +353,110 @@ class _AuthScreenState extends State<AuthScreen> {
                                 if (texto.isEmpty) {
                                   return 'Ingresa tu contraseña.';
                                 }
+                                if (texto.contains(' ')) {
+                                  return 'La contraseña no puede contener espacios.';
+                                }
                                 if (texto.length < 6) {
                                   return 'La contraseña debe tener al menos 6 caracteres.';
+                                }
+                                if (_esRegistro &&
+                                    (!_tieneLetraRegex.hasMatch(texto) ||
+                                        !_tieneNumeroRegex.hasMatch(texto))) {
+                                  return 'Debe incluir al menos una letra y un número.';
                                 }
                                 return null;
                               },
                             ),
-                            if (!_esRegistro) ...[
+                            if (_esRegistro) ...[
+                              const SizedBox(height: 14),
+                              TextFormField(
+                                controller: _confirmPasswordController,
+                                obscureText: _ocultarConfirmPassword,
+                                decoration: InputDecoration(
+                                  labelText: 'Confirmar contraseña',
+                                  prefixIcon: const Icon(Icons.lock_reset_outlined),
+                                  suffixIcon: IconButton(
+                                    onPressed: () {
+                                      setState(() {
+                                        _ocultarConfirmPassword =
+                                            !_ocultarConfirmPassword;
+                                      });
+                                    },
+                                    icon: Icon(
+                                      _ocultarConfirmPassword
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
+                                    ),
+                                  ),
+                                ),
+                                validator: (value) {
+                                  final texto = value ?? '';
+                                  if (texto.isEmpty) {
+                                    return 'Confirma tu contraseña.';
+                                  }
+                                  if (texto != _passwordController.text) {
+                                    return 'Las contraseñas no coinciden.';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Checkbox(
+                                    value: _aceptaTerminos,
+                                    activeColor: AppTheme.verdeBosque,
+                                    onChanged: (valor) {
+                                      setState(() {
+                                        _aceptaTerminos = valor ?? false;
+                                        if (_aceptaTerminos) {
+                                          _mostrarErrorTerminos = false;
+                                        }
+                                      });
+                                    },
+                                  ),
+                                  Expanded(
+                                    child: Wrap(
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: [
+                                        const Text(
+                                          'Acepto los ',
+                                          style: TextStyle(fontSize: 13),
+                                        ),
+                                        InkWell(
+                                          onTap: _mostrarDialogoTerminos,
+                                          child: const Text(
+                                            'Términos y Condiciones',
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppTheme.verdeBosque,
+                                              decoration:
+                                                  TextDecoration.underline,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (_mostrarErrorTerminos) ...[
+                                const Padding(
+                                  padding: EdgeInsets.only(left: 12, bottom: 8),
+                                  child: Text(
+                                    'Debes aceptar los Términos y Condiciones para registrarte.',
+                                    style: TextStyle(
+                                      color: Color(0xFFB91C1C),
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                              ] else
+                                const SizedBox(height: 8),
+                            ] else ...[
                               const SizedBox(height: 4),
                               Align(
                                 alignment: Alignment.centerRight,
@@ -294,8 +467,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   child: const Text('¿Olvidaste tu contraseña?'),
                                 ),
                               ),
-                            ] else
-                              const SizedBox(height: 16),
+                            ],
                             if (auth.error != null) ...[
                               Container(
                                 padding: const EdgeInsets.all(12),

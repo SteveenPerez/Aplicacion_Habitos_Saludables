@@ -319,6 +319,16 @@ void main() {
       find.widgetWithText(TextFormField, 'Contraseña'),
       'Clave1234',
     );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Confirmar contraseña'),
+      'Clave1234',
+    );
+
+    final checkboxTerminos = find.byType(Checkbox);
+    await tester.ensureVisible(checkboxTerminos);
+    await tester.pumpAndSettle();
+    await tester.tap(checkboxTerminos);
+    await tester.pumpAndSettle();
 
     final btnCrearCuenta = find.widgetWithText(FilledButton, 'Crear cuenta');
     await tester.ensureVisible(btnCrearCuenta);
@@ -479,6 +489,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Hábitos Saludables'), findsOneWidget);
+
+    // Verificar formulario de registro sin overflow en 360x640
+    await tester.tap(find.text('Registrarse'));
+    await tester.pumpAndSettle();
+    expect(find.text('Términos y Condiciones'), findsOneWidget);
+    await tester.tap(find.text('Iniciar Sesión').first);
+    await tester.pumpAndSettle();
 
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Correo electrónico'),
