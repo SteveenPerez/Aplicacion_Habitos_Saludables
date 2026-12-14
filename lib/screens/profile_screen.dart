@@ -397,7 +397,7 @@ class ProfileScreen extends StatelessWidget {
                     'Perfil',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.textoOscuro,
+                          color: Colors.white,
                         ),
                   ),
                 ),

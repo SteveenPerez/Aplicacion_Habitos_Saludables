@@ -38,14 +38,14 @@ class StatsScreen extends StatelessWidget {
                             .headlineSmall
                             ?.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: AppTheme.textoOscuro,
+                              color: Colors.white,
                             ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Resumen de adherencia y rachas',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: AppTheme.textoSecundario,
+                              color: const Color(0xFFD1FAE5),
                             ),
                       ),
                     ],
@@ -57,9 +57,11 @@ class StatsScreen extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: AppTheme.verdeSalvia,
+                      color: Colors.white.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: AppTheme.bordeSuave),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.24),
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -167,14 +169,17 @@ class StatsScreen extends StatelessWidget {
                           style: Theme.of(context)
                               .textTheme
                               .titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                              ?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
                         ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppTheme.verdeSalvia,
+                          color: Colors.white.withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(
@@ -182,7 +187,7 @@ class StatsScreen extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.verdeBosque,
+                            color: Color(0xFFD1FAE5),
                           ),
                         ),
                       ),

@@ -35,10 +35,10 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: arenaCalida,
+      scaffoldBackgroundColor: const Color(0xFF0D281E),
       appBarTheme: const AppBarTheme(
-        backgroundColor: arenaCalida,
-        foregroundColor: textoOscuro,
+        backgroundColor: Color(0xFF0D281E),
+        foregroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
@@ -106,26 +106,26 @@ class AppTheme {
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.hovered) ||
               states.contains(WidgetState.dragged)) {
-            return verdeBosque.withValues(alpha: 0.72);
+            return Colors.white.withValues(alpha: 0.78);
           }
-          return verdeBosque.withValues(alpha: 0.35);
+          return Colors.white.withValues(alpha: 0.42);
         }),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: superficieClara,
-        indicatorColor: verdeSalvia,
+        backgroundColor: const Color(0xFF0B2118),
+        indicatorColor: const Color(0xFF1E5641),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
             fontSize: 12,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? verdeBosque : textoSecundario,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? Colors.white : const Color(0xFFA7F3D0),
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: selected ? verdeBosque : textoSecundario,
+            color: selected ? Colors.white : const Color(0xFFA7F3D0),
           );
         }),
       ),

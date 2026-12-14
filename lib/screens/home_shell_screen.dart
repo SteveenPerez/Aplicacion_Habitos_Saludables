@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/habit_provider.dart';
-import '../theme/app_theme.dart';
 import '../widgets/animated_ui.dart';
 import 'habit_form_screen.dart';
 import 'home_screen.dart';
@@ -57,17 +56,18 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.esmeralda
-                            .withValues(alpha: _hoverFab ? 0.42 : 0.20),
-                        blurRadius: _hoverFab ? 22 : 12,
-                        spreadRadius: _hoverFab ? 1 : 0,
+                        color: const Color(0xFF34D399)
+                            .withValues(alpha: _hoverFab ? 0.52 : 0.30),
+                        blurRadius: _hoverFab ? 24 : 14,
+                        spreadRadius: _hoverFab ? 2 : 0,
                         offset: const Offset(0, 4),
                       ),
                     ],
                   ),
                   child: FloatingActionButton(
-                    backgroundColor:
-                        _hoverFab ? AppTheme.esmeralda : AppTheme.verdeBosque,
+                    backgroundColor: _hoverFab
+                        ? const Color(0xFF34D399)
+                        : const Color(0xFF10B981),
                     foregroundColor: Colors.white,
                     tooltip: 'Nuevo hábito',
                     elevation: 0,

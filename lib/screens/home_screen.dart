@@ -116,7 +116,7 @@ class HomeScreen extends StatelessWidget {
                         _fechaLegibleHoy().toUpperCase(),
                         style:
                             Theme.of(context).textTheme.labelSmall?.copyWith(
-                                  color: AppTheme.textoSecundario,
+                                  color: const Color(0xFFA7F3D0),
                                   letterSpacing: 0.8,
                                 ),
                       ),
@@ -128,7 +128,7 @@ class HomeScreen extends StatelessWidget {
                             .headlineSmall
                             ?.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: AppTheme.textoOscuro,
+                              color: Colors.white,
                             ),
                       ),
                     ],
@@ -158,8 +158,8 @@ class HomeScreen extends StatelessWidget {
                               : AppTheme.verdeBosque,
                         ),
                         label: const Text('Hoy'),
-                        selectedColor: AppTheme.verdeBosque,
-                        backgroundColor: Colors.white,
+                        selectedColor: const Color(0xFF10B981),
+                        backgroundColor: Colors.white.withValues(alpha: 0.92),
                         labelStyle: TextStyle(
                           color: habitProvider.soloHoy
                               ? Colors.white
@@ -180,8 +180,8 @@ class HomeScreen extends StatelessWidget {
                               : AppTheme.verdeBosque,
                         ),
                         label: const Text('Todos'),
-                        selectedColor: AppTheme.verdeBosque,
-                        backgroundColor: Colors.white,
+                        selectedColor: const Color(0xFF10B981),
+                        backgroundColor: Colors.white.withValues(alpha: 0.92),
                         labelStyle: TextStyle(
                           color: !habitProvider.soloHoy
                               ? Colors.white

@@ -248,21 +248,19 @@ class _AuthScreenState extends State<AuthScreen> {
                                     height: 72,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                        colors: [
-                                          AppTheme.verdeSalvia,
-                                          AppTheme.esmeralda
-                                              .withValues(alpha: 0.22),
-                                        ],
+                                      color: Colors.white.withValues(alpha: 0.14),
+                                      border: Border.all(
+                                        color: const Color(0xFF6EE7B7)
+                                            .withValues(alpha: 0.50),
+                                        width: 1.4,
                                       ),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: AppTheme.esmeralda.withValues(
-                                            alpha: _hoverEmblema ? 0.35 : 0.16,
+                                          color: const Color(0xFF34D399)
+                                              .withValues(
+                                            alpha: _hoverEmblema ? 0.50 : 0.28,
                                           ),
-                                          blurRadius: _hoverEmblema ? 22 : 12,
+                                          blurRadius: _hoverEmblema ? 26 : 16,
                                           spreadRadius: _hoverEmblema ? 2 : 0,
                                         ),
                                       ],
@@ -270,7 +268,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                     child: const Icon(
                                       Icons.eco_outlined,
                                       size: 36,
-                                      color: AppTheme.verdeBosque,
+                                      color: Colors.white,
                                     ),
                                   ),
                                 ),
@@ -290,7 +288,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                       .headlineSmall
                                       ?.copyWith(
                                         fontWeight: FontWeight.w700,
-                                        color: AppTheme.textoOscuro,
+                                        color: Colors.white,
                                       ),
                                 ),
                                 const SizedBox(height: 4),
@@ -301,7 +299,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                       .textTheme
                                       .bodyMedium
                                       ?.copyWith(
-                                        color: AppTheme.textoSecundario,
+                                        color: const Color(0xFFD1FAE5),
                                       ),
                                 ),
                               ],
@@ -313,10 +311,10 @@ class _AuthScreenState extends State<AuthScreen> {
                             child: Container(
                               padding: const EdgeInsets.all(4),
                               decoration: BoxDecoration(
-                                color: AppTheme.verdeSalvia,
+                                color: Colors.white.withValues(alpha: 0.14),
                                 borderRadius: BorderRadius.circular(28),
                                 border: Border.all(
-                                  color: AppTheme.bordeSuave,
+                                  color: Colors.white.withValues(alpha: 0.24),
                                 ),
                               ),
                               child: Row(
@@ -620,7 +618,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               const Icon(
                                 Icons.verified_user_outlined,
                                 size: 16,
-                                color: AppTheme.esmeralda,
+                                color: Color(0xFF6EE7B7),
                               ),
                               Text(
                                 'Acceso seguro con Firebase Auth',
@@ -628,7 +626,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                     .textTheme
                                     .bodySmall
                                     ?.copyWith(
-                                      color: AppTheme.textoSecundario,
+                                      color: const Color(0xFFD1FAE5),
                                     ),
                               ),
                             ],

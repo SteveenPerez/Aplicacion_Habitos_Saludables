@@ -264,82 +264,80 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                       const SizedBox(height: 16),
                       FadeSlideIn(
                         delayMs: 50,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            TextFormField(
-                              controller: _tituloController,
-                              maxLength: 50,
-                              textCapitalization: TextCapitalization.sentences,
-                              decoration: const InputDecoration(
-                                labelText: 'Título del hábito',
-                                hintText: 'Ej. Tomar 2L de agua fresca',
+                        child: HoverGlowCard(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              TextFormField(
+                                controller: _tituloController,
+                                maxLength: 50,
+                                textCapitalization:
+                                    TextCapitalization.sentences,
+                                decoration: const InputDecoration(
+                                  labelText: 'Título del hábito',
+                                  hintText: 'Ej. Tomar 2L de agua fresca',
+                                ),
+                                validator: (value) {
+                                  if ((value?.trim() ?? '').isEmpty) {
+                                    return 'El título del hábito es obligatorio.';
+                                  }
+                                  return null;
+                                },
                               ),
-                              validator: (value) {
-                                if ((value?.trim() ?? '').isEmpty) {
-                                  return 'El título del hábito es obligatorio.';
-                                }
-                                return null;
-                              },
-                            ),
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _descripcionController,
-                              maxLines: 3,
-                              textCapitalization: TextCapitalization.sentences,
-                              decoration: const InputDecoration(
-                                labelText: 'Descripción (opcional)',
-                                hintText: 'Detalles o meta diaria...',
-                                alignLabelWithHint: true,
+                              const SizedBox(height: 12),
+                              TextFormField(
+                                controller: _descripcionController,
+                                maxLines: 3,
+                                textCapitalization:
+                                    TextCapitalization.sentences,
+                                decoration: const InputDecoration(
+                                  labelText: 'Descripción (opcional)',
+                                  hintText: 'Detalles o meta diaria...',
+                                  alignLabelWithHint: true,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      FadeSlideIn(
-                        delayMs: 90,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Categoría',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleSmall
-                                  ?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: HabitModel.categoriasValidas.map((cat) {
-                                final seleccionada = _categoria == cat;
-                                return ChoiceChip(
-                                  selected: seleccionada,
-                                  avatar: Icon(
-                                    AppTheme.iconoCategoria(cat),
-                                    size: 16,
-                                    color: seleccionada
-                                        ? Colors.white
-                                        : AppTheme.verdeBosque,
-                                  ),
-                                  label: Text(cat),
-                                  selectedColor: AppTheme.verdeBosque,
-                                  backgroundColor: Colors.white,
-                                  labelStyle: TextStyle(
-                                    color: seleccionada
-                                        ? Colors.white
-                                        : AppTheme.textoOscuro,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 12.5,
-                                  ),
-                                  onSelected: (_) =>
-                                      setState(() => _categoria = cat),
-                                );
-                              }).toList(),
-                            ),
-                          ],
+                              const SizedBox(height: 16),
+                              Text(
+                                'Categoría',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children:
+                                    HabitModel.categoriasValidas.map((cat) {
+                                  final seleccionada = _categoria == cat;
+                                  return ChoiceChip(
+                                    selected: seleccionada,
+                                    avatar: Icon(
+                                      AppTheme.iconoCategoria(cat),
+                                      size: 16,
+                                      color: seleccionada
+                                          ? Colors.white
+                                          : AppTheme.verdeBosque,
+                                    ),
+                                    label: Text(cat),
+                                    selectedColor: AppTheme.verdeBosque,
+                                    backgroundColor: Colors.white,
+                                    labelStyle: TextStyle(
+                                      color: seleccionada
+                                          ? Colors.white
+                                          : AppTheme.textoOscuro,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 12.5,
+                                    ),
+                                    onSelected: (_) =>
+                                        setState(() => _categoria = cat),
+                                  );
+                                }).toList(),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 16),
