@@ -366,8 +366,10 @@ class _ResumenAdherenciaCard extends StatelessWidget {
             const SizedBox(height: 12),
             const Divider(height: 1, color: AppTheme.bordeSuave),
             const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              runSpacing: 4,
               children: [
                 Text(
                   '$diasPerfectos días al 100%',

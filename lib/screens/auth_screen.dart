@@ -332,15 +332,17 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    runSpacing: 4,
                     children: [
                       const Icon(
                         Icons.verified_user_outlined,
                         size: 16,
                         color: AppTheme.esmeralda,
                       ),
-                      const SizedBox(width: 6),
                       Text(
                         'Acceso seguro con Firebase Auth',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(

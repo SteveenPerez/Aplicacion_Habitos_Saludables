@@ -1,0 +1,535 @@
+import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart' show User;
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:habitos_saludable/main.dart';
+import 'package:habitos_saludable/models/habit_log_model.dart';
+import 'package:habitos_saludable/models/habit_model.dart';
+import 'package:habitos_saludable/models/user_model.dart';
+import 'package:habitos_saludable/providers/auth_provider.dart';
+import 'package:habitos_saludable/providers/habit_provider.dart';
+import 'package:habitos_saludable/services/auth_service.dart';
+import 'package:habitos_saludable/services/habit_service.dart';
+import 'package:habitos_saludable/services/streak_calculator.dart';
+import 'package:material_ui/material_ui.dart';
+
+class _FakeAuthService implements AuthService {
+  final StreamController<String?> _uidController =
+      StreamController<String?>.broadcast();
+  UserModel? _perfilActual;
+
+  @override
+  Stream<User?> get authStateChanges => const Stream<User?>.empty();
+
+  @override
+  Stream<String?> get authUidChanges => _uidController.stream;
+
+  @override
+  User? get currentUser => null;
+
+  @override
+  String? get currentUid => _perfilActual?.uid;
+
+  @override
+  Future<UserModel?> obtenerPerfilUsuario(String uid) async {
+    return _perfilActual?.uid == uid ? _perfilActual : null;
+  }
+
+  @override
+  Future<UserModel> registrarUsuario({
+    required String nombre,
+    required String email,
+    required String password,
+  }) async {
+    _perfilActual = UserModel(
+      uid: 'uid_prueba_1',
+      nombre: nombre,
+      email: email,
+      fechaCreacion: DateTime.now(),
+    );
+    _uidController.add(_perfilActual!.uid);
+    return _perfilActual!;
+  }
+
+  @override
+  Future<UserModel?> iniciarSesion({
+    required String email,
+    required String password,
+  }) async {
+    _perfilActual = UserModel(
+      uid: 'uid_prueba_1',
+      nombre: 'Steveen Pérez',
+      email: email,
+      fechaCreacion: DateTime.now(),
+    );
+    _uidController.add(_perfilActual!.uid);
+    return _perfilActual;
+  }
+
+  @override
+  Future<void> enviarRecuperacionPassword(String email) async {}
+
+  @override
+  Future<void> cerrarSesion() async {
+    _perfilActual = null;
+    _uidController.add(null);
+  }
+}
+
+class _FakeHabitService implements HabitService {
+  final StreamController<void> _cambiosController =
+      StreamController<void>.broadcast();
+  final List<HabitModel> _habitos = [];
+  final Map<String, HabitLogModel> _logs = {};
+  int _seq = 0;
+
+  void _notificarCambios() {
+    if (!_cambiosController.isClosed) {
+      _cambiosController.add(null);
+    }
+  }
+
+  @override
+  String formatearFecha(DateTime fecha) => StreakCalculator.formatearFecha(fecha);
+
+  @override
+  Future<String> crearHabito(HabitModel habito) async {
+    if (habito.titulo.trim().isEmpty) {
+      throw Exception('El titulo del habito es obligatorio.');
+    }
+    if (habito.diasSemana.isEmpty) {
+      throw Exception('Debes seleccionar al menos un dia de la semana.');
+    }
+    if (!HabitModel.categoriasValidas.contains(habito.categoria)) {
+      throw Exception('La categoria seleccionada no es valida.');
+    }
+
+    _seq++;
+    final id = 'hab_$_seq';
+    _habitos.add(
+      HabitModel(
+        id: id,
+        userId: habito.userId,
+        titulo: habito.titulo,
+        descripcion: habito.descripcion,
+        categoria: habito.categoria,
+        diasSemana: List<int>.from(habito.diasSemana),
+        horaRecordatorio: habito.horaRecordatorio,
+        rachaActual: 0,
+        mejorRacha: 0,
+        estadoActivo: true,
+        fechaCreacion: habito.fechaCreacion,
+      ),
+    );
+    _notificarCambios();
+    return id;
+  }
+
+  @override
+  Stream<List<HabitModel>> obtenerHabitosActivos(String userId) {
+    List<HabitModel> snapshot() => _habitos
+        .where((h) => h.userId == userId && h.estadoActivo)
+        .toList();
+
+    return Stream<List<HabitModel>>.multi((controller) {
+      controller.add(snapshot());
+      final sub = _cambiosController.stream.listen((_) {
+        if (!controller.isClosed) controller.add(snapshot());
+      });
+      controller.onCancel = sub.cancel;
+    });
+  }
+
+  @override
+  Stream<List<HabitModel>> obtenerHabitosDeHoy(String userId) {
+    final diaHoy = DateTime.now().weekday;
+    return obtenerHabitosActivos(userId).map(
+      (habitos) => habitos.where((h) => h.diasSemana.contains(diaHoy)).toList(),
+    );
+  }
+
+  @override
+  Future<void> actualizarHabito(HabitModel habito) async {
+    final idx = _habitos.indexWhere((h) => h.id == habito.id);
+    if (idx != -1) {
+      final actual = _habitos[idx];
+      _habitos[idx] = HabitModel(
+        id: actual.id,
+        userId: actual.userId,
+        titulo: habito.titulo.trim(),
+        descripcion: habito.descripcion.trim(),
+        categoria: habito.categoria,
+        diasSemana: List<int>.from(habito.diasSemana),
+        horaRecordatorio: habito.horaRecordatorio,
+        rachaActual: actual.rachaActual,
+        mejorRacha: actual.mejorRacha,
+        estadoActivo: actual.estadoActivo,
+        fechaCreacion: actual.fechaCreacion,
+      );
+      _notificarCambios();
+    }
+  }
+
+  @override
+  Future<void> archivarHabito(String habitId) async {
+    final idx = _habitos.indexWhere((h) => h.id == habitId);
+    if (idx != -1) {
+      final h = _habitos[idx];
+      _habitos[idx] = HabitModel(
+        id: h.id,
+        userId: h.userId,
+        titulo: h.titulo,
+        descripcion: h.descripcion,
+        categoria: h.categoria,
+        diasSemana: h.diasSemana,
+        horaRecordatorio: h.horaRecordatorio,
+        rachaActual: h.rachaActual,
+        mejorRacha: h.mejorRacha,
+        estadoActivo: false,
+        fechaCreacion: h.fechaCreacion,
+      );
+      _notificarCambios();
+    }
+  }
+
+  @override
+  Stream<Map<String, bool>> obtenerLogsPorFecha(
+      String userId, DateTime fecha) {
+    final fechaStr = formatearFecha(fecha);
+    Map<String, bool> snapshot() {
+      final mapa = <String, bool>{};
+      for (final log in _logs.values) {
+        if (log.userId == userId && log.fecha == fechaStr) {
+          mapa[log.habitId] = log.completado;
+        }
+      }
+      return mapa;
+    }
+
+    return Stream<Map<String, bool>>.multi((controller) {
+      controller.add(snapshot());
+      final sub = _cambiosController.stream.listen((_) {
+        if (!controller.isClosed) controller.add(snapshot());
+      });
+      controller.onCancel = sub.cancel;
+    });
+  }
+
+  @override
+  Future<void> registrarCheckIn({
+    required HabitModel habito,
+    required DateTime fecha,
+    required bool completado,
+  }) async {
+    final fechaStr = formatearFecha(fecha);
+    final logId = '${habito.id}_$fechaStr';
+
+    _logs[logId] = HabitLogModel(
+      id: logId,
+      habitId: habito.id,
+      userId: habito.userId,
+      fecha: fechaStr,
+      completado: completado,
+      timestampRegistro: DateTime.now(),
+    );
+
+    final fechasCompletadas = _logs.values
+        .where((l) =>
+            l.userId == habito.userId &&
+            l.habitId == habito.id &&
+            l.completado)
+        .map((l) => l.fecha)
+        .toSet();
+
+    final resultado = StreakCalculator.calcular(
+      diasSemana: habito.diasSemana,
+      fechasCompletadas: fechasCompletadas,
+    );
+
+    final idx = _habitos.indexWhere((h) => h.id == habito.id);
+    if (idx != -1) {
+      final h = _habitos[idx];
+      _habitos[idx] = HabitModel(
+        id: h.id,
+        userId: h.userId,
+        titulo: h.titulo,
+        descripcion: h.descripcion,
+        categoria: h.categoria,
+        diasSemana: h.diasSemana,
+        horaRecordatorio: h.horaRecordatorio,
+        rachaActual: resultado.rachaActual,
+        mejorRacha: resultado.mejorRacha,
+        estadoActivo: h.estadoActivo,
+        fechaCreacion: h.fechaCreacion,
+      );
+    }
+
+    _notificarCambios();
+  }
+
+  @override
+  Future<List<HabitModel>> obtenerTodosLosHabitos(String userId) async {
+    return _habitos.where((h) => h.userId == userId).toList();
+  }
+
+  @override
+  Future<List<HabitLogModel>> obtenerLogsPorRango(
+    String userId,
+    DateTime desde,
+    DateTime hasta,
+  ) async {
+    final desdeStr = formatearFecha(desde);
+    final hastaStr = formatearFecha(hasta);
+    return _logs.values
+        .where((l) =>
+            l.userId == userId &&
+            l.fecha.compareTo(desdeStr) >= 0 &&
+            l.fecha.compareTo(hastaStr) <= 0)
+        .toList();
+  }
+}
+
+void main() {
+  testWidgets(
+      'Flujo E2E: Registro -> CRUD -> Check-in/Racha -> Estadisticas -> Archivado -> Perfil',
+      (WidgetTester tester) async {
+    final fakeAuth = _FakeAuthService();
+    final fakeHabit = _FakeHabitService();
+
+    await tester.pumpWidget(
+      HabitosSaludablesApp(
+        authProvider: AuthProvider(authService: fakeAuth, escucharSesion: false),
+        habitProvider: HabitProvider(habitService: fakeHabit),
+      ),
+    );
+
+    // 1. Registro en AuthScreen
+    await tester.tap(find.text('Registrarse'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Nombre completo'),
+      'Steveen Pérez',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Correo electrónico'),
+      'steveen@ejemplo.com',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Contraseña'),
+      'Clave1234',
+    );
+
+    final btnCrearCuenta = find.widgetWithText(FilledButton, 'Crear cuenta');
+    await tester.ensureVisible(btnCrearCuenta);
+    await tester.pumpAndSettle();
+    await tester.tap(btnCrearCuenta);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hola, Steveen'), findsOneWidget);
+
+    // 2. Abrir HabitFormScreen y validar campo obligatorio
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    expect(find.text('Nuevo Hábito'), findsOneWidget);
+
+    final btnGuardar = find.widgetWithText(FilledButton, 'Guardar Hábito');
+    await tester.ensureVisible(btnGuardar);
+    await tester.pumpAndSettle();
+    await tester.tap(btnGuardar);
+    await tester.pumpAndSettle();
+    expect(find.text('El título del hábito es obligatorio.'), findsOneWidget);
+
+    // 3. Crear habito valido
+    final campoTitulo = find.widgetWithText(TextFormField, 'Título del hábito');
+    await tester.ensureVisible(campoTitulo);
+    await tester.pumpAndSettle();
+    await tester.enterText(campoTitulo, 'Tomar 2L de agua');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Descripción (opcional)'),
+      'Meta diaria',
+    );
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(btnGuardar);
+    await tester.pumpAndSettle();
+    await tester.tap(btnGuardar);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tomar 2L de agua'), findsOneWidget);
+    expect(find.text('0 de 1 hábitos'), findsOneWidget);
+
+    // Esperar cierre del SnackBar antes de abrir otra ruta
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // 4. Check-in diario y verificacion de racha
+    await tester.tap(find.byTooltip('Marcar hábito'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 de 1 hábitos'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('1 día'), findsOneWidget);
+
+    // 5. Editar habito preservando racha (HU-11)
+    await tester.tap(find.byTooltip('Opciones del hábito'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Editar'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Título del hábito'),
+      'Tomar 2.5L de agua',
+    );
+    final btnActualizar = find.widgetWithText(FilledButton, 'Guardar Cambios');
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(btnActualizar);
+    await tester.pumpAndSettle();
+    await tester.tap(btnActualizar);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tomar 2.5L de agua'), findsOneWidget);
+    expect(find.text('1 día'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // 6. Tablero de Estadisticas con fl_chart (7 y 30 dias)
+    await tester.tap(find.text('Estadísticas'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Progreso y Estadísticas'), findsOneWidget);
+    expect(find.text('Adherencia semanal'), findsOneWidget);
+    expect(find.byType(BarChart), findsOneWidget);
+
+    await tester.tap(find.text('Últimos 30 días'));
+    await tester.pumpAndSettle();
+    expect(find.text('Adherencia mensual'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.text('Mejores Rachas por Hábito'), findsOneWidget);
+
+    // 7. Regresar a Inicio, archivar habito y comprobar preservacion en estadisticas
+    await tester.tap(find.text('Inicio'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Opciones del hábito'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Archivar'));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Archivar hábito?'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Archivar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tomar 2.5L de agua'), findsNothing);
+    expect(find.text('No tienes hábitos programados para hoy'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Estadísticas'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BarChart), findsOneWidget);
+
+    // 8. Perfil y cierre de sesion (HU-06)
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Steveen Pérez'), findsOneWidget);
+    expect(find.text('steveen@ejemplo.com'), findsOneWidget);
+    expect(find.text('Firestore activo'), findsOneWidget);
+    expect(find.textContaining('SQLite'), findsNothing);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+
+    final btnSalir = find.text('Cerrar Sesión');
+    await tester.ensureVisible(btnSalir);
+    await tester.pumpAndSettle();
+    await tester.tap(btnSalir);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hábitos Saludables'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Iniciar Sesión'), findsOneWidget);
+  });
+
+  testWidgets('RNF-04: todas las pantallas renderizan sin overflow en 360x640 dp',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final fakeAuth = _FakeAuthService();
+    final fakeHabit = _FakeHabitService();
+
+    await tester.pumpWidget(
+      HabitosSaludablesApp(
+        authProvider: AuthProvider(authService: fakeAuth, escucharSesion: false),
+        habitProvider: HabitProvider(habitService: fakeHabit),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Hábitos Saludables'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Correo electrónico'),
+      'steveen@ejemplo.com',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Contraseña'),
+      'Clave1234',
+    );
+    final btnLogin = find.widgetWithText(FilledButton, 'Iniciar Sesión');
+    await tester.ensureVisible(btnLogin);
+    await tester.pumpAndSettle();
+    await tester.tap(btnLogin);
+    await tester.pumpAndSettle();
+
+    // Crear un habito en 360x640
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Título del hábito'),
+      'Correr 20 minutos',
+    );
+    final btnGuardar = find.widgetWithText(FilledButton, 'Guardar Hábito');
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(btnGuardar);
+    await tester.pumpAndSettle();
+    await tester.tap(btnGuardar);
+    await tester.pumpAndSettle();
+    // Esperar a que desaparezca el SnackBar para que el FAB no cubra la tarjeta en 360x640
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    final btnCheckIn = find.byTooltip('Marcar hábito');
+    await tester.ensureVisible(btnCheckIn);
+    await tester.pumpAndSettle();
+    await tester.tap(btnCheckIn);
+    await tester.pumpAndSettle();
+    expect(find.text('Correr 20 minutos'), findsOneWidget);
+
+    // Estadisticas en 360x640
+    await tester.tap(find.text('Estadísticas'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BarChart), findsOneWidget);
+
+    // Perfil en 360x640
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Privacidad y Almacenamiento Seguro'), findsOneWidget);
+  });
+}
