@@ -1,0 +1,261 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import '../models/habit_model.dart';
+import '../services/habit_service.dart';
+import '../services/stats_calculator.dart';
+
+/// Estado de hábitos, check-in diario, rachas y estadísticas (HU-07 a HU-21).
+class HabitProvider extends ChangeNotifier {
+  final HabitService? _injectedHabitService;
+  late final HabitService _habitService = _injectedHabitService ?? HabitService();
+
+  StreamSubscription<List<HabitModel>>? _habitosSub;
+  StreamSubscription<Map<String, bool>>? _logsHoySub;
+
+  String? _userId;
+  List<HabitModel> _habitosActivos = [];
+  Map<String, bool> _logsHoy = {};
+  bool _soloHoy = true;
+  bool _cargandoHabitos = false;
+  bool _cargandoEstadisticas = false;
+  int _diasEstadisticas = 7;
+  PeriodStatsResult? _estadisticas;
+  List<HabitModel> _todosLosHabitos = [];
+  String? _error;
+
+  HabitProvider({HabitService? habitService})
+      : _injectedHabitService = habitService;
+
+  List<HabitModel> get habitosActivos => _habitosActivos;
+
+  List<HabitModel> get habitosDeHoy {
+    final diaHoy = DateTime.now().weekday;
+    return _habitosActivos.where((h) => h.diasSemana.contains(diaHoy)).toList();
+  }
+
+  List<HabitModel> get habitosVisibles => _soloHoy ? habitosDeHoy : _habitosActivos;
+  Map<String, bool> get logsHoy => _logsHoy;
+  bool get soloHoy => _soloHoy;
+  bool get cargandoHabitos => _cargandoHabitos;
+  bool get cargandoEstadisticas => _cargandoEstadisticas;
+  int get diasEstadisticas => _diasEstadisticas;
+  PeriodStatsResult? get estadisticas => _estadisticas;
+  List<HabitModel> get todosLosHabitos => _todosLosHabitos;
+  String? get error => _error;
+
+  int get mejorRachaGlobal {
+    int maxRacha = 0;
+    for (final h in _habitosActivos) {
+      if (h.mejorRacha > maxRacha) maxRacha = h.mejorRacha;
+    }
+    return maxRacha;
+  }
+
+  int get totalHoyCount => habitosDeHoy.length;
+
+  int get completadosHoyCount =>
+      habitosDeHoy.where((h) => _logsHoy[h.id] == true).length;
+
+  double get porcentajeHoy =>
+      totalHoyCount == 0 ? 0.0 : completadosHoyCount / totalHoyCount;
+
+  void vincularUsuario(String? userId) {
+    if (userId == null) {
+      limpiarEstado();
+      return;
+    }
+    if (_userId == userId) return;
+
+    _habitosSub?.cancel();
+    _logsHoySub?.cancel();
+
+    _userId = userId;
+    _cargandoHabitos = true;
+    _error = null;
+    notifyListeners();
+
+    _habitosSub = _habitService.obtenerHabitosActivos(userId).listen(
+      (habitos) {
+        _habitosActivos = habitos;
+        _cargandoHabitos = false;
+        notifyListeners();
+      },
+      onError: (Object e) {
+        _error = _limpiarError(e);
+        _cargandoHabitos = false;
+        notifyListeners();
+      },
+    );
+
+    _logsHoySub = _habitService.obtenerLogsPorFecha(userId, DateTime.now()).listen(
+      (logs) {
+        _logsHoy = logs;
+        notifyListeners();
+      },
+      onError: (Object e) {
+        _error = _limpiarError(e);
+        notifyListeners();
+      },
+    );
+
+    cargarEstadisticas(dias: _diasEstadisticas);
+  }
+
+  void cambiarFiltroSoloHoy(bool valor) {
+    if (_soloHoy != valor) {
+      _soloHoy = valor;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> crearHabito({
+    required String titulo,
+    String descripcion = '',
+    required String categoria,
+    required List<int> diasSemana,
+    String? horaRecordatorio,
+  }) async {
+    final uid = _userId;
+    if (uid == null) return false;
+
+    _error = null;
+    try {
+      final nuevo = HabitModel(
+        id: '',
+        userId: uid,
+        titulo: titulo.trim(),
+        descripcion: descripcion.trim(),
+        categoria: categoria,
+        diasSemana: List<int>.from(diasSemana)..sort(),
+        horaRecordatorio: horaRecordatorio,
+        fechaCreacion: DateTime.now(),
+      );
+      await _habitService.crearHabito(nuevo);
+      await cargarEstadisticas(dias: _diasEstadisticas);
+      return true;
+    } catch (e) {
+      _error = _limpiarError(e);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> actualizarHabito(HabitModel habito) async {
+    _error = null;
+    try {
+      await _habitService.actualizarHabito(habito);
+      await cargarEstadisticas(dias: _diasEstadisticas);
+      return true;
+    } catch (e) {
+      _error = _limpiarError(e);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> archivarHabito(String habitId) async {
+    _error = null;
+    try {
+      await _habitService.archivarHabito(habitId);
+      await cargarEstadisticas(dias: _diasEstadisticas);
+      return true;
+    } catch (e) {
+      _error = _limpiarError(e);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> toggleCheckIn(HabitModel habito) async {
+    final previo = _logsHoy[habito.id] ?? false;
+    final nuevoEstado = !previo;
+
+    _logsHoy = Map<String, bool>.from(_logsHoy)..[habito.id] = nuevoEstado;
+    _error = null;
+    notifyListeners();
+
+    try {
+      await _habitService.registrarCheckIn(
+        habito: habito,
+        fecha: DateTime.now(),
+        completado: nuevoEstado,
+      );
+      await cargarEstadisticas(dias: _diasEstadisticas);
+    } catch (e) {
+      _logsHoy = Map<String, bool>.from(_logsHoy)..[habito.id] = previo;
+      _error = _limpiarError(e);
+      notifyListeners();
+    }
+  }
+
+  Future<void> cargarEstadisticas({int? dias}) async {
+    final uid = _userId;
+    if (uid == null) return;
+
+    final periodo = dias ?? _diasEstadisticas;
+    _diasEstadisticas = periodo;
+    _cargandoEstadisticas = true;
+    notifyListeners();
+
+    try {
+      final hoy = DateTime.now();
+      final hoySoloFecha = DateTime(hoy.year, hoy.month, hoy.day);
+      final desde = DateTime(
+        hoySoloFecha.year,
+        hoySoloFecha.month,
+        hoySoloFecha.day - (periodo - 1),
+      );
+
+      final resultados = await Future.wait([
+        _habitService.obtenerTodosLosHabitos(uid),
+        _habitService.obtenerLogsPorRango(uid, desde, hoySoloFecha),
+      ]);
+
+      final todos = resultados[0] as List<HabitModel>;
+      final logs = resultados[1] as List<dynamic>;
+
+      _todosLosHabitos = todos;
+      _estadisticas = StatsCalculator.calcularPeriodo(
+        dias: periodo,
+        todosLosHabitos: todos,
+        logsDelPeriodo: logs.cast(),
+        referenciaHoy: hoySoloFecha,
+      );
+    } catch (e) {
+      _error = _limpiarError(e);
+    } finally {
+      _cargandoEstadisticas = false;
+      notifyListeners();
+    }
+  }
+
+  void limpiarEstado() {
+    _habitosSub?.cancel();
+    _logsHoySub?.cancel();
+    _habitosSub = null;
+    _logsHoySub = null;
+    _userId = null;
+    _habitosActivos = [];
+    _logsHoy = {};
+    _soloHoy = true;
+    _cargandoHabitos = false;
+    _cargandoEstadisticas = false;
+    _diasEstadisticas = 7;
+    _estadisticas = null;
+    _todosLosHabitos = [];
+    _error = null;
+    notifyListeners();
+  }
+
+  String _limpiarError(Object e) {
+    final texto = e.toString();
+    return texto.startsWith('Exception: ') ? texto.substring(11) : texto;
+  }
+
+  @override
+  void dispose() {
+    _habitosSub?.cancel();
+    _logsHoySub?.cancel();
+    super.dispose();
+  }
+}

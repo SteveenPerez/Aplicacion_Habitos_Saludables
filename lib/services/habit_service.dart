@@ -120,4 +120,32 @@ class HabitService {
       'mejorRacha': resultado.mejorRacha,
     });
   }
+
+  /// Consulta todos los hábitos del usuario, incluidos los archivados (HU-19).
+  Future<List<HabitModel>> obtenerTodosLosHabitos(String userId) async {
+    final snapshot = await _db
+        .collection('habits')
+        .where('userId', isEqualTo: userId)
+        .get();
+    return snapshot.docs
+        .map((doc) => HabitModel.fromMap(doc.data(), doc.id))
+        .toList();
+  }
+
+  /// Consulta los logs de cumplimiento en un rango de fechas acotado (RNF-07).
+  Future<List<HabitLogModel>> obtenerLogsPorRango(
+    String userId,
+    DateTime desde,
+    DateTime hasta,
+  ) async {
+    final snapshot = await _db
+        .collection('habit_logs')
+        .where('userId', isEqualTo: userId)
+        .where('fecha', isGreaterThanOrEqualTo: formatearFecha(desde))
+        .where('fecha', isLessThanOrEqualTo: formatearFecha(hasta))
+        .get();
+    return snapshot.docs
+        .map((doc) => HabitLogModel.fromMap(doc.data(), doc.id))
+        .toList();
+  }
 }

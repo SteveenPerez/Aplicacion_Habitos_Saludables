@@ -7,7 +7,18 @@ class AuthService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
   Stream<User?> get authStateChanges => _auth.authStateChanges();
+  Stream<String?> get authUidChanges =>
+      _auth.authStateChanges().map((user) => user?.uid);
   User? get currentUser => _auth.currentUser;
+  String? get currentUid => _auth.currentUser?.uid;
+
+  Future<UserModel?> obtenerPerfilUsuario(String uid) async {
+    final doc = await _db.collection('users').doc(uid).get();
+    if (doc.exists && doc.data() != null) {
+      return UserModel.fromMap(doc.data()!);
+    }
+    return null;
+  }
 
   Future<UserModel> registrarUsuario({
     required String nombre,
