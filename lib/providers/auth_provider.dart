@@ -142,6 +142,36 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<bool> actualizarPerfil({
+    required String nombre,
+    required String email,
+    String? fotoUrl,
+  }) async {
+    final currentUid = _uid;
+    if (currentUid == null) return false;
+
+    _cargando = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final actualizado = await _authService.actualizarPerfil(
+        uid: currentUid,
+        nombre: nombre,
+        email: email,
+        fotoUrl: fotoUrl,
+      );
+      _usuario = actualizado;
+      return true;
+    } catch (e) {
+      _error = _limpiarError(e);
+      return false;
+    } finally {
+      _cargando = false;
+      notifyListeners();
+    }
+  }
+
   void limpiarError() {
     if (_error != null) {
       _error = null;

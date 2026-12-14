@@ -82,6 +82,61 @@ class AuthService {
     await _auth.signOut();
   }
 
+  Future<UserModel> actualizarPerfil({
+    required String uid,
+    required String nombre,
+    required String email,
+    String? fotoUrl,
+  }) async {
+    final nombreLimpio = nombre.trim();
+    final emailLimpio = email.trim();
+    final fotoLimpia =
+        (fotoUrl == null || fotoUrl.trim().isEmpty) ? null : fotoUrl.trim();
+
+    try {
+      final user = _auth.currentUser;
+      if (user != null) {
+        await user.updateDisplayName(nombreLimpio);
+        if (fotoLimpia == null ||
+            fotoLimpia.startsWith('http://') ||
+            fotoLimpia.startsWith('https://')) {
+          await user.updatePhotoURL(fotoLimpia);
+        }
+        if (emailLimpio.isNotEmpty && user.email != emailLimpio) {
+          try {
+            await user.verifyBeforeUpdateEmail(emailLimpio);
+          } on FirebaseAuthException {
+            // Si Firebase exige reautenticación reciente, mantenemos sincronizado el perfil en Firestore.
+          }
+        }
+      }
+
+      DateTime fechaCreacion = DateTime.now();
+      final doc = await _db.collection('users').doc(uid).get();
+      if (doc.exists && doc.data() != null) {
+        fechaCreacion =
+            (doc.data()!['fechaCreacion'] as Timestamp?)?.toDate() ??
+                fechaCreacion;
+      }
+
+      final actualizado = UserModel(
+        uid: uid,
+        nombre: nombreLimpio,
+        email: emailLimpio,
+        fotoUrl: fotoLimpia,
+        fechaCreacion: fechaCreacion,
+      );
+
+      await _db
+          .collection('users')
+          .doc(uid)
+          .set(actualizado.toMap(), SetOptions(merge: true));
+      return actualizado;
+    } on FirebaseAuthException catch (e) {
+      throw Exception(_mapearErrorAuth(e.code));
+    }
+  }
+
   String _mapearErrorAuth(String code) {
     switch (code) {
       case 'email-already-in-use':

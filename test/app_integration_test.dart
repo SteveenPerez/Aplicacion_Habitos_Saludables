@@ -74,6 +74,23 @@ class _FakeAuthService implements AuthService {
     _perfilActual = null;
     _uidController.add(null);
   }
+
+  @override
+  Future<UserModel> actualizarPerfil({
+    required String uid,
+    required String nombre,
+    required String email,
+    String? fotoUrl,
+  }) async {
+    _perfilActual = UserModel(
+      uid: uid,
+      nombre: nombre,
+      email: email,
+      fotoUrl: fotoUrl,
+      fechaCreacion: _perfilActual?.fechaCreacion ?? DateTime.now(),
+    );
+    return _perfilActual!;
+  }
 }
 
 class _FakeHabitService implements HabitService {
@@ -459,8 +476,10 @@ void main() {
     expect(find.text('Firestore activo'), findsOneWidget);
     expect(find.textContaining('SQLite'), findsNothing);
 
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
     await tester.pumpAndSettle();
+
+    expect(find.text('Términos y Condiciones'), findsOneWidget);
 
     final btnSalir = find.text('Cerrar Sesión');
     await tester.ensureVisible(btnSalir);
@@ -548,5 +567,108 @@ void main() {
     await tester.tap(find.text('Perfil'));
     await tester.pumpAndSettle();
     expect(find.text('Privacidad y Almacenamiento Seguro'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Perfil interactivo: editar perfil, ver habitos activos, animacion racha y modales',
+      (WidgetTester tester) async {
+    final fakeAuth = _FakeAuthService();
+    final fakeHabit = _FakeHabitService();
+
+    await fakeAuth.iniciarSesion(
+      email: 'steveen@ejemplo.com',
+      password: 'Clave1234',
+    );
+    final habId = await fakeHabit.crearHabito(
+      HabitModel(
+        id: '',
+        userId: 'uid_prueba_1',
+        titulo: 'Tomar 2L de agua',
+        categoria: 'Hidratación',
+        diasSemana: const [1, 2, 3, 4, 5, 6, 7],
+        fechaCreacion: DateTime.now(),
+      ),
+    );
+    await fakeHabit.registrarCheckIn(
+      habito: HabitModel(
+        id: habId,
+        userId: 'uid_prueba_1',
+        titulo: 'Tomar 2L de agua',
+        categoria: 'Hidratación',
+        diasSemana: const [1, 2, 3, 4, 5, 6, 7],
+        fechaCreacion: DateTime.now(),
+      ),
+      fecha: DateTime.now(),
+      completado: true,
+    );
+
+    await tester.pumpWidget(
+      HabitosSaludablesApp(
+        authProvider: AuthProvider(authService: fakeAuth, escucharSesion: true),
+        habitProvider: HabitProvider(habitService: fakeHabit),
+      ),
+    );
+    await fakeAuth.iniciarSesion(
+      email: 'steveen@ejemplo.com',
+      password: 'Clave1234',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+
+    // 1. Editar perfil
+    await tester.tap(find.text('Editar perfil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Editar perfil'), findsNWidgets(2));
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Nombre completo'),
+      'Steveen Actualizado',
+    );
+    await tester.tap(find.text('Agua'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Steveen Actualizado'), findsOneWidget);
+
+    // 2. Habitos activos modal
+    await tester.tap(find.text('Hábitos activos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hábitos activos (1)'), findsOneWidget);
+    expect(find.text('Tomar 2L de agua'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Cerrar'));
+    await tester.pumpAndSettle();
+
+    // 3. Animacion corta de mejor racha (se cierra sola en ~2.6s)
+    await tester.tap(find.text('Mejor racha'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Tu mejor racha histórica'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('Tu mejor racha histórica'), findsNothing);
+
+    // 4. Privacidad, Acerca de y Terminos y Condiciones
+    await tester.drag(find.byType(ListView), const Offset(0, -250));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Privacidad y Almacenamiento Seguro'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Autenticación segura'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Entendido'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Acerca de la aplicación (v1.0 MVP)'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Ficha: 3407799'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Cerrar'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Términos y Condiciones'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1. Uso de la aplicación'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Entendido'));
+    await tester.pumpAndSettle();
   });
 }
