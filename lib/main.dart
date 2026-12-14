@@ -1,6 +1,6 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'firebase_options.dart';
 import 'models/habit_model.dart';
 import 'services/auth_service.dart';
@@ -45,23 +45,41 @@ class PruebaBackendScreen extends StatefulWidget {
 }
 
 class _PruebaBackendScreenState extends State<PruebaBackendScreen> {
-  final AuthService _authService = AuthService();
-  final HabitService _habitService = HabitService();
+  late final AuthService _authService = AuthService();
+  late final HabitService _habitService = HabitService();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
   final List<String> _logs = [];
   bool _ejecutando = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   void _agregarLog(String mensaje) {
     setState(() => _logs.add(mensaje));
   }
 
   Future<void> _ejecutarPruebaEnVivo() async {
+    final emailPrueba = _emailController.text.trim();
+    final passPrueba = _passwordController.text;
+
+    if (emailPrueba.isEmpty || passPrueba.length < 6) {
+      setState(() {
+        _logs
+          ..clear()
+          ..add('Ingresa un correo valido y una contrasena de al menos 6 caracteres.');
+      });
+      return;
+    }
+
     setState(() {
       _ejecutando = true;
       _logs.clear();
     });
-
-    const emailPrueba = 'prueba.sprint2@habitos.com';
-    const passPrueba = 'Clave1234!';
 
     try {
       _agregarLog('1. Autenticando usuario en Firebase Auth + Firestore (users)...');
@@ -91,7 +109,7 @@ class _PruebaBackendScreenState extends State<PruebaBackendScreen> {
         userId: uid,
         titulo: 'Beber 2L de agua',
         descripcion: 'Prueba de integracion Sprint 2',
-        categoria: 'Salud',
+        categoria: HabitModel.categoriasValidas.first,
         diasSemana: const [1, 2, 3, 4, 5, 6, 7],
         fechaCreacion: fechaHoy,
       );
@@ -141,12 +159,32 @@ class _PruebaBackendScreenState extends State<PruebaBackendScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            TextField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                labelText: 'Correo de prueba',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _passwordController,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Contrasena de prueba (min. 6 caracteres)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: _ejecutando ? null : _ejecutarPruebaEnVivo,
               icon: const Icon(Icons.play_arrow),
               label: Text(_ejecutando ? 'Ejecutando...' : 'Ejecutar Prueba Auth + CRUD + Rachas'),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Expanded(
               child: Container(
                 padding: const EdgeInsets.all(12),

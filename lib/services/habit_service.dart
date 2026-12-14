@@ -17,6 +17,9 @@ class HabitService {
     if (habito.diasSemana.isEmpty) {
       throw Exception('Debes seleccionar al menos un dia de la semana.');
     }
+    if (!HabitModel.categoriasValidas.contains(habito.categoria)) {
+      throw Exception('La categoria seleccionada no es valida.');
+    }
 
     final docRef = await _db.collection('habits').add(habito.toMap());
     return docRef.id;
@@ -86,7 +89,7 @@ class HabitService {
       userId: habito.userId,
       fecha: fechaStr,
       completado: completado,
-      fechaRegistro: DateTime.now(),
+      timestampRegistro: DateTime.now(),
     );
 
     await _db.collection('habit_logs').doc(logId).set(log.toMap());

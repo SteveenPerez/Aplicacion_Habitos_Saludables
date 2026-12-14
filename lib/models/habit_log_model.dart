@@ -6,7 +6,7 @@ class HabitLogModel {
   final String userId;
   final String fecha; // YYYY-MM-DD
   final bool completado;
-  final DateTime fechaRegistro;
+  final DateTime timestampRegistro;
 
   HabitLogModel({
     required this.id,
@@ -14,7 +14,7 @@ class HabitLogModel {
     required this.userId,
     required this.fecha,
     required this.completado,
-    required this.fechaRegistro,
+    required this.timestampRegistro,
   });
 
   factory HabitLogModel.fromMap(Map<String, dynamic> map, String documentId) {
@@ -24,7 +24,9 @@ class HabitLogModel {
       userId: map['userId'] ?? '',
       fecha: map['fecha'] ?? '',
       completado: map['completado'] ?? false,
-      fechaRegistro: (map['fechaRegistro'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      timestampRegistro: (map['timestampRegistro'] as Timestamp?)?.toDate() ??
+          (map['fechaRegistro'] as Timestamp?)?.toDate() ??
+          DateTime.now(),
     );
   }
 
@@ -34,7 +36,7 @@ class HabitLogModel {
       'userId': userId,
       'fecha': fecha,
       'completado': completado,
-      'fechaRegistro': Timestamp.fromDate(fechaRegistro),
+      'timestampRegistro': Timestamp.fromDate(timestampRegistro),
     };
   }
 }

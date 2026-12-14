@@ -1,6 +1,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class HabitModel {
+  static const List<String> categoriasValidas = [
+    'Hidratación',
+    'Ejercicio',
+    'Alimentación',
+    'Sueño',
+    'Bienestar Mental',
+  ];
+
   final String id;
   final String userId;
   final String titulo;
@@ -33,7 +41,7 @@ class HabitModel {
       userId: map['userId'] ?? '',
       titulo: map['titulo'] ?? '',
       descripcion: map['descripcion'] ?? '',
-      categoria: map['categoria'] ?? 'General',
+      categoria: map['categoria'] ?? categoriasValidas.first,
       diasSemana: List<int>.from(map['diasSemana'] ?? [1, 2, 3, 4, 5, 6, 7]),
       horaRecordatorio: map['horaRecordatorio'],
       rachaActual: map['rachaActual'] ?? 0,
