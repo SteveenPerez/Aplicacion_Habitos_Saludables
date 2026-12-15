@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Paleta orgánica Material Design 3 (SRS Sección 3.3.1).
+/// Paleta orgánica + acentos neón Material Design 3 (SRS Sección 3.3.1).
 class AppTheme {
   const AppTheme._();
 
@@ -13,6 +13,13 @@ class AppTheme {
   static const Color textoOscuro = Color(0xFF162920);
   static const Color textoSecundario = Color(0xFF5A6B62);
   static const Color bordeSuave = Color(0xFFDCD8CE);
+
+  // Tokens neón de alto impacto visual
+  static const Color fondoObsidiana = Color(0xFF03110B);
+  static const Color superficieGlass = Color(0xFF072116);
+  static const Color neonVerde = Color(0xFF00FF87);
+  static const Color neonLima = Color(0xFF39FF14);
+  static const Color neonMenta = Color(0xFF00E676);
 
   static ThemeData get lightTheme {
     final baseScheme = ColorScheme.fromSeed(
@@ -34,22 +41,83 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: 'Poppins',
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: const Color(0xFF0D281E),
+      scaffoldBackgroundColor: fondoObsidiana,
       appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xFF0D281E),
+        backgroundColor: fondoObsidiana,
         foregroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        titleTextStyle: TextStyle(
+          fontFamily: 'Poppins',
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
       ),
       cardTheme: CardThemeData(
         color: superficieClara,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           side: const BorderSide(color: bordeSuave),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: superficieClara,
+        surfaceTintColor: Colors.transparent,
+        elevation: 16,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: neonVerde.withValues(alpha: 0.35), width: 1.2),
+        ),
+        titleTextStyle: const TextStyle(
+          fontFamily: 'Poppins',
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: textoOscuro,
+        ),
+        contentTextStyle: const TextStyle(
+          fontFamily: 'Poppins',
+          fontSize: 14,
+          color: textoSecundario,
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: superficieGlass,
+        contentTextStyle: const TextStyle(
+          fontFamily: 'Poppins',
+          color: Colors.white,
+          fontWeight: FontWeight.w500,
+          fontSize: 13.5,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: neonVerde.withValues(alpha: 0.55)),
+        ),
+        elevation: 8,
+      ),
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: superficieClara,
+        hourMinuteShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+        dayPeriodShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        dialHandColor: neonMenta,
+        dialBackgroundColor: verdeSalvia,
+        hourMinuteColor: verdeSalvia,
+        hourMinuteTextColor: verdeBosque,
+        dayPeriodColor: verdeSalvia,
+        dayPeriodTextColor: verdeBosque,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: neonVerde.withValues(alpha: 0.35)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -67,7 +135,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: esmeralda, width: 1.8),
+          borderSide: const BorderSide(color: neonMenta, width: 2.0),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -77,15 +145,23 @@ class AppTheme {
               return verdeBosque.withValues(alpha: 0.45);
             }
             if (states.contains(WidgetState.hovered)) {
-              return esmeralda;
+              return const Color(0xFF00C853);
             }
             return verdeBosque;
           }),
-          foregroundColor: const WidgetStatePropertyAll<Color>(Colors.white),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.hovered)) {
+              return fondoObsidiana;
+            }
+            return Colors.white;
+          }),
           minimumSize: const WidgetStatePropertyAll<Size>(Size.fromHeight(50)),
           elevation: WidgetStateProperty.resolveWith((states) {
-            return states.contains(WidgetState.hovered) ? 3 : 0;
+            return states.contains(WidgetState.hovered) ? 4 : 0;
           }),
+          shadowColor: WidgetStatePropertyAll<Color>(
+            neonVerde.withValues(alpha: 0.45),
+          ),
           shape: WidgetStatePropertyAll<OutlinedBorder>(
             RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
@@ -93,6 +169,7 @@ class AppTheme {
           ),
           textStyle: const WidgetStatePropertyAll<TextStyle>(
             TextStyle(
+              fontFamily: 'Poppins',
               fontSize: 15,
               fontWeight: FontWeight.w600,
             ),
@@ -106,26 +183,27 @@ class AppTheme {
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.hovered) ||
               states.contains(WidgetState.dragged)) {
-            return Colors.white.withValues(alpha: 0.78);
+            return neonVerde.withValues(alpha: 0.85);
           }
-          return Colors.white.withValues(alpha: 0.42);
+          return neonVerde.withValues(alpha: 0.40);
         }),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: const Color(0xFF0B2118),
-        indicatorColor: const Color(0xFF1E5641),
+        backgroundColor: superficieGlass,
+        indicatorColor: neonVerde.withValues(alpha: 0.18),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
+            fontFamily: 'Poppins',
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? Colors.white : const Color(0xFFA7F3D0),
+            color: selected ? neonVerde : const Color(0xFFA7F3D0),
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: selected ? Colors.white : const Color(0xFFA7F3D0),
+            color: selected ? neonVerde : const Color(0xFFA7F3D0),
           );
         }),
       ),
@@ -147,6 +225,42 @@ class AppTheme {
         return Icons.self_improvement_outlined;
       default:
         return Icons.spa_outlined;
+    }
+  }
+
+  /// Color principal distintivo por categoría oficial de RF-04.
+  static Color colorCategoria(String categoria) {
+    switch (categoria) {
+      case 'Hidratación':
+        return const Color(0xFF0284C7);
+      case 'Ejercicio':
+        return const Color(0xFFEA580C);
+      case 'Alimentación':
+        return const Color(0xFF059669);
+      case 'Sueño':
+        return const Color(0xFF4F46E5);
+      case 'Bienestar Mental':
+        return const Color(0xFF9333EA);
+      default:
+        return esmeralda;
+    }
+  }
+
+  /// Color de fondo suave para badges e íconos por categoría oficial de RF-04.
+  static Color fondoCategoria(String categoria) {
+    switch (categoria) {
+      case 'Hidratación':
+        return const Color(0xFFE0F2FE);
+      case 'Ejercicio':
+        return const Color(0xFFFFEDD5);
+      case 'Alimentación':
+        return const Color(0xFFD1FAE5);
+      case 'Sueño':
+        return const Color(0xFFE0E7FF);
+      case 'Bienestar Mental':
+        return const Color(0xFFF3E8FF);
+      default:
+        return verdeSalvia;
     }
   }
 }

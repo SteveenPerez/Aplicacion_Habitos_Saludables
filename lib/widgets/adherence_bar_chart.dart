@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../services/stats_calculator.dart';
 import '../theme/app_theme.dart';
 
-/// Gráfico de barras interactivo de adherencia semanal/mensual con fl_chart (HU-20, RF-10).
+/// Gráfico de barras interactivo de adherencia semanal/mensual con degradado neón (HU-20, RF-10).
 class AdherenceBarChart extends StatelessWidget {
   final List<DailyAdherencePoint> puntos;
   final int diasPeriodo;
@@ -14,10 +14,36 @@ class AdherenceBarChart extends StatelessWidget {
     required this.diasPeriodo,
   });
 
-  Color _colorBarra(double porcentaje) {
-    if (porcentaje >= 80) return AppTheme.verdeBosque;
-    if (porcentaje >= 40) return AppTheme.esmeralda;
-    return const Color(0xFF95B8A6);
+  LinearGradient _gradienteBarra(double porcentaje) {
+    if (porcentaje >= 80) {
+      return const LinearGradient(
+        begin: Alignment.bottomCenter,
+        end: Alignment.topCenter,
+        colors: [
+          Color(0xFF059669),
+          Color(0xFF00E676),
+          Color(0xFF39FF14),
+        ],
+      );
+    }
+    if (porcentaje >= 40) {
+      return const LinearGradient(
+        begin: Alignment.bottomCenter,
+        end: Alignment.topCenter,
+        colors: [
+          Color(0xFF10B981),
+          Color(0xFF34D399),
+        ],
+      );
+    }
+    return const LinearGradient(
+      begin: Alignment.bottomCenter,
+      end: Alignment.topCenter,
+      colors: [
+        Color(0xFF6EE7B7),
+        Color(0xFFA7F3D0),
+      ],
+    );
   }
 
   bool _mostrarEtiqueta30Dias(int index) {
@@ -59,14 +85,14 @@ class AdherenceBarChart extends StatelessWidget {
               fitInsideHorizontally: true,
               fitInsideVertically: true,
               tooltipBorderRadius: BorderRadius.circular(10),
-              getTooltipColor: (_) => AppTheme.verdeBosque,
+              getTooltipColor: (_) => AppTheme.fondoObsidiana,
               getTooltipItem: (group, groupIndex, rod, rodIndex) {
                 if (groupIndex < 0 || groupIndex >= puntos.length) return null;
                 final p = puntos[groupIndex];
                 return BarTooltipItem(
                   '${p.fechaIso}\n${p.completados}/${p.programados} (${p.porcentaje.round()}%)',
                   const TextStyle(
-                    color: Colors.white,
+                    color: AppTheme.neonVerde,
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
                   ),
@@ -119,15 +145,18 @@ class AdherenceBarChart extends StatelessWidget {
                   final punto = puntos[index];
                   final texto =
                       esSemanal ? punto.etiquetaDia : '${punto.fecha.day}';
+                  final esHoy = index == puntos.length - 1;
                   return SideTitleWidget(
                     meta: meta,
                     space: 6,
                     child: Text(
                       texto,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.textoOscuro,
+                        fontWeight: esHoy ? FontWeight.w800 : FontWeight.w600,
+                        color: esHoy
+                            ? const Color(0xFF047857)
+                            : AppTheme.textoOscuro,
                       ),
                     ),
                   );
@@ -138,13 +167,20 @@ class AdherenceBarChart extends StatelessWidget {
           barGroups: List.generate(puntos.length, (index) {
             final p = puntos[index];
             final pct = p.porcentaje.clamp(0.0, 100.0);
+            final esHoy = index == puntos.length - 1;
             return BarChartGroupData(
               x: index,
               barRods: [
                 BarChartRodData(
                   toY: pct,
                   width: anchoBarra,
-                  color: _colorBarra(pct),
+                  gradient: _gradienteBarra(pct),
+                  borderSide: esHoy
+                      ? const BorderSide(
+                          color: AppTheme.neonMenta,
+                          width: 1.4,
+                        )
+                      : BorderSide.none,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(6),
                   ),

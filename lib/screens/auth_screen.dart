@@ -257,31 +257,39 @@ class _AuthScreenState extends State<AuthScreen> {
                                   curve: Curves.easeOutCubic,
                                   child: AnimatedContainer(
                                     duration: const Duration(milliseconds: 220),
-                                    width: 72,
-                                    height: 72,
+                                    width: 74,
+                                    height: 74,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color: Colors.white.withValues(alpha: 0.14),
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          AppTheme.neonVerde
+                                              .withValues(alpha: 0.22),
+                                          AppTheme.neonLima
+                                              .withValues(alpha: 0.14),
+                                        ],
+                                      ),
                                       border: Border.all(
-                                        color: const Color(0xFF6EE7B7)
-                                            .withValues(alpha: 0.50),
-                                        width: 1.4,
+                                        color: AppTheme.neonVerde
+                                            .withValues(alpha: 0.85),
+                                        width: 1.8,
                                       ),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: const Color(0xFF34D399)
-                                              .withValues(
-                                            alpha: _hoverEmblema ? 0.50 : 0.28,
+                                          color: AppTheme.neonVerde.withValues(
+                                            alpha: _hoverEmblema ? 0.62 : 0.36,
                                           ),
-                                          blurRadius: _hoverEmblema ? 26 : 16,
-                                          spreadRadius: _hoverEmblema ? 2 : 0,
+                                          blurRadius: _hoverEmblema ? 30 : 18,
+                                          spreadRadius: _hoverEmblema ? 3 : 0.5,
                                         ),
                                       ],
                                     ),
                                     child: const Icon(
                                       Icons.eco_outlined,
                                       size: 36,
-                                      color: Colors.white,
+                                      color: AppTheme.neonVerde,
                                     ),
                                   ),
                                 ),
@@ -312,7 +320,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                       .textTheme
                                       .bodyMedium
                                       ?.copyWith(
-                                        color: const Color(0xFFD1FAE5),
+                                        color: AppTheme.neonVerde,
+                                        fontWeight: FontWeight.w500,
                                       ),
                                 ),
                               ],
@@ -324,10 +333,11 @@ class _AuthScreenState extends State<AuthScreen> {
                             child: Container(
                               padding: const EdgeInsets.all(4),
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.14),
+                                color: Colors.white.withValues(alpha: 0.10),
                                 borderRadius: BorderRadius.circular(28),
                                 border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.24),
+                                  color: AppTheme.neonVerde
+                                      .withValues(alpha: 0.28),
                                 ),
                               ),
                               child: Row(

@@ -38,6 +38,13 @@ class HomeScreen extends StatelessWidget {
     'diciembre',
   ];
 
+  String _saludoSegunHora() {
+    final hora = DateTime.now().hour;
+    if (hora < 12) return 'Buenos días';
+    if (hora < 18) return 'Buenas tardes';
+    return 'Buenas noches';
+  }
+
   String _fechaLegibleHoy() {
     final ahora = DateTime.now();
     final dia = _diasSemana[ahora.weekday - 1];
@@ -98,9 +105,10 @@ class HomeScreen extends StatelessWidget {
 
     final visibles = habitProvider.habitosVisibles;
     final diaHoy = DateTime.now().weekday;
+    final mejorRacha = habitProvider.mejorRachaGlobal;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 88),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
       children: [
         Center(
           child: ConstrainedBox(
@@ -109,27 +117,86 @@ class HomeScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 FadeSlideIn(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
-                        _fechaLegibleHoy().toUpperCase(),
-                        style:
-                            Theme.of(context).textTheme.labelSmall?.copyWith(
-                                  color: const Color(0xFFA7F3D0),
-                                  letterSpacing: 0.8,
-                                ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Hola, $nombre',
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineSmall
-                            ?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${_saludoSegunHora().toUpperCase()} · ${_fechaLegibleHoy().toUpperCase()}',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: AppTheme.neonVerde,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.8,
+                                  ),
                             ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Hola, $nombre',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .headlineSmall
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: (mejorRacha > 0
+                                    ? AppTheme.ambar
+                                    : AppTheme.neonVerde)
+                                .withValues(alpha: 0.55),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: (mejorRacha > 0
+                                      ? AppTheme.ambar
+                                      : AppTheme.neonVerde)
+                                  .withValues(alpha: 0.22),
+                              blurRadius: 12,
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              mejorRacha > 0
+                                  ? Icons.local_fire_department_rounded
+                                  : Icons.bolt_rounded,
+                              size: 16,
+                              color: mejorRacha > 0
+                                  ? const Color(0xFFFBBF24)
+                                  : AppTheme.neonVerde,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${mejorRacha}d',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -146,52 +213,34 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 FadeSlideIn(
                   delayMs: 90,
-                  child: Row(
-                    children: [
-                      ChoiceChip(
-                        selected: habitProvider.soloHoy,
-                        avatar: Icon(
-                          Icons.today_outlined,
-                          size: 16,
-                          color: habitProvider.soloHoy
-                              ? Colors.white
-                              : AppTheme.verdeBosque,
-                        ),
-                        label: const Text('Hoy'),
-                        selectedColor: const Color(0xFF10B981),
-                        backgroundColor: Colors.white.withValues(alpha: 0.92),
-                        labelStyle: TextStyle(
-                          color: habitProvider.soloHoy
-                              ? Colors.white
-                              : AppTheme.textoOscuro,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        onSelected: (_) =>
-                            habitProvider.cambiarFiltroSoloHoy(true),
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(
+                        color: AppTheme.neonVerde.withValues(alpha: 0.28),
                       ),
-                      const SizedBox(width: 8),
-                      ChoiceChip(
-                        selected: !habitProvider.soloHoy,
-                        avatar: Icon(
-                          Icons.view_list_outlined,
-                          size: 16,
-                          color: !habitProvider.soloHoy
-                              ? Colors.white
-                              : AppTheme.verdeBosque,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: HoverPillButton(
+                            etiqueta: 'Hoy',
+                            activo: habitProvider.soloHoy,
+                            onTap: () => habitProvider.cambiarFiltroSoloHoy(true),
+                          ),
                         ),
-                        label: const Text('Todos'),
-                        selectedColor: const Color(0xFF10B981),
-                        backgroundColor: Colors.white.withValues(alpha: 0.92),
-                        labelStyle: TextStyle(
-                          color: !habitProvider.soloHoy
-                              ? Colors.white
-                              : AppTheme.textoOscuro,
-                          fontWeight: FontWeight.w600,
+                        Expanded(
+                          child: HoverPillButton(
+                            etiqueta: 'Todos',
+                            activo: !habitProvider.soloHoy,
+                            onTap: () =>
+                                habitProvider.cambiarFiltroSoloHoy(false),
+                          ),
                         ),
-                        onSelected: (_) =>
-                            habitProvider.cambiarFiltroSoloHoy(false),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -214,10 +263,7 @@ class HomeScreen extends StatelessWidget {
                 ],
                 if (habitProvider.cargandoHabitos &&
                     habitProvider.habitosActivos.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 40),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
+                  const HabitListSkeleton()
                 else if (visibles.isEmpty)
                   FadeSlideIn(
                     delayMs: 120,
@@ -225,12 +271,23 @@ class HomeScreen extends StatelessWidget {
                       padding: const EdgeInsets.all(24),
                       child: Column(
                         children: [
-                          const Icon(
-                            Icons.eco_outlined,
-                            size: 40,
-                            color: AppTheme.esmeralda,
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: AppTheme.verdeSalvia,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppTheme.neonMenta.withValues(alpha: 0.45),
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.eco_outlined,
+                              size: 30,
+                              color: AppTheme.verdeBosque,
+                            ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
                           Text(
                             habitProvider.soloHoy
                                 ? 'No tienes hábitos programados para hoy'
@@ -243,12 +300,26 @@ class HomeScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Usa el botón + para crear un nuevo hábito saludable.',
+                            'Usa el botón + o empieza ahora mismo con un nuevo hábito saludable.',
                             textAlign: TextAlign.center,
                             style:
                                 Theme.of(context).textTheme.bodySmall?.copyWith(
                                       color: AppTheme.textoSecundario,
                                     ),
+                          ),
+                          const SizedBox(height: 16),
+                          GlowButtonWrapper(
+                            child: FilledButton.icon(
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const HabitFormScreen(),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.auto_awesome, size: 18),
+                              label: const Text('Crear mi primer hábito'),
+                            ),
                           ),
                         ],
                       ),

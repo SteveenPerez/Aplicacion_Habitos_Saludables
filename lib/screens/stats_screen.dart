@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../models/habit_model.dart';
 import '../providers/habit_provider.dart';
+import '../services/stats_calculator.dart';
 import '../theme/app_theme.dart';
 import '../widgets/adherence_bar_chart.dart';
 import '../widgets/animated_ui.dart';
@@ -19,7 +20,7 @@ class StatsScreen extends StatelessWidget {
       ..sort((a, b) => b.mejorRacha.compareTo(a.mejorRacha));
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 108),
       children: [
         Center(
           child: ConstrainedBox(
@@ -43,9 +44,10 @@ class StatsScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Resumen de adherencia y rachas',
+                        'Resumen de adherencia, consistencia y rachas',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: const Color(0xFFD1FAE5),
+                              color: AppTheme.neonVerde,
+                              fontWeight: FontWeight.w500,
                             ),
                       ),
                     ],
@@ -57,10 +59,10 @@ class StatsScreen extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
+                      color: Colors.white.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(28),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.24),
+                        color: AppTheme.neonVerde.withValues(alpha: 0.28),
                       ),
                     ),
                     child: Row(
@@ -87,10 +89,7 @@ class StatsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 if (habitProvider.cargandoEstadisticas && stats == null)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 48),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
+                  const HabitListSkeleton()
                 else ...[
                   FadeSlideIn(
                     delayMs: 90,
@@ -160,6 +159,16 @@ class StatsScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (stats != null && stats.tieneRegistros) ...[
+                    const SizedBox(height: 14),
+                    FadeSlideIn(
+                      delayMs: 160,
+                      child: _ConsistencyHeatmapCard(
+                        puntos: stats.puntosDiarios,
+                        diasPeriodo: dias,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   Row(
                     children: [
@@ -179,15 +188,18 @@ class StatsScreen extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
+                          color: AppTheme.neonVerde.withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: AppTheme.neonVerde.withValues(alpha: 0.35),
+                          ),
                         ),
                         child: Text(
                           '${habitosOrdenados.length} activos',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFFD1FAE5),
+                            color: AppTheme.neonVerde,
                           ),
                         ),
                       ),
@@ -207,19 +219,22 @@ class StatsScreen extends StatelessWidget {
                   else
                     ...List.generate(habitosOrdenados.length, (index) {
                       final h = habitosOrdenados[index];
+                      final colorCat = AppTheme.colorCategoria(h.categoria);
+                      final fondoCat = AppTheme.fondoCategoria(h.categoria);
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: FadeSlideIn(
                           delayMs: (index * 45).clamp(0, 225),
                           child: HoverGlowCard(
                             padding: const EdgeInsets.all(14),
+                            glowColor: colorCat,
                             child: Row(
                               children: [
                                 CircleAvatar(
-                                  backgroundColor: AppTheme.verdeSalvia,
+                                  backgroundColor: fondoCat,
                                   child: Icon(
                                     AppTheme.iconoCategoria(h.categoria),
-                                    color: AppTheme.verdeBosque,
+                                    color: colorCat,
                                     size: 20,
                                   ),
                                 ),
@@ -243,7 +258,8 @@ class StatsScreen extends StatelessWidget {
                                             .textTheme
                                             .bodySmall
                                             ?.copyWith(
-                                              color: AppTheme.textoSecundario,
+                                              color: colorCat,
+                                              fontWeight: FontWeight.w600,
                                             ),
                                       ),
                                       const SizedBox(height: 6),
@@ -272,6 +288,10 @@ class StatsScreen extends StatelessWidget {
                                     ],
                                   ),
                                 ),
+                                if (index < 3) ...[
+                                  const SizedBox(width: 8),
+                                  _PodiumBadge(posicion: index + 1),
+                                ],
                               ],
                             ),
                           ),
@@ -284,6 +304,181 @@ class StatsScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ConsistencyHeatmapCard extends StatelessWidget {
+  final List<DailyAdherencePoint> puntos;
+  final int diasPeriodo;
+
+  const _ConsistencyHeatmapCard({
+    required this.puntos,
+    required this.diasPeriodo,
+  });
+
+  Color _colorCelda(double pct) {
+    if (pct <= 0) return AppTheme.arenaCalida;
+    if (pct < 40) return const Color(0xFFA7F3D0);
+    if (pct < 75) return const Color(0xFF34D399);
+    if (pct < 100) return AppTheme.neonMenta;
+    return AppTheme.neonLima;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return HoverGlowCard(
+      padding: const EdgeInsets.all(14),
+      glowColor: AppTheme.neonVerde,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Mapa de consistencia ($diasPeriodo días)',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Menos',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: AppTheme.textoSecundario,
+                    ),
+                  ),
+                  SizedBox(width: 4),
+                  _LegendDot(color: AppTheme.arenaCalida),
+                  _LegendDot(color: Color(0xFFA7F3D0)),
+                  _LegendDot(color: Color(0xFF34D399)),
+                  _LegendDot(color: AppTheme.neonMenta),
+                  _LegendDot(color: AppTheme.neonLima),
+                  SizedBox(width: 4),
+                  Text(
+                    'Más',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: AppTheme.textoSecundario,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 5,
+            runSpacing: 5,
+            children: List.generate(puntos.length, (index) {
+              final p = puntos[index];
+              final pct = p.porcentaje.clamp(0.0, 100.0);
+              final esHoy = index == puntos.length - 1;
+              return Tooltip(
+                message:
+                    '${p.fechaIso}: ${p.completados}/${p.programados} (${pct.round()}%)',
+                child: Container(
+                  width: diasPeriodo <= 7 ? 24 : 18,
+                  height: diasPeriodo <= 7 ? 24 : 18,
+                  decoration: BoxDecoration(
+                    color: _colorCelda(pct),
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(
+                      color: esHoy
+                          ? AppTheme.verdeBosque
+                          : AppTheme.bordeSuave.withValues(alpha: 0.7),
+                      width: esHoy ? 1.6 : 0.7,
+                    ),
+                    boxShadow: pct >= 100
+                        ? [
+                            BoxShadow(
+                              color: AppTheme.neonVerde.withValues(alpha: 0.35),
+                              blurRadius: 6,
+                            ),
+                          ]
+                        : const [],
+                  ),
+                ),
+              );
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  final Color color;
+
+  const _LegendDot({required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 9,
+      height: 9,
+      margin: const EdgeInsets.symmetric(horizontal: 1.5),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(2.5),
+        border: Border.all(color: AppTheme.bordeSuave, width: 0.5),
+      ),
+    );
+  }
+}
+
+class _PodiumBadge extends StatelessWidget {
+  final int posicion;
+
+  const _PodiumBadge({required this.posicion});
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color;
+    final Color fondo;
+    switch (posicion) {
+      case 1:
+        color = const Color(0xFFB45309);
+        fondo = const Color(0xFFFEF3C7);
+        break;
+      case 2:
+        color = const Color(0xFF475569);
+        fondo = const Color(0xFFF1F5F9);
+        break;
+      default:
+        color = const Color(0xFF9A3412);
+        fondo = const Color(0xFFFFEDD5);
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: fondo,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.workspace_premium, size: 14, color: color),
+          const SizedBox(width: 2),
+          Text(
+            '#$posicion',
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -311,12 +506,13 @@ class _ResumenAdherenciaCard extends StatelessWidget {
     final valorRing = (porcentaje / 100).clamp(0.0, 1.0);
 
     return HoverGlowCard(
+      glowColor: AppTheme.neonVerde,
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
           AppTheme.superficieClara,
-          AppTheme.verdeSalvia.withValues(alpha: 0.50),
+          AppTheme.verdeSalvia.withValues(alpha: 0.55),
         ],
       ),
       child: Column(
@@ -367,8 +563,8 @@ class _ResumenAdherenciaCard extends StatelessWidget {
                       children: [
                         CircularProgressIndicator(
                           value: valorAnimado,
-                          strokeWidth: 6,
-                          color: AppTheme.verdeBosque,
+                          strokeWidth: 6.5,
+                          color: AppTheme.neonMenta,
                           backgroundColor: AppTheme.verdeSalvia,
                         ),
                         const Icon(

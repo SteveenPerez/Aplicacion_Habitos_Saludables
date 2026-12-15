@@ -384,7 +384,7 @@ class ProfileScreen extends StatelessWidget {
     final fotoUrl = auth.usuario?.fotoUrl;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 108),
       children: [
         Center(
           child: ConstrainedBox(
@@ -418,13 +418,22 @@ class ProfileScreen extends StatelessWidget {
                     child: Column(
                       children: [
                         Container(
+                          padding: const EdgeInsets.all(3),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                AppTheme.neonVerde,
+                                AppTheme.neonLima,
+                              ],
+                            ),
                             boxShadow: [
                               BoxShadow(
                                 color:
-                                    AppTheme.esmeralda.withValues(alpha: 0.28),
-                                blurRadius: 16,
+                                    AppTheme.neonVerde.withValues(alpha: 0.36),
+                                blurRadius: 18,
                                 spreadRadius: 2,
                               ),
                             ],

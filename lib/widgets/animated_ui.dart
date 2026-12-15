@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 
-/// Fondo orgánico profundo en tonos bosque esmeralda con halos aurora y ondas vectoriales.
+/// Fondo cyber-botánico vibrante en verde neón sobre obsidiana profunda.
 class OrganicGlowBackground extends StatelessWidget {
   final Widget child;
 
@@ -22,12 +22,12 @@ class OrganicGlowBackground extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Color(0xFF0B231A),
-                Color(0xFF154131),
-                Color(0xFF1F5A43),
-                Color(0xFF0E2C21),
+                Color(0xFF020C08),
+                Color(0xFF041B11),
+                Color(0xFF06291A),
+                Color(0xFF020A07),
               ],
-              stops: [0.0, 0.38, 0.72, 1.0],
+              stops: [0.0, 0.34, 0.70, 1.0],
             ),
           ),
         ),
@@ -45,55 +45,79 @@ class OrganicGlowBackground extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
+                  // Foco principal verde neón eléctrico arriba a la derecha
                   Positioned(
-                    top: -base * 0.14,
-                    right: -base * 0.10,
+                    top: -base * 0.16,
+                    right: -base * 0.12,
                     child: Container(
-                      width: base * 0.65,
-                      height: base * 0.65,
+                      width: base * 0.72,
+                      height: base * 0.72,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            const Color(0xFF34D399).withValues(alpha: 0.34),
-                            const Color(0xFF10B981).withValues(alpha: 0.14),
+                            const Color(0xFF00FF87).withValues(alpha: 0.42),
+                            const Color(0xFF00E676).withValues(alpha: 0.18),
+                            const Color(0xFF059669).withValues(alpha: 0.06),
                             Colors.transparent,
                           ],
-                          stops: const [0.0, 0.45, 1.0],
+                          stops: const [0.0, 0.36, 0.68, 1.0],
                         ),
                       ),
                     ),
                   ),
+                  // Foco verde lima neón abajo a la izquierda
                   Positioned(
-                    bottom: -base * 0.16,
-                    left: -base * 0.12,
+                    bottom: -base * 0.18,
+                    left: -base * 0.14,
                     child: Container(
-                      width: base * 0.68,
-                      height: base * 0.68,
+                      width: base * 0.74,
+                      height: base * 0.74,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            const Color(0xFFF59E0B).withValues(alpha: 0.26),
-                            const Color(0xFFD97706).withValues(alpha: 0.10),
+                            const Color(0xFF39FF14).withValues(alpha: 0.26),
+                            const Color(0xFF00FF87).withValues(alpha: 0.14),
                             Colors.transparent,
                           ],
-                          stops: const [0.0, 0.45, 1.0],
+                          stops: const [0.0, 0.44, 1.0],
                         ),
                       ),
                     ),
                   ),
+                  // Foco cyber-menta central lateral
                   Positioned(
-                    top: alto * 0.30,
-                    left: -base * 0.20,
+                    top: alto * 0.34,
+                    left: -base * 0.22,
                     child: Container(
-                      width: base * 0.52,
-                      height: base * 0.52,
+                      width: base * 0.56,
+                      height: base * 0.56,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            const Color(0xFF2E7D5B).withValues(alpha: 0.30),
+                            const Color(0xFF00F5A0).withValues(alpha: 0.24),
+                            const Color(0xFF10B981).withValues(alpha: 0.08),
+                            Colors.transparent,
+                          ],
+                          stops: const [0.0, 0.52, 1.0],
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Destello inferior derecho para equilibrar la composición
+                  Positioned(
+                    bottom: alto * 0.12,
+                    right: -base * 0.18,
+                    child: Container(
+                      width: base * 0.46,
+                      height: base * 0.46,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [
+                            const Color(0xFF00FF87).withValues(alpha: 0.20),
                             Colors.transparent,
                           ],
                         ),
@@ -103,7 +127,7 @@ class OrganicGlowBackground extends StatelessWidget {
                   RepaintBoundary(
                     child: CustomPaint(
                       size: Size(ancho, alto),
-                      painter: _OrganicBotanicalPainter(),
+                      painter: _NeonCyberBotanicalPainter(),
                     ),
                   ),
                 ],
@@ -117,101 +141,162 @@ class OrganicGlowBackground extends StatelessWidget {
   }
 }
 
-class _OrganicBotanicalPainter extends CustomPainter {
+class _NeonCyberBotanicalPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
 
-    final fillBottom = Paint()
-      ..color = const Color(0xFF071711).withValues(alpha: 0.38)
-      ..style = PaintingStyle.fill;
+    // Matriz sutil de puntos neón que aporta textura moderna sin distraer
+    final dotPaint = Paint()..style = PaintingStyle.fill;
+    const spacing = 36.0;
+    for (double x = 18; x < w; x += spacing) {
+      for (double y = 18; y < h; y += spacing) {
+        final distCenter = ((x / math.max(w, 1) - 0.5).abs() +
+                (y / math.max(h, 1) - 0.5).abs())
+            .clamp(0.0, 1.0);
+        final alpha = (0.04 + (1 - distCenter) * 0.08).clamp(0.03, 0.12);
+        dotPaint.color = const Color(0xFF00FF87).withValues(alpha: alpha);
+        canvas.drawCircle(Offset(x, y), 1.1, dotPaint);
+      }
+    }
+
+    // Ondas translúcidas oscuras y neón en los extremos
+    final waveTop = Path()
+      ..moveTo(0, 0)
+      ..lineTo(w, 0)
+      ..lineTo(w, h * 0.18)
+      ..cubicTo(
+        w * 0.70,
+        h * 0.26,
+        w * 0.36,
+        h * 0.05,
+        0,
+        h * 0.19,
+      )
+      ..close();
+    canvas.drawPath(
+      waveTop,
+      Paint()
+        ..color = const Color(0xFF00FF87).withValues(alpha: 0.07)
+        ..style = PaintingStyle.fill,
+    );
 
     final waveBottom = Path()
-      ..moveTo(0, h * 0.83)
+      ..moveTo(0, h * 0.84)
       ..cubicTo(
-        w * 0.28,
-        h * 0.76,
-        w * 0.62,
+        w * 0.30,
+        h * 0.74,
+        w * 0.64,
         h * 0.94,
         w,
-        h * 0.79,
+        h * 0.78,
       )
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
-    canvas.drawPath(waveBottom, fillBottom);
+    canvas.drawPath(
+      waveBottom,
+      Paint()
+        ..color = const Color(0xFF010805).withValues(alpha: 0.55)
+        ..style = PaintingStyle.fill,
+    );
 
-    final fillTop = Paint()
-      ..color = const Color(0xFF34D399).withValues(alpha: 0.10)
-      ..style = PaintingStyle.fill;
+    // Cintas energéticas neón en doble pase (halo difuminado + núcleo brillante)
+    void drawNeonRibbon(Path path, Color glowColor, Color coreColor,
+        double coreWidth) {
+      final glowPaint = Paint()
+        ..color = glowColor.withValues(alpha: 0.38)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = coreWidth * 4.5
+        ..strokeCap = StrokeCap.round
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14);
+      canvas.drawPath(path, glowPaint);
 
-    final waveTop = Path()
-      ..moveTo(0, 0)
-      ..lineTo(w, 0)
-      ..lineTo(w, h * 0.17)
+      final corePaint = Paint()
+        ..color = coreColor.withValues(alpha: 0.72)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = coreWidth
+        ..strokeCap = StrokeCap.round;
+      canvas.drawPath(path, corePaint);
+    }
+
+    final ribbonTop = Path()
+      ..moveTo(-w * 0.06, h * 0.22)
       ..cubicTo(
-        w * 0.72,
-        h * 0.24,
-        w * 0.38,
-        h * 0.06,
-        0,
-        h * 0.18,
-      )
-      ..close();
-    canvas.drawPath(waveTop, fillTop);
-
-    final contour1 = Paint()
-      ..color = const Color(0xFF34D399).withValues(alpha: 0.22)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6;
-
-    final path1 = Path()
-      ..moveTo(-w * 0.05, h * 0.22)
-      ..cubicTo(
-        w * 0.30,
-        h * 0.11,
-        w * 0.68,
-        h * 0.30,
-        w * 1.05,
-        h * 0.15,
+        w * 0.28,
+        h * 0.09,
+        w * 0.66,
+        h * 0.31,
+        w * 1.06,
+        h * 0.13,
       );
-    canvas.drawPath(path1, contour1);
+    drawNeonRibbon(
+      ribbonTop,
+      const Color(0xFF00FF87),
+      const Color(0xFFB9FFDA),
+      1.6,
+    );
 
-    final contour2 = Paint()
-      ..color = const Color(0xFF6EE7B7).withValues(alpha: 0.18)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3;
+    final ribbonMid = Path()
+      ..moveTo(-w * 0.06, h * 0.54)
+      ..cubicTo(
+        w * 0.32,
+        h * 0.45,
+        w * 0.68,
+        h * 0.63,
+        w * 1.06,
+        h * 0.48,
+      );
+    drawNeonRibbon(
+      ribbonMid,
+      const Color(0xFF00E676),
+      const Color(0xFF7CFFB2),
+      1.1,
+    );
 
-    final path2 = Path()
-      ..moveTo(-w * 0.05, h * 0.78)
+    final ribbonBottom = Path()
+      ..moveTo(-w * 0.06, h * 0.79)
       ..cubicTo(
         w * 0.35,
-        h * 0.88,
+        h * 0.90,
         w * 0.70,
-        h * 0.70,
-        w * 1.05,
+        h * 0.69,
+        w * 1.06,
         h * 0.83,
       );
-    canvas.drawPath(path2, contour2);
+    drawNeonRibbon(
+      ribbonBottom,
+      const Color(0xFF39FF14),
+      const Color(0xFFA7FFEB),
+      1.5,
+    );
 
-    void drawOrb(Offset center, double r, Color c) {
+    // Orbes luminosos bokeh
+    void drawNeonOrb(Offset center, double r, Color color) {
       canvas.drawCircle(
         center,
-        r * 2.1,
-        Paint()..color = c.withValues(alpha: 0.12),
+        r * 2.8,
+        Paint()
+          ..color = color.withValues(alpha: 0.18)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
       );
       canvas.drawCircle(
         center,
-        r,
-        Paint()..color = c.withValues(alpha: 0.34),
+        r * 1.4,
+        Paint()..color = color.withValues(alpha: 0.30),
+      );
+      canvas.drawCircle(
+        center,
+        r * 0.65,
+        Paint()..color = const Color(0xFFE6FFF2).withValues(alpha: 0.85),
       );
     }
 
-    drawOrb(Offset(w * 0.14, h * 0.16), 6, const Color(0xFF6EE7B7));
-    drawOrb(Offset(w * 0.86, h * 0.28), 9, const Color(0xFF34D399));
-    drawOrb(Offset(w * 0.18, h * 0.74), 8, const Color(0xFFFBBF24));
-    drawOrb(Offset(w * 0.82, h * 0.84), 5, const Color(0xFFF59E0B));
+    drawNeonOrb(Offset(w * 0.12, h * 0.16), 5.5, const Color(0xFF00FF87));
+    drawNeonOrb(Offset(w * 0.88, h * 0.24), 7.5, const Color(0xFF39FF14));
+    drawNeonOrb(Offset(w * 0.16, h * 0.73), 6.5, const Color(0xFF00F5A0));
+    drawNeonOrb(Offset(w * 0.84, h * 0.84), 4.5, const Color(0xFF00FF87));
   }
 
   @override
@@ -254,7 +339,7 @@ class FadeSlideIn extends StatelessWidget {
   }
 }
 
-/// Tarjeta interactiva con elevación, escala sutil e iluminación al pasar el cursor.
+/// Tarjeta interactiva con elevación, escala sutil e iluminación neón al pasar el cursor.
 class HoverGlowCard extends StatefulWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -285,37 +370,37 @@ class _HoverGlowCardState extends State<HoverGlowCard> {
 
   @override
   Widget build(BuildContext context) {
-    final halo = widget.glowColor ?? AppTheme.esmeralda;
+    final halo = widget.glowColor ?? AppTheme.neonVerde;
     final escala = _presionado ? 0.992 : (_hover ? 1.01 : 1.0);
 
-    Widget contenido = AnimatedContainer(
+    final Widget contenido = AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
         color: widget.gradient == null
-            ? (widget.color ?? Colors.white.withValues(alpha: 0.96))
+            ? (widget.color ?? Colors.white.withValues(alpha: 0.97))
             : null,
         gradient: widget.gradient,
         borderRadius: BorderRadius.circular(widget.borderRadius),
         border: Border.all(
           color: _hover
-              ? const Color(0xFF34D399).withValues(alpha: 0.80)
-              : Colors.white.withValues(alpha: 0.72),
-          width: _hover ? 1.5 : 1.0,
+              ? AppTheme.neonVerde.withValues(alpha: 0.90)
+              : Colors.white.withValues(alpha: 0.76),
+          width: _hover ? 1.6 : 1.0,
         ),
         boxShadow: [
           BoxShadow(
             color: _hover
-                ? halo.withValues(alpha: 0.34)
-                : Colors.black.withValues(alpha: 0.22),
+                ? halo.withValues(alpha: 0.36)
+                : Colors.black.withValues(alpha: 0.28),
             blurRadius: _hover ? 28 : 18,
             spreadRadius: _hover ? 1.5 : 0,
             offset: Offset(0, _hover ? 10 : 6),
           ),
           if (_hover)
             BoxShadow(
-              color: const Color(0xFF6EE7B7).withValues(alpha: 0.18),
-              blurRadius: 12,
+              color: AppTheme.neonVerde.withValues(alpha: 0.20),
+              blurRadius: 14,
               offset: const Offset(0, 2),
             ),
         ],
@@ -371,7 +456,7 @@ class GlowButtonWrapper extends StatefulWidget {
   const GlowButtonWrapper({
     super.key,
     required this.child,
-    this.glowColor = AppTheme.esmeralda,
+    this.glowColor = AppTheme.neonVerde,
     this.borderRadius = 14,
   });
 
@@ -409,8 +494,8 @@ class _GlowButtonWrapperState extends State<GlowButtonWrapper> {
               borderRadius: BorderRadius.circular(widget.borderRadius),
               boxShadow: [
                 BoxShadow(
-                  color: widget.glowColor.withValues(alpha: _hover ? 0.34 : 0.14),
-                  blurRadius: _hover ? 20 : 10,
+                  color: widget.glowColor.withValues(alpha: _hover ? 0.42 : 0.16),
+                  blurRadius: _hover ? 22 : 12,
                   spreadRadius: _hover ? 1 : 0,
                   offset: Offset(0, _hover ? 6 : 3),
                 ),
@@ -424,7 +509,7 @@ class _GlowButtonWrapperState extends State<GlowButtonWrapper> {
   }
 }
 
-/// Botón tipo píldora con transición suave e iluminación al pasar el cursor.
+/// Botón tipo píldora con transición suave e iluminación neón al pasar el cursor.
 class HoverPillButton extends StatefulWidget {
   final String etiqueta;
   final bool activo;
@@ -450,7 +535,7 @@ class _HoverPillButtonState extends State<HoverPillButton> {
     if (widget.activo) {
       fondo = Colors.white;
     } else if (_hover) {
-      fondo = Colors.white.withValues(alpha: 0.14);
+      fondo = AppTheme.neonVerde.withValues(alpha: 0.16);
     } else {
       fondo = Colors.transparent;
     }
@@ -474,10 +559,10 @@ class _HoverPillButtonState extends State<HoverPillButton> {
               boxShadow: widget.activo
                   ? [
                       BoxShadow(
-                        color: const Color(0xFF34D399).withValues(
-                          alpha: _hover ? 0.36 : 0.22,
+                        color: AppTheme.neonVerde.withValues(
+                          alpha: _hover ? 0.48 : 0.28,
                         ),
-                        blurRadius: _hover ? 16 : 10,
+                        blurRadius: _hover ? 18 : 12,
                         offset: const Offset(0, 3),
                       ),
                     ]
@@ -486,10 +571,11 @@ class _HoverPillButtonState extends State<HoverPillButton> {
             child: AnimatedDefaultTextStyle(
               duration: const Duration(milliseconds: 200),
               style: TextStyle(
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 13.5,
                 color: widget.activo
-                    ? AppTheme.verdeBosque
+                    ? AppTheme.fondoObsidiana
                     : (_hover ? Colors.white : const Color(0xFFD1FAE5)),
               ),
               child: Text(
@@ -500,6 +586,89 @@ class _HoverPillButtonState extends State<HoverPillButton> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Esqueleto de carga elegante y finito para listas de hábitos.
+class HabitListSkeleton extends StatelessWidget {
+  const HabitListSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.35, end: 0.90),
+      duration: const Duration(milliseconds: 480),
+      curve: Curves.easeOutCubic,
+      builder: (context, opacidad, _) {
+        return Opacity(
+          opacity: opacidad,
+          child: Column(
+            children: List.generate(3, (index) {
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: AppTheme.neonVerde.withValues(alpha: 0.22),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppTheme.neonVerde.withValues(alpha: 0.20),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            height: 14,
+                            width: index == 1 ? 140 : 180,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.24),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            height: 10,
+                            width: 110,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppTheme.neonVerde.withValues(alpha: 0.35),
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ),
+        );
+      },
     );
   }
 }

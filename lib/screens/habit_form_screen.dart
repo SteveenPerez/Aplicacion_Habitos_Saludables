@@ -216,19 +216,26 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                 width: 42,
                                 height: 42,
                                 decoration: BoxDecoration(
-                                  color: AppTheme.verdeBosque,
+                                  gradient: const LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      AppTheme.neonVerde,
+                                      Color(0xFF00C853),
+                                    ],
+                                  ),
                                   shape: BoxShape.circle,
                                   boxShadow: [
                                     BoxShadow(
-                                      color: AppTheme.esmeralda
-                                          .withValues(alpha: 0.28),
-                                      blurRadius: 10,
+                                      color: AppTheme.neonVerde
+                                          .withValues(alpha: 0.38),
+                                      blurRadius: 12,
                                     ),
                                   ],
                                 ),
                                 child: const Icon(
                                   Icons.spa_outlined,
-                                  color: Colors.white,
+                                  color: AppTheme.fondoObsidiana,
                                   size: 22,
                                 ),
                               ),
@@ -312,6 +319,8 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                 children:
                                     HabitModel.categoriasValidas.map((cat) {
                                   final seleccionada = _categoria == cat;
+                                  final colorCat = AppTheme.colorCategoria(cat);
+                                  final fondoCat = AppTheme.fondoCategoria(cat);
                                   return ChoiceChip(
                                     selected: seleccionada,
                                     avatar: Icon(
@@ -319,11 +328,18 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                       size: 16,
                                       color: seleccionada
                                           ? Colors.white
-                                          : AppTheme.verdeBosque,
+                                          : colorCat,
                                     ),
                                     label: Text(cat),
-                                    selectedColor: AppTheme.verdeBosque,
-                                    backgroundColor: Colors.white,
+                                    selectedColor: colorCat,
+                                    backgroundColor: fondoCat.withValues(
+                                      alpha: 0.55,
+                                    ),
+                                    side: BorderSide(
+                                      color: seleccionada
+                                          ? colorCat
+                                          : colorCat.withValues(alpha: 0.28),
+                                    ),
                                     labelStyle: TextStyle(
                                       color: seleccionada
                                           ? Colors.white
@@ -426,24 +442,36 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                               alignment: Alignment.center,
                                               decoration: BoxDecoration(
                                                 shape: BoxShape.circle,
+                                                gradient: activo
+                                                    ? const LinearGradient(
+                                                        begin:
+                                                            Alignment.topLeft,
+                                                        end: Alignment
+                                                            .bottomRight,
+                                                        colors: [
+                                                          Color(0xFF00C853),
+                                                          AppTheme.neonMenta,
+                                                        ],
+                                                      )
+                                                    : null,
                                                 color: activo
-                                                    ? AppTheme.verdeBosque
+                                                    ? null
                                                     : (hover
                                                         ? AppTheme.verdeSalvia
                                                         : Colors.white),
                                                 border: Border.all(
                                                   color: activo || hover
-                                                      ? AppTheme.esmeralda
+                                                      ? AppTheme.neonMenta
                                                       : AppTheme.bordeSuave,
                                                 ),
                                                 boxShadow: activo || hover
                                                     ? [
                                                         BoxShadow(
                                                           color: AppTheme
-                                                              .esmeralda
+                                                              .neonVerde
                                                               .withValues(
-                                                                  alpha: 0.25),
-                                                          blurRadius: 8,
+                                                                  alpha: 0.35),
+                                                          blurRadius: 10,
                                                         ),
                                                       ]
                                                     : const [],
@@ -453,7 +481,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                                 style: TextStyle(
                                                   fontWeight: FontWeight.w700,
                                                   color: activo
-                                                      ? Colors.white
+                                                      ? AppTheme.fondoObsidiana
                                                       : AppTheme.textoOscuro,
                                                 ),
                                               ),
