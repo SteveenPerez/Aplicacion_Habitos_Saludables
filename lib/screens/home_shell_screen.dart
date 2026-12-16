@@ -29,6 +29,14 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
     }
   }
 
+  void _abrirNuevoHabito(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const HabitFormScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     const pantallas = <Widget>[
@@ -64,6 +72,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                     _GlassSideNavRail(
                       indiceActual: _indiceActual,
                       onSelect: _seleccionarTab,
+                      onNuevoHabito: () => _abrirNuevoHabito(context),
                       t: t,
                     ),
                     Expanded(child: contenidoPrincipal),
@@ -111,13 +120,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                     hoverElevation: 0,
                     focusElevation: 0,
                     highlightElevation: 0,
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const HabitFormScreen(),
-                        ),
-                      );
-                    },
+                    onPressed: () => _abrirNuevoHabito(context),
                     child: const Icon(Icons.add, size: 28),
                   ),
                 ),
@@ -183,11 +186,13 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
 class _GlassSideNavRail extends StatelessWidget {
   final int indiceActual;
   final ValueChanged<int> onSelect;
+  final VoidCallback onNuevoHabito;
   final AppStrings t;
 
   const _GlassSideNavRail({
     required this.indiceActual,
     required this.onSelect,
+    required this.onNuevoHabito,
     required this.t,
   });
 
@@ -268,6 +273,80 @@ class _GlassSideNavRail extends StatelessWidget {
                 label: t.navPerfil,
                 selected: indiceActual == 2,
                 onTap: () => onSelect(2),
+              ),
+              const SizedBox(height: 18),
+              GlowButtonWrapper(
+                glowColor: AppTheme.neonVerde,
+                borderRadius: 16,
+                child: Container(
+                  height: 44,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: esOscuro
+                        ? const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              AppTheme.neonVerde,
+                              Color(0xFF00C853),
+                            ],
+                          )
+                        : const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Color(0xFF059669),
+                              Color(0xFF00C853),
+                            ],
+                          ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.neonVerde.withValues(alpha: 0.30),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    borderRadius: BorderRadius.circular(16),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: onNuevoHabito,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.add_rounded,
+                              size: 20,
+                              color: esOscuro
+                                  ? AppTheme.fondoObsidiana
+                                  : Colors.white,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                t.nuevoHabito,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: esOscuro
+                                      ? AppTheme.fondoObsidiana
+                                      : Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
               const Spacer(),
               Text(

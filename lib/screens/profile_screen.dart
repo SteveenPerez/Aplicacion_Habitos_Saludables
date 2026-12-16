@@ -9,6 +9,7 @@ import '../providers/auth_provider.dart';
 import '../providers/habit_provider.dart';
 import '../providers/settings_provider.dart';
 import '../services/auth_service.dart';
+import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_ui.dart';
 
@@ -496,9 +497,9 @@ class ProfileScreen extends StatelessWidget {
                               AppTheme.superficieOscura,
                               AppTheme.superficieOscuraElevada,
                             ]
-                          : [
-                              AppTheme.superficieClara,
-                              AppTheme.verdeSalvia.withValues(alpha: 0.45),
+                          : const [
+                              Colors.white,
+                              Color(0xFFECFDF5),
                             ],
                     ),
                     child: Column(
@@ -758,6 +759,9 @@ class ProfileScreen extends StatelessWidget {
                             return ChoiceChip(
                               selected: activo,
                               label: Text(AppStrings.nombresIdiomas[code]!),
+                              checkmarkColor: esOscuro
+                                  ? AppTheme.fondoObsidiana
+                                  : Colors.white,
                               selectedColor: esOscuro
                                   ? AppTheme.neonVerde
                                   : AppTheme.verdeBosque,
@@ -784,6 +788,15 @@ class ProfileScreen extends StatelessWidget {
                             );
                           }).toList(),
                         ),
+                        const SizedBox(height: 12),
+                        Divider(
+                          height: 1,
+                          color: esOscuro
+                              ? AppTheme.bordeOscuroNeon
+                              : AppTheme.bordeSuave,
+                        ),
+                        const SizedBox(height: 10),
+                        _ReminderPermissionBadge(t: t),
                       ],
                     ),
                   ),
@@ -1501,6 +1514,160 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
               : Text(t.guardar),
         ),
       ],
+    );
+  }
+}
+
+/// Insignia compacta en Perfil que muestra el estado real de los permisos de recordatorio.
+class _ReminderPermissionBadge extends StatefulWidget {
+  final AppStrings t;
+
+  const _ReminderPermissionBadge({required this.t});
+
+  @override
+  State<_ReminderPermissionBadge> createState() =>
+      _ReminderPermissionBadgeState();
+}
+
+class _ReminderPermissionBadgeState extends State<_ReminderPermissionBadge> {
+  NotificationPermissionStatus? _estado;
+  bool _solicitando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarEstado();
+  }
+
+  Future<void> _cargarEstado() async {
+    final estado = await NotificationService.instance.obtenerEstadoPermisos();
+    if (!mounted) return;
+    setState(() => _estado = estado);
+  }
+
+  Future<void> _solicitarPermiso() async {
+    if (_solicitando) return;
+    setState(() => _solicitando = true);
+    await NotificationService.instance.solicitarPermisos();
+    await _cargarEstado();
+    if (!mounted) return;
+    setState(() => _solicitando = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final esOscuro = AppTheme.esOscuro(context);
+    final t = widget.t;
+    final estado = _estado ?? NotificationPermissionStatus.pending;
+
+    final Color colorAcento;
+    final IconData icono;
+    final String textoEstado;
+
+    switch (estado) {
+      case NotificationPermissionStatus.granted:
+        colorAcento = esOscuro ? AppTheme.neonVerde : AppTheme.esmeralda;
+        icono = Icons.notifications_active_outlined;
+        textoEstado = t.recordatoriosActivosEstado;
+        break;
+      case NotificationPermissionStatus.pending:
+        colorAcento = AppTheme.ambar;
+        icono = Icons.notifications_paused_outlined;
+        textoEstado = t.recordatoriosPendientesEstado;
+        break;
+      case NotificationPermissionStatus.denied:
+        colorAcento = esOscuro
+            ? const Color(0xFFFCA5A5)
+            : const Color(0xFFDC2626);
+        icono = Icons.notifications_off_outlined;
+        textoEstado = t.recordatoriosBloqueadosEstado;
+        break;
+      case NotificationPermissionStatus.unsupported:
+        colorAcento =
+            esOscuro ? AppTheme.textoSecundarioOscuro : AppTheme.textoSecundario;
+        icono = Icons.notifications_none_outlined;
+        textoEstado = t.recordatoriosNoSoportadosEstado;
+        break;
+    }
+
+    final textoOsc = esOscuro ? AppTheme.textoClaro : AppTheme.textoOscuro;
+    final textoSec =
+        esOscuro ? AppTheme.textoSecundarioOscuro : AppTheme.textoSecundario;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: esOscuro
+            ? AppTheme.negroCarbon
+            : colorAcento.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: colorAcento.withValues(alpha: esOscuro ? 0.35 : 0.28),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: colorAcento,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Icon(icono, size: 18, color: colorAcento),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${t.recordatoriosEstadoTitulo} • $textoEstado',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: textoOsc,
+                  ),
+                ),
+                if (estado == NotificationPermissionStatus.denied) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    t.recordatoriosBloqueadosAyuda,
+                    style: TextStyle(fontSize: 11.5, color: textoSec),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (estado == NotificationPermissionStatus.pending) ...[
+            const SizedBox(width: 8),
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor:
+                    esOscuro ? AppTheme.neonVerde : AppTheme.verdeBosque,
+                backgroundColor: colorAcento.withValues(alpha: 0.16),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onPressed: _solicitando ? null : _solicitarPermiso,
+              child: Text(
+                t.activarNotificacionesBtn,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

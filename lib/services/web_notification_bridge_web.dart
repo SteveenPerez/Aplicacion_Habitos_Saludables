@@ -25,6 +25,15 @@ bool get isWebNotificationSupported {
   }
 }
 
+String getWebNotificationPermissionStatus() {
+  if (!isWebNotificationSupported) return 'unsupported';
+  try {
+    return _JsNotification.permission;
+  } catch (_) {
+    return 'unsupported';
+  }
+}
+
 Future<bool> requestWebNotificationPermission() async {
   if (!isWebNotificationSupported) return false;
   try {

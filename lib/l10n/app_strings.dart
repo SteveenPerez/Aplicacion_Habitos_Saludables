@@ -948,6 +948,40 @@ class AppStrings {
         'Mode sombre',
       );
   String get idiomaLabel => _pick('Idioma', 'Language', 'Idioma', 'Langue');
+  String get recordatoriosEstadoTitulo =>
+      _pick('Recordatorios', 'Reminders', 'Lembretes', 'Rappels');
+  String get recordatoriosActivosEstado => _pick(
+        'Notificaciones activas',
+        'Notifications active',
+        'Notificações ativas',
+        'Notifications actives',
+      );
+  String get recordatoriosPendientesEstado => _pick(
+        'Permiso pendiente',
+        'Permission pending',
+        'Permissão pendente',
+        'Autorisation en attente',
+      );
+  String get recordatoriosBloqueadosEstado => _pick(
+        'Notificaciones bloqueadas',
+        'Notifications blocked',
+        'Notificações bloqueadas',
+        'Notifications bloquées',
+      );
+  String get recordatoriosNoSoportadosEstado => _pick(
+        'Solo avisos dentro de la app',
+        'In-app alerts only',
+        'Apenas avisos no app',
+        'Alertes dans l\'app uniquement',
+      );
+  String get recordatoriosBloqueadosAyuda => _pick(
+        'Actívalas en el candado junto a la dirección web o en los ajustes del dispositivo.',
+        'Enable them in the browser lock icon or device settings.',
+        'Ative no cadeado ao lado do endereço web ou nos ajustes do dispositivo.',
+        'Activez-les dans le cadenas du navigateur ou les paramètres de l\'appareil.',
+      );
+  String get activarNotificacionesBtn =>
+      _pick('Activar', 'Enable', 'Ativar', 'Activer');
 
   String get privacidadTitulo => _pick(
         'Privacidad y Almacenamiento Seguro',

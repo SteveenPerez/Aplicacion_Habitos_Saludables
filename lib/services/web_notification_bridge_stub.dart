@@ -1,5 +1,7 @@
 bool get isWebNotificationSupported => false;
 
+String getWebNotificationPermissionStatus() => 'unsupported';
+
 Future<bool> requestWebNotificationPermission() async => false;
 
 bool showWebNotification({

@@ -24,6 +24,9 @@ class HabitReminderEvent {
   });
 }
 
+/// Estado actual del permiso de notificaciones del navegador o dispositivo.
+enum NotificationPermissionStatus { granted, pending, denied, unsupported }
+
 /// Servicio unificado de recordatorios programados para Android y Web.
 class NotificationService {
   NotificationService({this.modoPrueba = false});
@@ -145,6 +148,40 @@ class NotificationService {
     }
 
     return true;
+  }
+
+  /// Consulta en tiempo real si los avisos del sistema están activos, pendientes o bloqueados.
+  Future<NotificationPermissionStatus> obtenerEstadoPermisos() async {
+    if (modoPrueba) return NotificationPermissionStatus.granted;
+
+    if (kIsWeb) {
+      switch (getWebNotificationPermissionStatus()) {
+        case 'granted':
+          return NotificationPermissionStatus.granted;
+        case 'denied':
+          return NotificationPermissionStatus.denied;
+        case 'default':
+          return NotificationPermissionStatus.pending;
+        default:
+          return NotificationPermissionStatus.unsupported;
+      }
+    }
+
+    if (_esAndroid) {
+      try {
+        await inicializar();
+        final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+        final enabled = await androidPlugin?.areNotificationsEnabled();
+        if (enabled == true) return NotificationPermissionStatus.granted;
+        if (enabled == false) return NotificationPermissionStatus.pending;
+        return NotificationPermissionStatus.granted;
+      } catch (_) {
+        return NotificationPermissionStatus.granted;
+      }
+    }
+
+    return NotificationPermissionStatus.granted;
   }
 
   Future<void> sincronizarRecordatorios(

@@ -37,9 +37,9 @@ class ProgressSummaryCard extends StatelessWidget {
     } else {
       gradientColors = completo
           ? const [Color(0xFFF0FDF4), Color(0xFFDCFCE7)]
-          : [
-              AppTheme.superficieClara,
-              AppTheme.verdeSalvia.withValues(alpha: 0.65),
+          : const [
+              Colors.white,
+              Color(0xFFECFDF5),
             ];
     }
 
