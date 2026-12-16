@@ -736,10 +736,6 @@ class ProfileScreen extends StatelessWidget {
                               color: textoOsc,
                             ),
                           ),
-                          subtitle: Text(
-                            t.modoOscuroSubtitulo,
-                            style: TextStyle(fontSize: 12, color: textoSec),
-                          ),
                           value: settings.modoOscuro,
                           activeThumbColor: AppTheme.neonVerde,
                           onChanged: (valor) => settings.setModoOscuro(valor),

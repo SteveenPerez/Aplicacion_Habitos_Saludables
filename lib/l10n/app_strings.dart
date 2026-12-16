@@ -942,16 +942,10 @@ class AppStrings {
         'Apparence et Langue',
       );
   String get modoOscuroTitulo => _pick(
-        'Modo oscuro (Negro + Verde Neón)',
-        'Dark mode (Black + Neon Green)',
-        'Modo escuro (Preto + Verde Neon)',
-        'Mode sombre (Noir + Vert Néon)',
-      );
-  String get modoOscuroSubtitulo => _pick(
-        'Tarjetas en negro profundo con acentos luminosos',
-        'Deep black cards with glowing neon accents',
-        'Cartões em preto profundo com detalhes neon',
-        'Cartes noir profond avec touches néon',
+        'Modo oscuro',
+        'Dark mode',
+        'Modo escuro',
+        'Mode sombre',
       );
   String get idiomaLabel => _pick('Idioma', 'Language', 'Idioma', 'Langue');
 
