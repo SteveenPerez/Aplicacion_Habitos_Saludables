@@ -9,3 +9,5 @@ bool showWebNotification({
   required String body,
 }) =>
     false;
+
+void setWebDocumentLang(String langCode) {}

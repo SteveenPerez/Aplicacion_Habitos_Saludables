@@ -1063,4 +1063,91 @@ class AppStrings {
         'Sua melhor sequência histórica',
         'Votre meilleure série historique',
       );
+  String get descartarCambiosTitulo => _pick(
+        '¿Descartar cambios?',
+        'Discard changes?',
+        'Descartar alterações?',
+        'Abandonner les modifications ?',
+      );
+  String get descartarCambiosContenido => _pick(
+        'Tienes cambios sin guardar en este hábito. Si sales ahora, se perderán.',
+        'You have unsaved changes on this habit. If you leave now, they will be lost.',
+        'Você tem alterações não salvas neste hábito. Se sair agora, serão perdidas.',
+        'Vous avez des modifications non enregistrées. Si vous quittez, elles seront perdues.',
+      );
+  String get seguirEditando => _pick(
+        'Seguir editando',
+        'Keep editing',
+        'Continuar editando',
+        'Continuer',
+      );
+  String get descartar =>
+      _pick('Descartar', 'Discard', 'Descartar', 'Abandonner');
+
+  String traducirErrorAuth(String mensaje) {
+    if (codigo == 'es') return mensaje;
+    switch (mensaje) {
+      case 'Este correo ya está registrado.':
+        return _pick(
+          mensaje,
+          'This email is already registered.',
+          'Este e-mail já está cadastrado.',
+          'Cet e-mail est déjà enregistré.',
+        );
+      case 'El formato del correo electrónico no es válido.':
+        return _pick(
+          mensaje,
+          'The email address format is invalid.',
+          'O formato do e-mail é inválido.',
+          'Le format de l\'adresse e-mail est invalide.',
+        );
+      case 'La contraseña debe tener al menos 6 caracteres.':
+        return _pick(
+          mensaje,
+          'Password must be at least 6 characters.',
+          'A senha deve ter pelo menos 6 caracteres.',
+          'Le mot de passe doit contenir au moins 6 caractères.',
+        );
+      case 'Correo o contraseña incorrectos.':
+        return _pick(
+          mensaje,
+          'Incorrect email or password.',
+          'E-mail ou senha incorretos.',
+          'E-mail ou mot de passe incorrect.',
+        );
+      case 'Demasiados intentos fallidos. Intenta más tarde.':
+        return _pick(
+          mensaje,
+          'Too many failed attempts. Please try again later.',
+          'Muitas tentativas com falha. Tente mais tarde.',
+          'Trop de tentatives échouées. Réessayez plus tard.',
+        );
+      case 'Por seguridad, vuelve a iniciar sesión antes de cambiar tu correo electrónico.':
+        return _pick(
+          mensaje,
+          'For security, please sign in again before changing your email.',
+          'Por segurança, entre novamente antes de alterar seu e-mail.',
+          'Par sécurité, reconnectez-vous avant de modifier votre e-mail.',
+        );
+      case 'El nombre debe tener entre 3 y 60 caracteres.':
+        return _pick(
+          mensaje,
+          'Name must be between 3 and 60 characters.',
+          'O nome deve ter entre 3 e 60 caracteres.',
+          'Le nom doit contenir entre 3 et 60 caractères.',
+        );
+      default:
+        const prefix = 'Error de autenticación (';
+        if (mensaje.startsWith(prefix)) {
+          final resto = mensaje.substring(prefix.length);
+          return _pick(
+            mensaje,
+            'Authentication error ($resto',
+            'Erro de autenticação ($resto',
+            'Erreur d\'authentification ($resto',
+          );
+        }
+        return mensaje;
+    }
+  }
 }

@@ -650,7 +650,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                                 BorderRadius.circular(12),
                                           ),
                                           child: Text(
-                                            auth.error!,
+                                            t.traducirErrorAuth(auth.error!),
                                             style: const TextStyle(
                                               color: Color(0xFF991B1B),
                                               fontSize: 13,

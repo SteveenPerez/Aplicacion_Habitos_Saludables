@@ -765,7 +765,10 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Descartar cambios?'), findsOneWidget);
+    await tester.tap(find.text('Descartar'));
     await tester.pumpAndSettle();
 
     // 2. Validar rechazo de archivo invalido y subida valida en Editar Perfil (100% gratis Base64)
@@ -992,8 +995,9 @@ void main() {
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
     expect(find.text('Meditar 10 minutos'), findsNothing);
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
+    expect(find.text('¿Descartar cambios?'), findsNothing);
 
     // 3. Modo oscuro y selector de idioma en Perfil
     await tester.tap(find.text('Perfil'));

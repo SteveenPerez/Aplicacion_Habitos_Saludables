@@ -67,3 +67,16 @@ bool showWebNotification({
     return false;
   }
 }
+
+void setWebDocumentLang(String langCode) {
+  try {
+    final doc = globalContext['document'];
+    if (doc != null && doc.isA<JSObject>()) {
+      final docObj = doc as JSObject;
+      final html = docObj['documentElement'];
+      if (html != null && html.isA<JSObject>()) {
+        (html as JSObject)['lang'] = langCode.toJS;
+      }
+    }
+  } catch (_) {}
+}

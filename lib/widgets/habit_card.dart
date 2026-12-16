@@ -252,8 +252,13 @@ class _HabitCardState extends State<HabitCard> {
                           message: completado
                               ? t.desmarcarHabitoTooltip
                               : t.marcarHabitoTooltip,
-                          child: InkWell(
-                            onTap: _manejarTapCheckIn,
+                          child: Semantics(
+                            button: true,
+                            checked: completado,
+                            label:
+                                '${habito.titulo}: ${completado ? t.desmarcarHabitoTooltip : t.marcarHabitoTooltip}',
+                            child: InkWell(
+                              onTap: _manejarTapCheckIn,
                             borderRadius: BorderRadius.circular(22),
                             child: AnimatedScale(
                               scale: _hoverCheck ? 1.12 : 1.0,
@@ -322,6 +327,7 @@ class _HabitCardState extends State<HabitCard> {
                                         ),
                                 ),
                               ),
+                            ),
                             ),
                           ),
                         ),

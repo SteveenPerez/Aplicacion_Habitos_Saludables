@@ -1,3 +1,4 @@
+import 'dart:ui' show PlatformDispatcher;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,15 +15,26 @@ import 'widgets/animated_ui.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    debugPrint('Unhandled error: $error');
+    return true;
+  };
+
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // Persistencia local activa para modo offline (RNF-05, HU-17).
-  FirebaseFirestore.instance.settings = const Settings(
-    persistenceEnabled: true,
-    cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
-  );
+  // Persistencia local activa para modo offline (protegida en incógnito o multipestaña).
+  try {
+    FirebaseFirestore.instance.settings = const Settings(
+      persistenceEnabled: true,
+      cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+    );
+  } catch (_) {}
 
   await NotificationService.instance.inicializar();
 
@@ -71,6 +83,14 @@ class HabitosSaludablesApp extends StatelessWidget {
           return MaterialApp(
             title: settings.textos.appTitle,
             debugShowCheckedModeBanner: false,
+            locale: Locale(settings.codigoIdioma),
+            supportedLocales: const [
+              Locale('es'),
+              Locale('en'),
+              Locale('pt'),
+              Locale('fr'),
+            ],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
             themeMode: settings.modoOscuro ? ThemeMode.dark : ThemeMode.light,
@@ -114,8 +134,46 @@ class _AuthGateState extends State<_AuthGate> {
     }
 
     if (!auth.inicializado) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        body: OrganicGlowBackground(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 68,
+                  height: 68,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      colors: [AppTheme.neonVerde, Color(0xFF00C853)],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.neonVerde.withValues(alpha: 0.45),
+                        blurRadius: 22,
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.eco_outlined,
+                    size: 34,
+                    color: AppTheme.fondoObsidiana,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                const SizedBox(
+                  width: 26,
+                  height: 26,
+                  child: CircularProgressIndicator(
+                    color: AppTheme.neonVerde,
+                    strokeWidth: 2.8,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
 

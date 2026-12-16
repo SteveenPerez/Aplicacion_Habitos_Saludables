@@ -31,12 +31,45 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
   late bool _recordatorioActivo;
   late TimeOfDay _horaRecordatorio;
 
+  late final String _tituloInicial;
+  late final String _descripcionInicial;
+  late final String _categoriaInicial;
+  late final Set<int> _diasIniciales;
+  late final bool _recordatorioInicial;
+  late final TimeOfDay _horaInicial;
+
   bool _guardando = false;
+  bool _permitirSalida = false;
+  bool _sucio = false;
   bool _mostrarErrorDias = false;
   int? _diaHover;
   AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
 
   bool get _esEdicion => widget.habitoExistente != null;
+
+  bool get _tieneCambiosSinGuardar {
+    if (_tituloController.text.trim() != _tituloInicial) return true;
+    if (_descripcionController.text.trim() != _descripcionInicial) return true;
+    if (_categoria != _categoriaInicial) return true;
+    if (_diasSeleccionados.length != _diasIniciales.length ||
+        !_diasSeleccionados.containsAll(_diasIniciales)) {
+      return true;
+    }
+    if (_recordatorioActivo != _recordatorioInicial) return true;
+    if (_recordatorioActivo &&
+        (_horaRecordatorio.hour != _horaInicial.hour ||
+            _horaRecordatorio.minute != _horaInicial.minute)) {
+      return true;
+    }
+    return false;
+  }
+
+  void _onTextoCambio() {
+    final ahoraSucio = _tieneCambiosSinGuardar;
+    if (ahoraSucio != _sucio && mounted) {
+      setState(() => _sucio = ahoraSucio);
+    }
+  }
 
   @override
   void initState() {
@@ -54,10 +87,22 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
         : {1, 2, 3, 4, 5, 6, 7};
     _recordatorioActivo = existente?.horaRecordatorio != null;
     _horaRecordatorio = _parsearHora(existente?.horaRecordatorio);
+
+    _tituloInicial = _tituloController.text.trim();
+    _descripcionInicial = _descripcionController.text.trim();
+    _categoriaInicial = _categoria;
+    _diasIniciales = Set<int>.from(_diasSeleccionados);
+    _recordatorioInicial = _recordatorioActivo;
+    _horaInicial = _horaRecordatorio;
+
+    _tituloController.addListener(_onTextoCambio);
+    _descripcionController.addListener(_onTextoCambio);
   }
 
   @override
   void dispose() {
+    _tituloController.removeListener(_onTextoCambio);
+    _descripcionController.removeListener(_onTextoCambio);
     _tituloController.dispose();
     _descripcionController.dispose();
     super.dispose();
@@ -172,6 +217,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
     setState(() => _guardando = false);
 
     if (ok) {
+      setState(() => _permitirSalida = true);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -189,6 +235,29 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
         ),
       );
     }
+  }
+
+  Future<bool> _confirmarDescartarCambios(AppStrings t) async {
+    final resultado = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(t.descartarCambiosTitulo),
+          content: Text(t.descartarCambiosContenido),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(t.seguirEditando),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(t.descartar),
+            ),
+          ],
+        );
+      },
+    );
+    return resultado ?? false;
   }
 
   @override
@@ -210,12 +279,23 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
     final Color textoOsc =
         esOscuro ? AppTheme.textoClaro : AppTheme.textoOscuro;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _esEdicion ? t.editarHabitoTitulo : t.nuevoHabitoTitulo,
+    return PopScope(
+      canPop: _permitirSalida || _guardando || !_tieneCambiosSinGuardar,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final navigator = Navigator.of(context);
+        final confirmar = await _confirmarDescartarCambios(t);
+        if (confirmar && mounted) {
+          setState(() => _permitirSalida = true);
+          navigator.pop();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            _esEdicion ? t.editarHabitoTitulo : t.nuevoHabitoTitulo,
+          ),
         ),
-      ),
       body: OrganicGlowBackground(
         child: SafeArea(
           child: SingleChildScrollView(
@@ -815,6 +895,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

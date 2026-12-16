@@ -486,23 +486,26 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 FadeSlideIn(
                   delayMs: 50,
-                  child: HoverGlowCard(
-                    padding: const EdgeInsets.all(20),
-                    onTap: () => _mostrarDialogoEditarPerfil(context, auth, t),
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: esOscuro
-                          ? const [
-                              AppTheme.superficieOscura,
-                              AppTheme.superficieOscuraElevada,
-                            ]
-                          : const [
-                              Colors.white,
-                              Color(0xFFECFDF5),
-                            ],
-                    ),
-                    child: Column(
+                  child: Semantics(
+                    button: true,
+                    label: '${t.editarPerfil}: $nombre',
+                    child: HoverGlowCard(
+                      padding: const EdgeInsets.all(20),
+                      onTap: () => _mostrarDialogoEditarPerfil(context, auth, t),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: esOscuro
+                            ? const [
+                                AppTheme.superficieOscura,
+                                AppTheme.superficieOscuraElevada,
+                              ]
+                            : const [
+                                Colors.white,
+                                Color(0xFFECFDF5),
+                              ],
+                      ),
+                      child: Column(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(3),
@@ -622,6 +625,7 @@ class ProfileScreen extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -1005,38 +1009,42 @@ class _MetricMiniCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final esOscuro = AppTheme.esOscuro(context);
-    return HoverGlowCard(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-      glowColor: glowColor,
-      onTap: onTap,
-      child: Column(
-        children: [
-          Icon(
-            icon,
-            size: 22,
-            color: iconColor ??
-                (esOscuro ? AppTheme.neonVerde : AppTheme.verdeBosque),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            valor,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: esOscuro ? AppTheme.textoClaro : AppTheme.textoOscuro,
-                ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            etiqueta,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontSize: 11.5,
-                  color: esOscuro
-                      ? AppTheme.textoSecundarioOscuro
-                      : AppTheme.textoSecundario,
-                ),
-          ),
-        ],
+    return Semantics(
+      button: onTap != null,
+      label: '$etiqueta: $valor',
+      child: HoverGlowCard(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+        glowColor: glowColor,
+        onTap: onTap,
+        child: Column(
+          children: [
+            Icon(
+              icon,
+              size: 22,
+              color: iconColor ??
+                  (esOscuro ? AppTheme.neonVerde : AppTheme.verdeBosque),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              valor,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: esOscuro ? AppTheme.textoClaro : AppTheme.textoOscuro,
+                  ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              etiqueta,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontSize: 11.5,
+                    color: esOscuro
+                        ? AppTheme.textoSecundarioOscuro
+                        : AppTheme.textoSecundario,
+                  ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1497,8 +1505,9 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
                   } else {
                     setState(() {
                       _guardando = false;
-                      _errorGuardar =
-                          widget.auth.error ?? t.errActualizarPerfil;
+                      _errorGuardar = t.traducirErrorAuth(
+                        widget.auth.error ?? t.errActualizarPerfil,
+                      );
                     });
                   }
                 },

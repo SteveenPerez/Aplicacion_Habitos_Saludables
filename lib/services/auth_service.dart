@@ -284,21 +284,21 @@ class AuthService {
   String _mapearErrorAuth(String code) {
     switch (code) {
       case 'email-already-in-use':
-        return 'Este correo ya esta registrado.';
+        return 'Este correo ya está registrado.';
       case 'invalid-email':
-        return 'El formato del correo electronico no es valido.';
+        return 'El formato del correo electrónico no es válido.';
       case 'weak-password':
-        return 'La contrasena debe tener al menos 6 caracteres.';
+        return 'La contraseña debe tener al menos 6 caracteres.';
       case 'user-not-found':
       case 'wrong-password':
       case 'invalid-credential':
-        return 'Correo o contrasena incorrectos.';
+        return 'Correo o contraseña incorrectos.';
       case 'too-many-requests':
-        return 'Demasiados intentos fallidos. Intenta mas tarde.';
+        return 'Demasiados intentos fallidos. Intenta más tarde.';
       case 'requires-recent-login':
         return 'Por seguridad, vuelve a iniciar sesión antes de cambiar tu correo electrónico.';
       default:
-        return 'Error de autenticacion ($code).';
+        return 'Error de autenticación ($code).';
     }
   }
 }
