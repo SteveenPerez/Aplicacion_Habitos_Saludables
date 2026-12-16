@@ -41,6 +41,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
   bool _guardando = false;
   bool _mostrarErrorDias = false;
   int? _diaHover;
+  AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
 
   bool get _esEdicion => widget.habitoExistente != null;
 
@@ -118,6 +119,9 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
 
   Future<void> _guardar() async {
     FocusScope.of(context).unfocus();
+    setState(() {
+      _autovalidateMode = AutovalidateMode.onUserInteraction;
+    });
     final formValido = _formKey.currentState?.validate() ?? false;
     final diasValidos = _diasSeleccionados.isNotEmpty;
 
@@ -197,12 +201,14 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
       body: OrganicGlowBackground(
         child: SafeArea(
           child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.all(20),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 600),
                 child: Form(
                   key: _formKey,
+                  autovalidateMode: _autovalidateMode,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -286,8 +292,20 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                   hintText: 'Ej. Tomar 2L de agua fresca',
                                 ),
                                 validator: (value) {
-                                  if ((value?.trim() ?? '').isEmpty) {
+                                  final texto = value?.trim() ?? '';
+                                  if (texto.isEmpty) {
                                     return 'El título del hábito es obligatorio.';
+                                  }
+                                  if (texto.length < 3) {
+                                    return 'El título debe tener al menos 3 caracteres.';
+                                  }
+                                  if (context
+                                      .read<HabitProvider>()
+                                      .existeHabitoConTitulo(
+                                        texto,
+                                        excluirId: widget.habitoExistente?.id,
+                                      )) {
+                                    return 'Ya tienes un hábito activo con ese título.';
                                   }
                                   return null;
                                 },
@@ -295,6 +313,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                               const SizedBox(height: 12),
                               TextFormField(
                                 controller: _descripcionController,
+                                maxLength: 200,
                                 maxLines: 3,
                                 textCapitalization:
                                     TextCapitalization.sentences,

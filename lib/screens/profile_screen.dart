@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/habit_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/habit_provider.dart';
+import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_ui.dart';
 
@@ -26,7 +27,8 @@ class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   static final RegExp _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-  static final RegExp _nombreRegex = RegExp(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$');
+  static final RegExp _nombreRegex =
+      RegExp(r"^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ'\-\s]+$");
 
   static const List<_AvatarPreset> _presets = [
     _AvatarPreset(
@@ -105,8 +107,7 @@ class ProfileScreen extends StatelessWidget {
       );
     }
 
-    if (fotoUrl != null &&
-        (fotoUrl.startsWith('http://') || fotoUrl.startsWith('https://'))) {
+    if (fotoUrl != null && fotoUrl.startsWith('https://')) {
       return CircleAvatar(
         radius: radius,
         backgroundColor: AppTheme.verdeBosque,
@@ -161,6 +162,39 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _confirmarCerrarSesion(
+    BuildContext context,
+    AuthProvider auth,
+    HabitProvider habitProvider,
+  ) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('¿Cerrar sesión?'),
+          content: const Text(
+            'Tendrás que volver a ingresar tu correo y contraseña para acceder a tus hábitos.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Sí, salir'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmar == true) {
+      habitProvider.limpiarEstado();
+      await auth.cerrarSesion();
+    }
+  }
+
   Future<void> _mostrarDialogoHabitosActivos(
     BuildContext context,
     List<HabitModel> habitos,
@@ -171,8 +205,8 @@ class ProfileScreen extends StatelessWidget {
         return AlertDialog(
           title: Text('Hábitos activos (${habitos.length})'),
           content: SingleChildScrollView(
-            child: SizedBox(
-              width: 380,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
               child: habitos.isEmpty
                   ? const Text(
                       'Aún no tienes hábitos activos. Crea uno desde la pestaña Inicio.',
@@ -383,12 +417,17 @@ class ProfileScreen extends StatelessWidget {
     final email = auth.usuario?.email ?? '';
     final fotoUrl = auth.usuario?.fotoUrl;
 
+    final anchoPantalla = MediaQuery.sizeOf(context).width;
+
     return ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 108),
       children: [
         Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
+            constraints: BoxConstraints(
+              maxWidth: anchoPantalla >= 900 ? 860 : 720,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -523,10 +562,14 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 14),
                 FadeSlideIn(
                   delayMs: 90,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _MetricMiniCard(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final textoGrande =
+                          MediaQuery.textScalerOf(context).scale(14) > 17;
+                      final usarWrap =
+                          constraints.maxWidth < 340 || textoGrande;
+                      final cartas = [
+                        _MetricMiniCard(
                           icon: Icons.spa_outlined,
                           valor: '${habitProvider.habitosActivos.length}',
                           etiqueta: 'Hábitos activos',
@@ -535,10 +578,7 @@ class ProfileScreen extends StatelessWidget {
                             habitProvider.habitosActivos,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _MetricMiniCard(
+                        _MetricMiniCard(
                           icon: Icons.local_fire_department_outlined,
                           iconColor: AppTheme.ambar,
                           glowColor: AppTheme.ambar,
@@ -549,17 +589,39 @@ class ProfileScreen extends StatelessWidget {
                             habitProvider,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: _MetricMiniCard(
+                        const _MetricMiniCard(
                           icon: Icons.cloud_done_outlined,
                           iconColor: AppTheme.esmeralda,
                           valor: 'Offline',
                           etiqueta: 'Firestore activo',
                         ),
-                      ),
-                    ],
+                      ];
+
+                      if (usarWrap) {
+                        final anchoItem = constraints.maxWidth >= 260
+                            ? (constraints.maxWidth - 8) / 2
+                            : constraints.maxWidth;
+                        return Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: cartas
+                              .map(
+                                (c) => SizedBox(width: anchoItem, child: c),
+                              )
+                              .toList(),
+                        );
+                      }
+
+                      return Row(
+                        children: [
+                          Expanded(child: cartas[0]),
+                          const SizedBox(width: 8),
+                          Expanded(child: cartas[1]),
+                          const SizedBox(width: 8),
+                          Expanded(child: cartas[2]),
+                        ],
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -705,10 +767,8 @@ class ProfileScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    onPressed: () async {
-                      habitProvider.limpiarEstado();
-                      await auth.cerrarSesion();
-                    },
+                    onPressed: () =>
+                        _confirmarCerrarSesion(context, auth, habitProvider),
                     icon: const Icon(Icons.logout),
                     label: const Text(
                       'Cerrar Sesión',
@@ -937,6 +997,7 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
 
   String? _seleccionFoto;
   bool _guardando = false;
+  String? _errorGuardar;
 
   @override
   void initState() {
@@ -945,9 +1006,8 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
     _nombreCtrl = TextEditingController(text: usuario?.nombre ?? '');
     _emailCtrl = TextEditingController(text: usuario?.email ?? '');
     final fotoInicial = usuario?.fotoUrl;
-    final esUrlInicial = fotoInicial != null &&
-        (fotoInicial.startsWith('http://') ||
-            fotoInicial.startsWith('https://'));
+    final esUrlInicial =
+        fotoInicial != null && fotoInicial.startsWith('https://');
     _fotoUrlCtrl = TextEditingController(text: esUrlInicial ? fotoInicial : '');
     _seleccionFoto = fotoInicial;
   }
@@ -965,8 +1025,9 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
     return AlertDialog(
       title: const Text('Editar perfil'),
       content: SingleChildScrollView(
-        child: SizedBox(
-          width: 400,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
           child: Form(
             key: _formKey,
             child: Column(
@@ -1040,10 +1101,12 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _fotoUrlCtrl,
+                  maxLength: 300,
                   keyboardType: TextInputType.url,
                   decoration: const InputDecoration(
                     labelText: 'URL de foto de perfil (opcional)',
                     hintText: 'https://...',
+                    counterText: '',
                     prefixIcon: Icon(Icons.link_outlined),
                   ),
                   onChanged: (valor) {
@@ -1059,10 +1122,16 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
                   },
                   validator: (value) {
                     final t = value?.trim() ?? '';
-                    if (t.isNotEmpty &&
-                        !t.startsWith('http://') &&
-                        !t.startsWith('https://')) {
-                      return 'La URL debe empezar por http:// o https://';
+                    if (t.isEmpty) return null;
+                    if (!t.startsWith('https://')) {
+                      return 'La URL debe empezar por https:// para ser segura.';
+                    }
+                    final uri = Uri.tryParse(t);
+                    if (uri == null ||
+                        !uri.hasAuthority ||
+                        uri.host.trim().isEmpty ||
+                        !uri.host.contains('.')) {
+                      return 'Ingresa una URL HTTPS válida.';
                     }
                     return null;
                   },
@@ -1070,14 +1139,16 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _nombreCtrl,
+                  maxLength: 60,
                   textCapitalization: TextCapitalization.words,
                   decoration: const InputDecoration(
                     labelText: 'Nombre completo',
+                    counterText: '',
                     prefixIcon: Icon(Icons.person_outline),
                   ),
                   onChanged: (_) => setState(() {}),
                   validator: (value) {
-                    final t = value?.trim() ?? '';
+                    final t = AuthService.normalizarNombre(value ?? '');
                     if (t.isEmpty) {
                       return 'Ingresa tu nombre completo.';
                     }
@@ -1109,6 +1180,23 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
                     return null;
                   },
                 ),
+                if (_errorGuardar != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEE2E2),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      _errorGuardar!,
+                      style: const TextStyle(
+                        color: Color(0xFF991B1B),
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -1127,15 +1215,25 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
                   if (!(_formKey.currentState?.validate() ?? false)) {
                     return;
                   }
-                  setState(() => _guardando = true);
+                  setState(() {
+                    _guardando = true;
+                    _errorGuardar = null;
+                  });
                   final navigator = Navigator.of(context);
                   final ok = await widget.auth.actualizarPerfil(
-                    nombre: _nombreCtrl.text.trim(),
+                    nombre: AuthService.normalizarNombre(_nombreCtrl.text),
                     email: _emailCtrl.text.trim(),
                     fotoUrl: _seleccionFoto,
                   );
-                  if (mounted) {
-                    navigator.pop(ok);
+                  if (!mounted) return;
+                  if (ok) {
+                    navigator.pop(true);
+                  } else {
+                    setState(() {
+                      _guardando = false;
+                      _errorGuardar = widget.auth.error ??
+                          'No se pudo actualizar el perfil.';
+                    });
                   }
                 },
           child: _guardando

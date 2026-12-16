@@ -379,12 +379,16 @@ class _InfoPill extends StatelessWidget {
             Icon(icon, size: 13, color: iconColor ?? foregroundColor),
             const SizedBox(width: 4),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: foregroundColor,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: foregroundColor,
+              ),
             ),
           ),
         ],
@@ -409,12 +413,16 @@ class _SubtleMeta extends StatelessWidget {
       children: [
         Icon(icon, size: 13, color: AppTheme.textoSecundario),
         const SizedBox(width: 4),
-        Text(
-          text,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppTheme.textoSecundario,
-                fontSize: 11.5,
-              ),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppTheme.textoSecundario,
+                  fontSize: 11.5,
+                ),
+          ),
         ),
       ],
     );

@@ -15,6 +15,7 @@ class HabitProvider extends ChangeNotifier {
   String? _userId;
   List<HabitModel> _habitosActivos = [];
   Map<String, bool> _logsHoy = {};
+  final Set<String> _procesandoCheckIn = {};
   bool _soloHoy = true;
   bool _cargandoHabitos = false;
   bool _cargandoEstadisticas = false;
@@ -35,6 +36,8 @@ class HabitProvider extends ChangeNotifier {
 
   List<HabitModel> get habitosVisibles => _soloHoy ? habitosDeHoy : _habitosActivos;
   Map<String, bool> get logsHoy => _logsHoy;
+  bool estaProcesandoCheckIn(String habitId) =>
+      _procesandoCheckIn.contains(habitId);
   bool get soloHoy => _soloHoy;
   bool get cargandoHabitos => _cargandoHabitos;
   bool get cargandoEstadisticas => _cargandoEstadisticas;
@@ -58,6 +61,16 @@ class HabitProvider extends ChangeNotifier {
 
   double get porcentajeHoy =>
       totalHoyCount == 0 ? 0.0 : completadosHoyCount / totalHoyCount;
+
+  bool existeHabitoConTitulo(String titulo, {String? excluirId}) {
+    final normalizado = titulo.trim().toLowerCase();
+    if (normalizado.isEmpty) return false;
+    return _habitosActivos.any(
+      (h) =>
+          h.id != excluirId &&
+          h.titulo.trim().toLowerCase() == normalizado,
+    );
+  }
 
   void vincularUsuario(String? userId) {
     if (userId == null) {
@@ -118,6 +131,12 @@ class HabitProvider extends ChangeNotifier {
     final uid = _userId;
     if (uid == null) return false;
 
+    if (existeHabitoConTitulo(titulo)) {
+      _error = 'Ya tienes un hábito activo con ese título.';
+      notifyListeners();
+      return false;
+    }
+
     _error = null;
     try {
       final nuevo = HabitModel(
@@ -130,6 +149,7 @@ class HabitProvider extends ChangeNotifier {
         horaRecordatorio: horaRecordatorio,
         fechaCreacion: DateTime.now(),
       );
+      HabitService.validarHabito(nuevo);
       await _habitService.crearHabito(nuevo);
       await cargarEstadisticas(dias: _diasEstadisticas);
       return true;
@@ -141,8 +161,15 @@ class HabitProvider extends ChangeNotifier {
   }
 
   Future<bool> actualizarHabito(HabitModel habito) async {
+    if (existeHabitoConTitulo(habito.titulo, excluirId: habito.id)) {
+      _error = 'Ya tienes un hábito activo con ese título.';
+      notifyListeners();
+      return false;
+    }
+
     _error = null;
     try {
+      HabitService.validarHabito(habito);
       await _habitService.actualizarHabito(habito);
       await cargarEstadisticas(dias: _diasEstadisticas);
       return true;
@@ -167,9 +194,12 @@ class HabitProvider extends ChangeNotifier {
   }
 
   Future<void> toggleCheckIn(HabitModel habito) async {
+    if (_procesandoCheckIn.contains(habito.id)) return;
+
     final previo = _logsHoy[habito.id] ?? false;
     final nuevoEstado = !previo;
 
+    _procesandoCheckIn.add(habito.id);
     _logsHoy = Map<String, bool>.from(_logsHoy)..[habito.id] = nuevoEstado;
     _error = null;
     notifyListeners();
@@ -184,6 +214,8 @@ class HabitProvider extends ChangeNotifier {
     } catch (e) {
       _logsHoy = Map<String, bool>.from(_logsHoy)..[habito.id] = previo;
       _error = _limpiarError(e);
+    } finally {
+      _procesandoCheckIn.remove(habito.id);
       notifyListeners();
     }
   }
@@ -237,6 +269,7 @@ class HabitProvider extends ChangeNotifier {
     _userId = null;
     _habitosActivos = [];
     _logsHoy = {};
+    _procesandoCheckIn.clear();
     _soloHoy = true;
     _cargandoHabitos = false;
     _cargandoEstadisticas = false;

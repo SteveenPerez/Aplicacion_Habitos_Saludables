@@ -9,18 +9,54 @@ class HabitService {
 
   String formatearFecha(DateTime fecha) => StreakCalculator.formatearFecha(fecha);
 
-  Future<String> crearHabito(HabitModel habito) async {
-    if (habito.titulo.trim().isEmpty) {
-      throw Exception('El titulo del habito es obligatorio.');
+  /// Valida invariantes de negocio de un hábito antes de crearlo o actualizarlo.
+  static void validarHabito(HabitModel habito) {
+    final titulo = habito.titulo.trim();
+    final descripcion = habito.descripcion.trim();
+
+    if (titulo.isEmpty) {
+      throw Exception('El título del hábito es obligatorio.');
+    }
+    if (titulo.length < 3) {
+      throw Exception('El título debe tener al menos 3 caracteres.');
+    }
+    if (titulo.length > 50) {
+      throw Exception('El título no puede superar los 50 caracteres.');
+    }
+    if (descripcion.length > 200) {
+      throw Exception('La descripción no puede superar los 200 caracteres.');
     }
     if (habito.diasSemana.isEmpty) {
-      throw Exception('Debes seleccionar al menos un dia de la semana.');
+      throw Exception('Debes seleccionar al menos un día de la semana.');
+    }
+    final diasUnicos = habito.diasSemana.toSet();
+    if (diasUnicos.length != habito.diasSemana.length ||
+        diasUnicos.any((d) => d < 1 || d > 7)) {
+      throw Exception('Los días de la semana seleccionados no son válidos.');
     }
     if (!HabitModel.categoriasValidas.contains(habito.categoria)) {
-      throw Exception('La categoria seleccionada no es valida.');
+      throw Exception('La categoría seleccionada no es válida.');
     }
+  }
 
-    final docRef = await _db.collection('habits').add(habito.toMap());
+  Future<String> crearHabito(HabitModel habito) async {
+    validarHabito(habito);
+
+    final limpio = HabitModel(
+      id: habito.id,
+      userId: habito.userId,
+      titulo: habito.titulo.trim(),
+      descripcion: habito.descripcion.trim(),
+      categoria: habito.categoria,
+      diasSemana: List<int>.from(habito.diasSemana)..sort(),
+      horaRecordatorio: habito.horaRecordatorio,
+      rachaActual: habito.rachaActual,
+      mejorRacha: habito.mejorRacha,
+      estadoActivo: habito.estadoActivo,
+      fechaCreacion: habito.fechaCreacion,
+    );
+
+    final docRef = await _db.collection('habits').add(limpio.toMap());
     return docRef.id;
   }
 
@@ -42,11 +78,13 @@ class HabitService {
   }
 
   Future<void> actualizarHabito(HabitModel habito) async {
+    validarHabito(habito);
+
     await _db.collection('habits').doc(habito.id).update({
       'titulo': habito.titulo.trim(),
       'descripcion': habito.descripcion.trim(),
       'categoria': habito.categoria,
-      'diasSemana': habito.diasSemana,
+      'diasSemana': List<int>.from(habito.diasSemana)..sort(),
       'horaRecordatorio': habito.horaRecordatorio,
     });
   }

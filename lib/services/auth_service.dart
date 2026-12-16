@@ -3,6 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../models/user_model.dart';
 
 class AuthService {
+  static final RegExp _presetRegex = RegExp(r'^preset:[a-z]+$');
+
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
@@ -11,6 +13,31 @@ class AuthService {
       _auth.authStateChanges().map((user) => user?.uid);
   User? get currentUser => _auth.currentUser;
   String? get currentUid => _auth.currentUser?.uid;
+
+  static String normalizarNombre(String nombre) {
+    return nombre.trim().replaceAll(RegExp(r'\s+'), ' ');
+  }
+
+  /// Valida y normaliza fotoUrl: solo permite null, `preset:<nombre>` o `https://...` válido.
+  static String? validarFotoUrl(String? fotoUrl) {
+    if (fotoUrl == null) return null;
+    final limpia = fotoUrl.trim();
+    if (limpia.isEmpty) return null;
+    if (limpia.length > 300) {
+      throw Exception('La URL de la foto no puede superar los 300 caracteres.');
+    }
+    if (_presetRegex.hasMatch(limpia)) return limpia;
+
+    final uri = Uri.tryParse(limpia);
+    if (uri == null ||
+        uri.scheme.toLowerCase() != 'https' ||
+        !uri.hasAuthority ||
+        uri.host.trim().isEmpty ||
+        !uri.host.contains('.')) {
+      throw Exception('La URL de la foto debe iniciar por https:// y ser válida.');
+    }
+    return limpia;
+  }
 
   Future<UserModel?> obtenerPerfilUsuario(String uid) async {
     final doc = await _db.collection('users').doc(uid).get();
@@ -25,19 +52,28 @@ class AuthService {
     required String email,
     required String password,
   }) async {
+    final nombreNormalizado = normalizarNombre(nombre);
+    final emailLimpio = email.trim();
+
     try {
       final credencial = await _auth.createUserWithEmailAndPassword(
-        email: email.trim(),
+        email: emailLimpio,
         password: password,
       );
 
-      final uid = credencial.user!.uid;
-      await credencial.user!.updateDisplayName(nombre.trim());
+      final user = credencial.user!;
+      final uid = user.uid;
+      await user.updateDisplayName(nombreNormalizado);
+
+      // Envia correo de verificacion sin bloquear la creacion del perfil.
+      try {
+        await user.sendEmailVerification();
+      } catch (_) {}
 
       final nuevoUsuario = UserModel(
         uid: uid,
-        nombre: nombre.trim(),
-        email: email.trim(),
+        nombre: nombreNormalizado,
+        email: emailLimpio,
         fechaCreacion: DateTime.now(),
       );
 
@@ -88,26 +124,26 @@ class AuthService {
     required String email,
     String? fotoUrl,
   }) async {
-    final nombreLimpio = nombre.trim();
+    final nombreLimpio = normalizarNombre(nombre);
+    if (nombreLimpio.length < 3 || nombreLimpio.length > 60) {
+      throw Exception('El nombre debe tener entre 3 y 60 caracteres.');
+    }
+
     final emailLimpio = email.trim();
-    final fotoLimpia =
-        (fotoUrl == null || fotoUrl.trim().isEmpty) ? null : fotoUrl.trim();
+    final fotoLimpia = validarFotoUrl(fotoUrl);
 
     try {
       final user = _auth.currentUser;
+      String emailParaGuardar = emailLimpio;
       if (user != null) {
         await user.updateDisplayName(nombreLimpio);
-        if (fotoLimpia == null ||
-            fotoLimpia.startsWith('http://') ||
-            fotoLimpia.startsWith('https://')) {
+        if (fotoLimpia == null || fotoLimpia.startsWith('https://')) {
           await user.updatePhotoURL(fotoLimpia);
         }
         if (emailLimpio.isNotEmpty && user.email != emailLimpio) {
-          try {
-            await user.verifyBeforeUpdateEmail(emailLimpio);
-          } on FirebaseAuthException {
-            // Si Firebase exige reautenticación reciente, mantenemos sincronizado el perfil en Firestore.
-          }
+          // No silenciamos errores de seguridad (ej. requires-recent-login) para evitar desincronización.
+          await user.verifyBeforeUpdateEmail(emailLimpio);
+          emailParaGuardar = user.email ?? emailLimpio;
         }
       }
 
@@ -122,7 +158,7 @@ class AuthService {
       final actualizado = UserModel(
         uid: uid,
         nombre: nombreLimpio,
-        email: emailLimpio,
+        email: emailParaGuardar,
         fotoUrl: fotoLimpia,
         fechaCreacion: fechaCreacion,
       );
@@ -151,6 +187,8 @@ class AuthService {
         return 'Correo o contrasena incorrectos.';
       case 'too-many-requests':
         return 'Demasiados intentos fallidos. Intenta mas tarde.';
+      case 'requires-recent-login':
+        return 'Por seguridad, vuelve a iniciar sesión antes de cambiar tu correo electrónico.';
       default:
         return 'Error de autenticacion ($code).';
     }

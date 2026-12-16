@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import '../services/stats_calculator.dart';
@@ -59,142 +60,172 @@ class AdherenceBarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final esSemanal = diasPeriodo <= 7;
-    final anchoBarra = esSemanal ? 18.0 : 6.0;
 
-    return SizedBox(
-      height: 190,
-      child: BarChart(
-        BarChartData(
-          minY: 0,
-          maxY: 100,
-          alignment: BarChartAlignment.spaceAround,
-          gridData: FlGridData(
-            show: true,
-            drawVerticalLine: false,
-            horizontalInterval: 25,
-            getDrawingHorizontalLine: (_) => const FlLine(
-              color: AppTheme.bordeSuave,
-              strokeWidth: 1,
-              dashArray: [4, 4],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scrollHorizontal = !esSemanal && constraints.maxWidth < 460;
+        final anchoBarra = esSemanal ? 18.0 : 10.0;
+
+        final chart = BarChart(
+          BarChartData(
+            minY: 0,
+            maxY: 100,
+            alignment: BarChartAlignment.spaceAround,
+            gridData: FlGridData(
+              show: true,
+              drawVerticalLine: false,
+              horizontalInterval: 25,
+              getDrawingHorizontalLine: (_) => const FlLine(
+                color: AppTheme.bordeSuave,
+                strokeWidth: 1,
+                dashArray: [4, 4],
+              ),
             ),
-          ),
-          borderData: FlBorderData(show: false),
-          barTouchData: BarTouchData(
-            enabled: true,
-            touchTooltipData: BarTouchTooltipData(
-              fitInsideHorizontally: true,
-              fitInsideVertically: true,
-              tooltipBorderRadius: BorderRadius.circular(10),
-              getTooltipColor: (_) => AppTheme.fondoObsidiana,
-              getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                if (groupIndex < 0 || groupIndex >= puntos.length) return null;
-                final p = puntos[groupIndex];
-                return BarTooltipItem(
-                  '${p.fechaIso}\n${p.completados}/${p.programados} (${p.porcentaje.round()}%)',
-                  const TextStyle(
-                    color: AppTheme.neonVerde,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                  ),
-                );
-              },
-            ),
-          ),
-          titlesData: FlTitlesData(
-            topTitles: const AxisTitles(
-              sideTitles: SideTitles(showTitles: false),
-            ),
-            rightTitles: const AxisTitles(
-              sideTitles: SideTitles(showTitles: false),
-            ),
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                interval: 50,
-                reservedSize: 36,
-                getTitlesWidget: (value, meta) {
-                  if (value != 0 && value != 50 && value != 100) {
-                    return const SizedBox.shrink();
+            borderData: FlBorderData(show: false),
+            barTouchData: BarTouchData(
+              enabled: true,
+              touchTooltipData: BarTouchTooltipData(
+                fitInsideHorizontally: true,
+                fitInsideVertically: true,
+                tooltipBorderRadius: BorderRadius.circular(10),
+                getTooltipColor: (_) => AppTheme.fondoObsidiana,
+                getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                  if (groupIndex < 0 || groupIndex >= puntos.length) {
+                    return null;
                   }
-                  return SideTitleWidget(
-                    meta: meta,
-                    space: 6,
-                    child: Text(
-                      '${value.toInt()}%',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppTheme.textoSecundario,
-                      ),
+                  final p = puntos[groupIndex];
+                  return BarTooltipItem(
+                    '${p.fechaIso}\n${p.completados}/${p.programados} (${p.porcentaje.round()}%)',
+                    const TextStyle(
+                      color: AppTheme.neonVerde,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
                     ),
                   );
                 },
               ),
             ),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 28,
-                getTitlesWidget: (value, meta) {
-                  final index = value.toInt();
-                  if (index < 0 || index >= puntos.length) {
-                    return const SizedBox.shrink();
-                  }
-                  if (!esSemanal && !_mostrarEtiqueta30Dias(index)) {
-                    return const SizedBox.shrink();
-                  }
-                  final punto = puntos[index];
-                  final texto =
-                      esSemanal ? punto.etiquetaDia : '${punto.fecha.day}';
-                  final esHoy = index == puntos.length - 1;
-                  return SideTitleWidget(
-                    meta: meta,
-                    space: 6,
-                    child: Text(
-                      texto,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: esHoy ? FontWeight.w800 : FontWeight.w600,
-                        color: esHoy
-                            ? const Color(0xFF047857)
-                            : AppTheme.textoOscuro,
-                      ),
-                    ),
-                  );
-                },
+            titlesData: FlTitlesData(
+              topTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
               ),
-            ),
-          ),
-          barGroups: List.generate(puntos.length, (index) {
-            final p = puntos[index];
-            final pct = p.porcentaje.clamp(0.0, 100.0);
-            final esHoy = index == puntos.length - 1;
-            return BarChartGroupData(
-              x: index,
-              barRods: [
-                BarChartRodData(
-                  toY: pct,
-                  width: anchoBarra,
-                  gradient: _gradienteBarra(pct),
-                  borderSide: esHoy
-                      ? const BorderSide(
-                          color: AppTheme.neonMenta,
-                          width: 1.4,
-                        )
-                      : BorderSide.none,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(6),
-                  ),
-                  backDrawRodData: BackgroundBarChartRodData(
-                    show: true,
-                    toY: 100,
-                    color: AppTheme.arenaCalida,
-                  ),
+              rightTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              leftTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  interval: 50,
+                  reservedSize: 36,
+                  getTitlesWidget: (value, meta) {
+                    if (value != 0 && value != 50 && value != 100) {
+                      return const SizedBox.shrink();
+                    }
+                    return SideTitleWidget(
+                      meta: meta,
+                      space: 6,
+                      child: Text(
+                        '${value.toInt()}%',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.textoSecundario,
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              ],
-            );
-          }),
-        ),
-      ),
+              ),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 28,
+                  getTitlesWidget: (value, meta) {
+                    final index = value.toInt();
+                    if (index < 0 || index >= puntos.length) {
+                      return const SizedBox.shrink();
+                    }
+                    if (!esSemanal &&
+                        !scrollHorizontal &&
+                        !_mostrarEtiqueta30Dias(index)) {
+                      return const SizedBox.shrink();
+                    }
+                    if (!esSemanal && scrollHorizontal && index % 3 != 0 && index != puntos.length - 1) {
+                      return const SizedBox.shrink();
+                    }
+                    final punto = puntos[index];
+                    final texto =
+                        esSemanal ? punto.etiquetaDia : '${punto.fecha.day}';
+                    final esHoy = index == puntos.length - 1;
+                    return SideTitleWidget(
+                      meta: meta,
+                      space: 6,
+                      child: Text(
+                        texto,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: esHoy ? FontWeight.w800 : FontWeight.w600,
+                          color: esHoy
+                              ? const Color(0xFF047857)
+                              : AppTheme.textoOscuro,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+            barGroups: List.generate(puntos.length, (index) {
+              final p = puntos[index];
+              final pct = p.porcentaje.clamp(0.0, 100.0);
+              final esHoy = index == puntos.length - 1;
+              return BarChartGroupData(
+                x: index,
+                barRods: [
+                  BarChartRodData(
+                    toY: pct,
+                    width: anchoBarra,
+                    gradient: _gradienteBarra(pct),
+                    borderSide: esHoy
+                        ? const BorderSide(
+                            color: AppTheme.neonMenta,
+                            width: 1.4,
+                          )
+                        : BorderSide.none,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(6),
+                    ),
+                    backDrawRodData: BackgroundBarChartRodData(
+                      show: true,
+                      toY: 100,
+                      color: AppTheme.arenaCalida,
+                    ),
+                  ),
+                ],
+              );
+            }),
+          ),
+        );
+
+        if (scrollHorizontal) {
+          final anchoContenido = math.max(
+            constraints.maxWidth,
+            puntos.length * 20.0,
+          );
+          return SizedBox(
+            height: 190,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: anchoContenido,
+                height: 190,
+                child: chart,
+              ),
+            ),
+          );
+        }
+
+        return SizedBox(height: 190, child: chart);
+      },
     );
   }
 }

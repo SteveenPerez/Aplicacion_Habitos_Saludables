@@ -19,12 +19,17 @@ class StatsScreen extends StatelessWidget {
     final habitosOrdenados = List<HabitModel>.from(habitProvider.habitosActivos)
       ..sort((a, b) => b.mejorRacha.compareTo(a.mejorRacha));
 
+    final anchoPantalla = MediaQuery.sizeOf(context).width;
+
     return ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 108),
       children: [
         Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
+            constraints: BoxConstraints(
+              maxWidth: anchoPantalla >= 900 ? 960 : 720,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -333,16 +338,18 @@ class _ConsistencyHeatmapCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
             children: [
-              Expanded(
-                child: Text(
-                  'Mapa de consistencia ($diasPeriodo días)',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
+              Text(
+                'Mapa de consistencia ($diasPeriodo días)',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
               const Row(
                 mainAxisSize: MainAxisSize.min,

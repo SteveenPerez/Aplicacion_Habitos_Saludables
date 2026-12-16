@@ -10,13 +10,120 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isValidEmail(v) {
+      return v is string
+        && v.size() >= 5
+        && v.size() <= 120
+        && v.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidFotoUrl(v) {
+      return v == null
+        || (v is string
+            && v.size() <= 300
+            && (v.matches('^preset:[a-z]+$') || v.matches('^https://.+$')));
+    }
+
+    function isValidCategoria(v) {
+      return v in [
+        'Hidratación',
+        'Ejercicio',
+        'Alimentación',
+        'Sueño',
+        'Bienestar Mental'
+      ];
+    }
+
+    function isValidDateIso(v) {
+      return v is string && v.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidUserData(d) {
+      return d.keys().hasOnly(['uid', 'nombre', 'email', 'fotoUrl', 'fechaCreacion'])
+        && d.keys().hasAll(['uid', 'nombre', 'email', 'fechaCreacion'])
+        && d.uid is string
+        && d.nombre is string
+        && d.nombre.size() >= 3
+        && d.nombre.size() <= 60
+        && isValidEmail(d.email)
+        && (!('fotoUrl' in d) || isValidFotoUrl(d.fotoUrl))
+        && d.fechaCreacion is timestamp;
+    }
+
+    function isValidHabitData(d) {
+      return d.keys().hasOnly([
+          'userId',
+          'titulo',
+          'descripcion',
+          'categoria',
+          'diasSemana',
+          'horaRecordatorio',
+          'rachaActual',
+          'mejorRacha',
+          'estadoActivo',
+          'fechaCreacion'
+        ])
+        && d.keys().hasAll([
+          'userId',
+          'titulo',
+          'categoria',
+          'diasSemana',
+          'rachaActual',
+          'mejorRacha',
+          'estadoActivo',
+          'fechaCreacion'
+        ])
+        && d.userId is string
+        && d.titulo is string
+        && d.titulo.size() >= 3
+        && d.titulo.size() <= 50
+        && (!('descripcion' in d) || (d.descripcion is string && d.descripcion.size() <= 200))
+        && isValidCategoria(d.categoria)
+        && d.diasSemana is list
+        && d.diasSemana.size() >= 1
+        && d.diasSemana.size() <= 7
+        && (!('horaRecordatorio' in d) || d.horaRecordatorio == null || (d.horaRecordatorio is string && d.horaRecordatorio.size() <= 16))
+        && d.rachaActual is int
+        && d.rachaActual >= 0
+        && d.mejorRacha is int
+        && d.mejorRacha >= 0
+        && d.estadoActivo is bool
+        && d.fechaCreacion is timestamp;
+    }
+
+    function isValidLogData(d) {
+      return d.keys().hasOnly([
+          'habitId',
+          'userId',
+          'fecha',
+          'completado',
+          'timestampRegistro'
+        ])
+        && d.keys().hasAll([
+          'habitId',
+          'userId',
+          'fecha',
+          'completado',
+          'timestampRegistro'
+        ])
+        && d.habitId is string
+        && d.habitId.size() > 0
+        && d.userId is string
+        && isValidDateIso(d.fecha)
+        && d.completado is bool
+        && d.timestampRegistro is timestamp;
+    }
+
     // Coleccion de perfiles de usuario (users/{uid})
     match /users/{userId} {
       allow read, delete: if isOwner(userId);
       allow create: if isOwner(userId)
-        && request.resource.data.uid == request.auth.uid;
+        && request.resource.data.uid == request.auth.uid
+        && isValidUserData(request.resource.data);
       allow update: if isOwner(userId)
-        && request.resource.data.uid == resource.data.uid;
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.fechaCreacion == resource.data.fechaCreacion
+        && isValidUserData(request.resource.data);
     }
 
     // Coleccion de habitos (habits/{habitId})
@@ -25,13 +132,12 @@ service cloud.firestore {
         && resource.data.userId == request.auth.uid;
       allow create: if isSignedIn()
         && request.resource.data.userId == request.auth.uid
-        && request.resource.data.titulo is string
-        && request.resource.data.titulo.size() > 0
-        && request.resource.data.diasSemana is list
-        && request.resource.data.diasSemana.size() > 0;
+        && isValidHabitData(request.resource.data);
       allow update: if isSignedIn()
         && resource.data.userId == request.auth.uid
-        && request.resource.data.userId == resource.data.userId;
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.fechaCreacion == resource.data.fechaCreacion
+        && isValidHabitData(request.resource.data);
     }
 
     // Coleccion de registros diarios (habit_logs/{habitId}_{YYYY-MM-DD})
@@ -40,8 +146,7 @@ service cloud.firestore {
         && resource.data.userId == request.auth.uid;
       allow create: if isSignedIn()
         && request.resource.data.userId == request.auth.uid
-        && request.resource.data.habitId is string
-        && request.resource.data.fecha is string
+        && isValidLogData(request.resource.data)
         && logId == request.resource.data.habitId + '_' + request.resource.data.fecha
         && exists(/databases/$(database)/documents/habits/$(request.resource.data.habitId))
         && get(/databases/$(database)/documents/habits/$(request.resource.data.habitId)).data.userId == request.auth.uid;
@@ -49,7 +154,8 @@ service cloud.firestore {
         && resource.data.userId == request.auth.uid
         && request.resource.data.userId == resource.data.userId
         && request.resource.data.habitId == resource.data.habitId
-        && request.resource.data.fecha == resource.data.fecha;
+        && request.resource.data.fecha == resource.data.fecha
+        && isValidLogData(request.resource.data);
     }
 
     // Bloqueo por defecto para cualquier otra coleccion

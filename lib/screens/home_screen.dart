@@ -107,12 +107,48 @@ class HomeScreen extends StatelessWidget {
     final diaHoy = DateTime.now().weekday;
     final mejorRacha = habitProvider.mejorRachaGlobal;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
-      children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final usarDosColumnas = constraints.maxWidth >= 680;
+        final anchoMaximo = constraints.maxWidth >= 700 ? 960.0 : 720.0;
+
+        Widget buildCard(int index) {
+          final habito = visibles[index];
+          final aplicaHoy = habito.diasSemana.contains(diaHoy);
+          final completado = habitProvider.logsHoy[habito.id] == true;
+          return FadeSlideIn(
+            delayMs: (index * 45).clamp(0, 225),
+            child: HabitCard(
+              habito: habito,
+              completado: completado,
+              aplicaHoy: aplicaHoy,
+              mostrarDias: !habitProvider.soloHoy,
+              onToggleCheckIn: aplicaHoy
+                  ? () => habitProvider.toggleCheckIn(habito)
+                  : null,
+              onEditar: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => HabitFormScreen(habitoExistente: habito),
+                  ),
+                );
+              },
+              onArchivar: () => _confirmarArchivado(
+                context,
+                habitProvider,
+                habito,
+              ),
+            ),
+          );
+        }
+
+        return ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: anchoMaximo),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -325,39 +361,31 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                   )
+                else if (usarDosColumnas)
+                  ...List.generate((visibles.length / 2).ceil(), (filaIndex) {
+                    final i1 = filaIndex * 2;
+                    final i2 = i1 + 1;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: buildCard(i1)),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: i2 < visibles.length
+                                ? buildCard(i2)
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
+                      ),
+                    );
+                  })
                 else
                   ...List.generate(visibles.length, (index) {
-                    final habito = visibles[index];
-                    final aplicaHoy = habito.diasSemana.contains(diaHoy);
-                    final completado =
-                        habitProvider.logsHoy[habito.id] == true;
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: FadeSlideIn(
-                        delayMs: (index * 45).clamp(0, 225),
-                        child: HabitCard(
-                          habito: habito,
-                          completado: completado,
-                          aplicaHoy: aplicaHoy,
-                          mostrarDias: !habitProvider.soloHoy,
-                          onToggleCheckIn: aplicaHoy
-                              ? () => habitProvider.toggleCheckIn(habito)
-                              : null,
-                          onEditar: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    HabitFormScreen(habitoExistente: habito),
-                              ),
-                            );
-                          },
-                          onArchivar: () => _confirmarArchivado(
-                            context,
-                            habitProvider,
-                            habito,
-                          ),
-                        ),
-                      ),
+                      child: buildCard(index),
                     );
                   }),
               ],
@@ -365,6 +393,8 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+      },
     );
   }
 }

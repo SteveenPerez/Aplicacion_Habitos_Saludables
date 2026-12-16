@@ -9,7 +9,7 @@ import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'stats_screen.dart';
 
-/// Contenedor principal con barra flotante glassmorphic, neón y transiciones suaves (SRS 3.3.1).
+/// Contenedor principal responsivo con barra flotante en móvil/tablet y rail lateral en escritorio (SRS 3.3.1).
 class HomeShellScreen extends StatefulWidget {
   const HomeShellScreen({super.key});
 
@@ -36,20 +36,37 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
       ProfileScreen(),
     ];
 
+    final size = MediaQuery.sizeOf(context);
+    final tecladoAbierto = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final esEscritorio = size.width >= 1024;
+    final esLandscapeCompacto = size.height < 480;
+
+    final contenidoPrincipal = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      child: KeyedSubtree(
+        key: ValueKey<int>(_indiceActual),
+        child: pantallas[_indiceActual],
+      ),
+    );
+
     return Scaffold(
-      extendBody: true,
+      extendBody: !esEscritorio,
       body: OrganicGlowBackground(
         child: SafeArea(
-          bottom: false,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            child: KeyedSubtree(
-              key: ValueKey<int>(_indiceActual),
-              child: pantallas[_indiceActual],
-            ),
-          ),
+          bottom: esEscritorio,
+          child: esEscritorio
+              ? Row(
+                  children: [
+                    _GlassSideNavRail(
+                      indiceActual: _indiceActual,
+                      onSelect: _seleccionarTab,
+                    ),
+                    Expanded(child: contenidoPrincipal),
+                  ],
+                )
+              : contenidoPrincipal,
         ),
       ),
       floatingActionButton: _indiceActual == 0
@@ -104,66 +121,246 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
               ),
             )
           : null,
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: Center(
-            heightFactor: 1.0,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(28),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF051A11).withValues(alpha: 0.84),
+      bottomNavigationBar: (esEscritorio || tecladoAbierto)
+          ? null
+          : SafeArea(
+              top: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  0,
+                  16,
+                  esLandscapeCompacto ? 6 : 12,
+                ),
+                child: Center(
+                  heightFactor: 1.0,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: ClipRRect(
                       borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: AppTheme.neonVerde.withValues(alpha: 0.28),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF051A11)
+                                .withValues(alpha: 0.84),
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(
+                              color: AppTheme.neonVerde.withValues(alpha: 0.28),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.40),
+                                blurRadius: 20,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              _GlassNavItem(
+                                icon: Icons.home_outlined,
+                                selectedIcon: Icons.home_rounded,
+                                label: 'Inicio',
+                                selected: _indiceActual == 0,
+                                onTap: () => _seleccionarTab(0),
+                              ),
+                              _GlassNavItem(
+                                icon: Icons.bar_chart_outlined,
+                                selectedIcon: Icons.bar_chart_rounded,
+                                label: 'Estadísticas',
+                                selected: _indiceActual == 1,
+                                onTap: () => _seleccionarTab(1),
+                              ),
+                              _GlassNavItem(
+                                icon: Icons.person_outline,
+                                selectedIcon: Icons.person_rounded,
+                                label: 'Perfil',
+                                selected: _indiceActual == 2,
+                                onTap: () => _seleccionarTab(2),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.40),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        _GlassNavItem(
-                          icon: Icons.home_outlined,
-                          selectedIcon: Icons.home_rounded,
-                          label: 'Inicio',
-                          selected: _indiceActual == 0,
-                          onTap: () => _seleccionarTab(0),
-                        ),
-                        _GlassNavItem(
-                          icon: Icons.bar_chart_outlined,
-                          selectedIcon: Icons.bar_chart_rounded,
-                          label: 'Estadísticas',
-                          selected: _indiceActual == 1,
-                          onTap: () => _seleccionarTab(1),
-                        ),
-                        _GlassNavItem(
-                          icon: Icons.person_outline,
-                          selectedIcon: Icons.person_rounded,
-                          label: 'Perfil',
-                          selected: _indiceActual == 2,
-                          onTap: () => _seleccionarTab(2),
-                        ),
-                      ],
                     ),
                   ),
                 ),
               ),
             ),
+    );
+  }
+}
+
+class _GlassSideNavRail extends StatelessWidget {
+  final int indiceActual;
+  final ValueChanged<int> onSelect;
+
+  const _GlassSideNavRail({
+    required this.indiceActual,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 4, 16),
+      child: SizedBox(
+        width: 220,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFF051A11).withValues(alpha: 0.82),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: AppTheme.neonVerde.withValues(alpha: 0.28),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: const LinearGradient(
+                            colors: [
+                              AppTheme.neonVerde,
+                              Color(0xFF00C853),
+                            ],
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppTheme.neonVerde.withValues(alpha: 0.35),
+                              blurRadius: 12,
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.eco_outlined,
+                          color: AppTheme.fondoObsidiana,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Text(
+                          'Hábitos',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  _RailNavTile(
+                    icon: Icons.home_outlined,
+                    selectedIcon: Icons.home_rounded,
+                    label: 'Inicio',
+                    selected: indiceActual == 0,
+                    onTap: () => onSelect(0),
+                  ),
+                  const SizedBox(height: 8),
+                  _RailNavTile(
+                    icon: Icons.bar_chart_outlined,
+                    selectedIcon: Icons.bar_chart_rounded,
+                    label: 'Estadísticas',
+                    selected: indiceActual == 1,
+                    onTap: () => onSelect(1),
+                  ),
+                  const SizedBox(height: 8),
+                  _RailNavTile(
+                    icon: Icons.person_outline,
+                    selectedIcon: Icons.person_rounded,
+                    label: 'Perfil',
+                    selected: indiceActual == 2,
+                    onTap: () => onSelect(2),
+                  ),
+                  const Spacer(),
+                  Text(
+                    'Modo sincronizado',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: AppTheme.neonVerde.withValues(alpha: 0.8),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RailNavTile extends StatelessWidget {
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _RailNavTile({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? AppTheme.neonVerde : const Color(0xFFA7F3D0);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppTheme.neonVerde.withValues(alpha: 0.16)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected
+                  ? AppTheme.neonVerde.withValues(alpha: 0.35)
+                  : Colors.transparent,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(selected ? selectedIcon : icon, color: color, size: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: color,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

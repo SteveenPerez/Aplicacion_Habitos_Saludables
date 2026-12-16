@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show TextInput;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_ui.dart';
 
@@ -17,7 +18,8 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   static final RegExp _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-  static final RegExp _nombreRegex = RegExp(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$');
+  static final RegExp _nombreRegex =
+      RegExp(r"^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ'\-\s]+$");
   static final RegExp _tieneLetraRegex = RegExp(r'[A-Za-z]');
   static final RegExp _tieneNumeroRegex = RegExp(r'[0-9]');
 
@@ -83,7 +85,7 @@ class _AuthScreenState extends State<AuthScreen> {
     final auth = context.read<AuthProvider>();
     if (_esRegistro) {
       await auth.registrar(
-        nombre: _nombreController.text.trim(),
+        nombre: AuthService.normalizarNombre(_nombreController.text),
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
@@ -231,6 +233,8 @@ class _AuthScreenState extends State<AuthScreen> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               return SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
                 child: ConstrainedBox(
@@ -379,16 +383,19 @@ class _AuthScreenState extends State<AuthScreen> {
                                 TextFormField(
                                   key: const ValueKey<String>('reg_nombre'),
                                   controller: _nombreController,
+                                  maxLength: 60,
                                   textCapitalization: TextCapitalization.words,
                                   enableSuggestions: false,
                                   enableIMEPersonalizedLearning: false,
                                   autofillHints: null,
                                   decoration: const InputDecoration(
                                     labelText: 'Nombre completo',
+                                    counterText: '',
                                     prefixIcon: Icon(Icons.person_outline),
                                   ),
                                   validator: (value) {
-                                    final texto = value?.trim() ?? '';
+                                    final texto =
+                                        AuthService.normalizarNombre(value ?? '');
                                     if (texto.isEmpty) {
                                       return 'Ingresa tu nombre completo.';
                                     }
@@ -441,6 +448,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                 enableSuggestions: false,
                                 enableIMEPersonalizedLearning: false,
                                 autofillHints: null,
+                                onChanged: _esRegistro
+                                    ? (_) => setState(() {})
+                                    : null,
                                 decoration: InputDecoration(
                                   labelText: 'Contraseña',
                                   helperText: _esRegistro
@@ -481,6 +491,12 @@ class _AuthScreenState extends State<AuthScreen> {
                                 },
                               ),
                               if (_esRegistro) ...[
+                                if (_passwordController.text.isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  _PasswordStrengthIndicator(
+                                    password: _passwordController.text,
+                                  ),
+                                ],
                                 const SizedBox(height: 14),
                                 TextFormField(
                                   key: const ValueKey<String>(
@@ -664,6 +680,68 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PasswordStrengthIndicator extends StatelessWidget {
+  final String password;
+
+  const _PasswordStrengthIndicator({required this.password});
+
+  @override
+  Widget build(BuildContext context) {
+    int puntos = 0;
+    if (password.length >= 6) puntos++;
+    if (password.length >= 10) puntos++;
+    if (RegExp(r'[A-Za-z]').hasMatch(password) &&
+        RegExp(r'[0-9]').hasMatch(password)) {
+      puntos++;
+    }
+    if (RegExp(r'[A-Z]').hasMatch(password) &&
+        RegExp(r'[^A-Za-z0-9\s]').hasMatch(password)) {
+      puntos++;
+    }
+
+    final String etiqueta;
+    final Color color;
+    final double progreso;
+    if (puntos <= 1) {
+      etiqueta = 'Seguridad: Débil';
+      color = const Color(0xFFDC2626);
+      progreso = 0.33;
+    } else if (puntos <= 2) {
+      etiqueta = 'Seguridad: Media';
+      color = AppTheme.ambar;
+      progreso = 0.66;
+    } else {
+      etiqueta = 'Seguridad: Fuerte';
+      color = const Color(0xFF059669);
+      progreso = 1.0;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: progreso,
+            minHeight: 5,
+            backgroundColor: AppTheme.verdeSalvia,
+            color: color,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          etiqueta,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
+      ],
     );
   }
 }

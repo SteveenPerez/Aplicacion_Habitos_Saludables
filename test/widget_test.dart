@@ -168,4 +168,25 @@ void main() {
       expect(editable.enableIMEPersonalizedLearning, isFalse);
     }
   });
+
+  testWidgets('Muestra indicador de fortaleza de contraseña en registro',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(construirAppPrueba());
+
+    await tester.tap(find.text('Registrarse'));
+    await tester.pumpAndSettle();
+
+    final campoPass = find.widgetWithText(TextFormField, 'Contraseña');
+    await tester.enterText(campoPass, '1234');
+    await tester.pump();
+    expect(find.text('Seguridad: Débil'), findsOneWidget);
+
+    await tester.enterText(campoPass, 'Clave123');
+    await tester.pump();
+    expect(find.text('Seguridad: Media'), findsOneWidget);
+
+    await tester.enterText(campoPass, 'ClaveSegura123!');
+    await tester.pump();
+    expect(find.text('Seguridad: Fuerte'), findsOneWidget);
+  });
 }

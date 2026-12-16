@@ -487,6 +487,10 @@ void main() {
     await tester.tap(btnSalir);
     await tester.pumpAndSettle();
 
+    expect(find.text('¿Cerrar sesión?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Sí, salir'));
+    await tester.pumpAndSettle();
+
     expect(find.text('Hábitos Saludables'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Iniciar Sesión'), findsOneWidget);
   });
@@ -670,5 +674,217 @@ void main() {
     expect(find.textContaining('1. Uso de la aplicación'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Entendido'));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets(
+      'Seguridad y validaciones: cancelar cierre de sesion, titulo corto/duplicado y URL http rechazada',
+      (WidgetTester tester) async {
+    final fakeAuth = _FakeAuthService();
+    final fakeHabit = _FakeHabitService();
+
+    await fakeAuth.iniciarSesion(
+      email: 'steveen@ejemplo.com',
+      password: 'Clave1234',
+    );
+    await fakeHabit.crearHabito(
+      HabitModel(
+        id: '',
+        userId: 'uid_prueba_1',
+        titulo: 'Tomar 2L de agua',
+        categoria: 'Hidratación',
+        diasSemana: const [1, 2, 3, 4, 5, 6, 7],
+        fechaCreacion: DateTime.now(),
+      ),
+    );
+
+    await tester.pumpWidget(
+      HabitosSaludablesApp(
+        authProvider: AuthProvider(authService: fakeAuth, escucharSesion: true),
+        habitProvider: HabitProvider(habitService: fakeHabit),
+      ),
+    );
+    await fakeAuth.iniciarSesion(
+      email: 'steveen@ejemplo.com',
+      password: 'Clave1234',
+    );
+    await tester.pumpAndSettle();
+
+    // 1. Validar titulo corto (< 3) y duplicado en HabitFormScreen
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+
+    final campoTitulo = find.widgetWithText(TextFormField, 'Título del hábito');
+    await tester.enterText(campoTitulo, 'ab');
+    final btnGuardar = find.widgetWithText(FilledButton, 'Guardar Hábito');
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(btnGuardar);
+    await tester.pumpAndSettle();
+    await tester.tap(btnGuardar);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('El título debe tener al menos 3 caracteres.'),
+      findsOneWidget,
+    );
+
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, 400),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(campoTitulo, '  tomar 2l de agua  ');
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(btnGuardar);
+    await tester.pumpAndSettle();
+    await tester.tap(btnGuardar);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Ya tienes un hábito activo con ese título.'),
+      findsOneWidget,
+    );
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // 2. Validar rechazo de URL http:// insegura en Editar Perfil
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Editar perfil'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'URL de foto de perfil (opcional)'),
+      'http://inseguro.com/foto.png',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('La URL debe empezar por https:// para ser segura.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(TextButton, 'Cancelar'));
+    await tester.pumpAndSettle();
+
+    // 3. Cancelar cierre de sesion mantiene al usuario en Perfil, confirmar lo saca
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    final btnSalir = find.text('Cerrar Sesión');
+    await tester.ensureVisible(btnSalir);
+    await tester.pumpAndSettle();
+    await tester.tap(btnSalir);
+    await tester.pumpAndSettle();
+
+    expect(find.text('¿Cerrar sesión?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Steveen Pérez'), findsOneWidget);
+
+    await tester.tap(btnSalir);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Sí, salir'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Iniciar Sesión'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Responsivo: escritorio 1280x800 usa rail lateral y 2 columnas; movil 360x640 con texto 1.4x sin overflow',
+      (WidgetTester tester) async {
+    final fakeAuth = _FakeAuthService();
+    final fakeHabit = _FakeHabitService();
+
+    await fakeAuth.iniciarSesion(
+      email: 'steveen@ejemplo.com',
+      password: 'Clave1234',
+    );
+    await fakeHabit.crearHabito(
+      HabitModel(
+        id: '',
+        userId: 'uid_prueba_1',
+        titulo: 'Tomar 2L de agua',
+        categoria: 'Hidratación',
+        diasSemana: const [1, 2, 3, 4, 5, 6, 7],
+        fechaCreacion: DateTime.now(),
+      ),
+    );
+    await fakeHabit.crearHabito(
+      HabitModel(
+        id: '',
+        userId: 'uid_prueba_1',
+        titulo: 'Caminar 30 minutos',
+        categoria: 'Ejercicio',
+        diasSemana: const [1, 2, 3, 4, 5, 6, 7],
+        fechaCreacion: DateTime.now(),
+      ),
+    );
+
+    // 1. Desktop 1280x800
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      HabitosSaludablesApp(
+        authProvider: AuthProvider(authService: fakeAuth, escucharSesion: true),
+        habitProvider: HabitProvider(habitService: fakeHabit),
+      ),
+    );
+    await fakeAuth.iniciarSesion(
+      email: 'steveen@ejemplo.com',
+      password: 'Clave1234',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Modo sincronizado'), findsOneWidget);
+    expect(find.text('Tomar 2L de agua'), findsOneWidget);
+    expect(find.text('Caminar 30 minutos'), findsOneWidget);
+
+    await tester.tap(find.text('Estadísticas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Progreso y Estadísticas'), findsOneWidget);
+
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Steveen Pérez'), findsOneWidget);
+
+    // 2. Movil compacto 360x640 con escala de texto accesible 1.4x
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(360, 640),
+          textScaler: TextScaler.linear(1.4),
+        ),
+        child: HabitosSaludablesApp(
+          authProvider: AuthProvider(authService: fakeAuth, escucharSesion: true),
+          habitProvider: HabitProvider(habitService: fakeHabit),
+        ),
+      ),
+    );
+    await fakeAuth.iniciarSesion(
+      email: 'steveen@ejemplo.com',
+      password: 'Clave1234',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Modo sincronizado'), findsNothing);
+    expect(find.text('Tomar 2L de agua'), findsOneWidget);
+
+    await tester.tap(find.text('Estadísticas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Progreso y Estadísticas'), findsOneWidget);
+
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Privacidad y Almacenamiento Seguro'), findsOneWidget);
   });
 }
