@@ -20,8 +20,12 @@ service cloud.firestore {
     function isValidFotoUrl(v) {
       return v == null
         || (v is string
-            && v.size() <= 300
-            && (v.matches('^preset:[a-z]+$') || v.matches('^https://.+$')));
+            && ((v.size() <= 40 && v.matches('^preset:[a-z]+$'))
+                || (v.size() > 23 && v.size() <= 70000
+                    && (v[0:23] == 'data:image/jpeg;base64,'
+                        || v[0:22] == 'data:image/jpg;base64,'
+                        || v[0:22] == 'data:image/png;base64,'
+                        || v[0:23] == 'data:image/webp;base64,'))));
     }
 
     function isValidCategoria(v) {

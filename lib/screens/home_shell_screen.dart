@@ -1,7 +1,9 @@
 import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_strings.dart';
 import '../providers/habit_provider.dart';
+import '../providers/settings_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_ui.dart';
 import 'habit_form_screen.dart';
@@ -36,6 +38,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
       ProfileScreen(),
     ];
 
+    final t = context.watch<SettingsProvider>().textos;
     final size = MediaQuery.sizeOf(context);
     final tecladoAbierto = MediaQuery.viewInsetsOf(context).bottom > 0;
     final esEscritorio = size.width >= 1024;
@@ -62,6 +65,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                     _GlassSideNavRail(
                       indiceActual: _indiceActual,
                       onSelect: _seleccionarTab,
+                      t: t,
                     ),
                     Expanded(child: contenidoPrincipal),
                   ],
@@ -103,7 +107,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                   child: FloatingActionButton(
                     backgroundColor: Colors.transparent,
                     foregroundColor: AppTheme.fondoObsidiana,
-                    tooltip: 'Nuevo hábito',
+                    tooltip: t.nuevoHabito,
                     elevation: 0,
                     hoverElevation: 0,
                     focusElevation: 0,
@@ -165,21 +169,21 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                               _GlassNavItem(
                                 icon: Icons.home_outlined,
                                 selectedIcon: Icons.home_rounded,
-                                label: 'Inicio',
+                                label: t.navInicio,
                                 selected: _indiceActual == 0,
                                 onTap: () => _seleccionarTab(0),
                               ),
                               _GlassNavItem(
                                 icon: Icons.bar_chart_outlined,
                                 selectedIcon: Icons.bar_chart_rounded,
-                                label: 'Estadísticas',
+                                label: t.navEstadisticas,
                                 selected: _indiceActual == 1,
                                 onTap: () => _seleccionarTab(1),
                               ),
                               _GlassNavItem(
                                 icon: Icons.person_outline,
                                 selectedIcon: Icons.person_rounded,
-                                label: 'Perfil',
+                                label: t.navPerfil,
                                 selected: _indiceActual == 2,
                                 onTap: () => _seleccionarTab(2),
                               ),
@@ -199,10 +203,12 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
 class _GlassSideNavRail extends StatelessWidget {
   final int indiceActual;
   final ValueChanged<int> onSelect;
+  final AppStrings t;
 
   const _GlassSideNavRail({
     required this.indiceActual,
     required this.onSelect,
+    required this.t,
   });
 
   @override
@@ -254,10 +260,10 @@ class _GlassSideNavRail extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Hábitos',
-                          style: TextStyle(
+                          t.navRailBrand,
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
@@ -270,7 +276,7 @@ class _GlassSideNavRail extends StatelessWidget {
                   _RailNavTile(
                     icon: Icons.home_outlined,
                     selectedIcon: Icons.home_rounded,
-                    label: 'Inicio',
+                    label: t.navInicio,
                     selected: indiceActual == 0,
                     onTap: () => onSelect(0),
                   ),
@@ -278,7 +284,7 @@ class _GlassSideNavRail extends StatelessWidget {
                   _RailNavTile(
                     icon: Icons.bar_chart_outlined,
                     selectedIcon: Icons.bar_chart_rounded,
-                    label: 'Estadísticas',
+                    label: t.navEstadisticas,
                     selected: indiceActual == 1,
                     onTap: () => onSelect(1),
                   ),
@@ -286,13 +292,13 @@ class _GlassSideNavRail extends StatelessWidget {
                   _RailNavTile(
                     icon: Icons.person_outline,
                     selectedIcon: Icons.person_rounded,
-                    label: 'Perfil',
+                    label: t.navPerfil,
                     selected: indiceActual == 2,
                     onTap: () => onSelect(2),
                   ),
                   const Spacer(),
                   Text(
-                    'Modo sincronizado',
+                    t.modoSincronizado,
                     style: TextStyle(
                       fontSize: 11.5,
                       color: AppTheme.neonVerde.withValues(alpha: 0.8),

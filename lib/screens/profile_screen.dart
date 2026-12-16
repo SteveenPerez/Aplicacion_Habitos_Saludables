@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'dart:typed_data';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_strings.dart';
 import '../models/habit_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/habit_provider.dart';
+import '../providers/settings_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_ui.dart';
@@ -22,8 +26,11 @@ class _AvatarPreset {
   });
 }
 
-/// Pantalla de Perfil interactiva: edición, hábitos activos, animación de racha, privacidad, acerca de y términos (HU-06, HU-17).
+/// Pantalla de Perfil interactiva: foto local, modo oscuro, idioma, hábitos activos y seguridad (HU-06, HU-17).
 class ProfileScreen extends StatelessWidget {
+  /// Permite simular la selección de archivo desde pruebas automatizadas.
+  static Future<Uint8List?> Function()? testImagePickerOverride;
+
   const ProfileScreen({super.key});
 
   static final RegExp _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
@@ -107,13 +114,14 @@ class ProfileScreen extends StatelessWidget {
       );
     }
 
-    if (fotoUrl != null && fotoUrl.startsWith('https://')) {
+    final bytesLocales = AuthService.decodificarImagenBase64(fotoUrl);
+    if (bytesLocales != null) {
       return CircleAvatar(
         radius: radius,
         backgroundColor: AppTheme.verdeBosque,
         child: ClipOval(
-          child: Image.network(
-            fotoUrl,
+          child: Image.memory(
+            bytesLocales,
             width: radius * 2,
             height: radius * 2,
             fit: BoxFit.cover,
@@ -149,6 +157,7 @@ class ProfileScreen extends StatelessWidget {
   Future<void> _mostrarDialogoEditarPerfil(
     BuildContext context,
     AuthProvider auth,
+    AppStrings t,
   ) async {
     final guardado = await showDialog<bool>(
       context: context,
@@ -157,7 +166,7 @@ class ProfileScreen extends StatelessWidget {
 
     if (guardado == true && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Perfil actualizado correctamente.')),
+        SnackBar(content: Text(t.perfilActualizado)),
       );
     }
   }
@@ -166,23 +175,22 @@ class ProfileScreen extends StatelessWidget {
     BuildContext context,
     AuthProvider auth,
     HabitProvider habitProvider,
+    AppStrings t,
   ) async {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('¿Cerrar sesión?'),
-          content: const Text(
-            'Tendrás que volver a ingresar tu correo y contraseña para acceder a tus hábitos.',
-          ),
+          title: Text(t.confirmarSalirTitulo),
+          content: Text(t.confirmarSalirContenido),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancelar'),
+              child: Text(t.cancelar),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Sí, salir'),
+              child: Text(t.siSalir),
             ),
           ],
         );
@@ -198,40 +206,50 @@ class ProfileScreen extends StatelessWidget {
   Future<void> _mostrarDialogoHabitosActivos(
     BuildContext context,
     List<HabitModel> habitos,
+    AppStrings t,
   ) async {
+    final esOscuro = AppTheme.esOscuro(context);
     await showDialog<void>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: Text('Hábitos activos (${habitos.length})'),
+          title: Text('${t.habitosActivos} (${habitos.length})'),
           content: SingleChildScrollView(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 380),
               child: habitos.isEmpty
-                  ? const Text(
-                      'Aún no tienes hábitos activos. Crea uno desde la pestaña Inicio.',
-                    )
+                  ? Text(t.vacioTodos)
                   : Column(
                       mainAxisSize: MainAxisSize.min,
                       children: habitos.map((h) {
+                        final colorCat = AppTheme.colorCategoria(h.categoria);
+                        final fondoCat = AppTheme.fondoCategoria(h.categoria);
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 10),
                           child: Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: AppTheme.arenaCalida,
+                              color: esOscuro
+                                  ? AppTheme.negroCarbon
+                                  : AppTheme.arenaCalida,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppTheme.bordeSuave),
+                              border: Border.all(
+                                color: esOscuro
+                                    ? AppTheme.bordeOscuroNeon
+                                    : AppTheme.bordeSuave,
+                              ),
                             ),
                             child: Row(
                               children: [
                                 CircleAvatar(
                                   radius: 18,
-                                  backgroundColor: AppTheme.verdeSalvia,
+                                  backgroundColor: esOscuro
+                                      ? colorCat.withValues(alpha: 0.22)
+                                      : fondoCat,
                                   child: Icon(
                                     AppTheme.iconoCategoria(h.categoria),
                                     size: 18,
-                                    color: AppTheme.verdeBosque,
+                                    color: esOscuro ? Colors.white : colorCat,
                                   ),
                                 ),
                                 const SizedBox(width: 10),
@@ -242,16 +260,21 @@ class ProfileScreen extends StatelessWidget {
                                     children: [
                                       Text(
                                         h.titulo,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontWeight: FontWeight.w700,
                                           fontSize: 13.5,
+                                          color: esOscuro
+                                              ? AppTheme.textoClaro
+                                              : AppTheme.textoOscuro,
                                         ),
                                       ),
                                       Text(
-                                        '${h.categoria} • Racha actual: ${h.rachaActual} d • Mejor: ${h.mejorRacha} d',
-                                        style: const TextStyle(
+                                        '${t.traducirCategoria(h.categoria)} • ${h.rachaActual} d / ${h.mejorRacha} d',
+                                        style: TextStyle(
                                           fontSize: 12,
-                                          color: AppTheme.textoSecundario,
+                                          color: esOscuro
+                                              ? AppTheme.textoSecundarioOscuro
+                                              : AppTheme.textoSecundario,
                                         ),
                                       ),
                                     ],
@@ -268,7 +291,7 @@ class ProfileScreen extends StatelessWidget {
           actions: [
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cerrar'),
+              child: Text(t.cerrar),
             ),
           ],
         );
@@ -279,6 +302,7 @@ class ProfileScreen extends StatelessWidget {
   Future<void> _mostrarAnimacionMejorRacha(
     BuildContext context,
     HabitProvider habitProvider,
+    AppStrings t,
   ) async {
     final mejor = habitProvider.mejorRachaGlobal;
     HabitModel? destacado;
@@ -291,24 +315,28 @@ class ProfileScreen extends StatelessWidget {
     await showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'Mejor racha',
+      barrierLabel: t.mejorRacha,
       barrierColor: Colors.black.withValues(alpha: 0.52),
       transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (dialogContext, _, _) {
         return _BestStreakOverlay(
           mejorRacha: mejor,
           habitoDestacado: destacado,
+          t: t,
         );
       },
     );
   }
 
-  Future<void> _mostrarDialogoPrivacidad(BuildContext context) async {
+  Future<void> _mostrarDialogoPrivacidad(
+    BuildContext context,
+    AppStrings t,
+  ) async {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Privacidad y Almacenamiento Seguro'),
+          title: Text(t.privacidadTitulo),
           content: const SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -331,7 +359,7 @@ class ProfileScreen extends StatelessWidget {
           actions: [
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Entendido'),
+              child: Text(t.entendido),
             ),
           ],
         );
@@ -339,12 +367,15 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _mostrarDialogoAcercaDe(BuildContext context) async {
+  Future<void> _mostrarDialogoAcercaDe(
+    BuildContext context,
+    AppStrings t,
+  ) async {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Acerca de la aplicación'),
+          title: Text(t.acercaDeTitulo),
           content: const SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -365,7 +396,7 @@ class ProfileScreen extends StatelessWidget {
           actions: [
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cerrar'),
+              child: Text(t.cerrar),
             ),
           ],
         );
@@ -373,12 +404,15 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _mostrarDialogoTerminos(BuildContext context) async {
+  Future<void> _mostrarDialogoTerminos(
+    BuildContext context,
+    AppStrings t,
+  ) async {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Términos y Condiciones'),
+          title: Text(t.terminosYCondiciones),
           content: const SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -399,7 +433,7 @@ class ProfileScreen extends StatelessWidget {
           actions: [
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Entendido'),
+              child: Text(t.entendido),
             ),
           ],
         );
@@ -411,13 +445,21 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final habitProvider = context.watch<HabitProvider>();
+    final settings = context.watch<SettingsProvider>();
+    final t = settings.textos;
+    final esOscuro = AppTheme.esOscuro(context);
+
     final nombre = auth.usuario?.nombre.trim().isNotEmpty == true
         ? auth.usuario!.nombre.trim()
-        : 'Usuario';
+        : t.usuarioPorDefecto;
     final email = auth.usuario?.email ?? '';
     final fotoUrl = auth.usuario?.fotoUrl;
-
     final anchoPantalla = MediaQuery.sizeOf(context).width;
+
+    final Color textoOsc =
+        esOscuro ? AppTheme.textoClaro : AppTheme.textoOscuro;
+    final Color textoSec =
+        esOscuro ? AppTheme.textoSecundarioOscuro : AppTheme.textoSecundario;
 
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -433,7 +475,7 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 FadeSlideIn(
                   child: Text(
-                    'Perfil',
+                    t.navPerfil,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
@@ -445,14 +487,19 @@ class ProfileScreen extends StatelessWidget {
                   delayMs: 50,
                   child: HoverGlowCard(
                     padding: const EdgeInsets.all(20),
-                    onTap: () => _mostrarDialogoEditarPerfil(context, auth),
+                    onTap: () => _mostrarDialogoEditarPerfil(context, auth, t),
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [
-                        AppTheme.superficieClara,
-                        AppTheme.verdeSalvia.withValues(alpha: 0.45),
-                      ],
+                      colors: esOscuro
+                          ? const [
+                              AppTheme.superficieOscura,
+                              AppTheme.superficieOscuraElevada,
+                            ]
+                          : [
+                              AppTheme.superficieClara,
+                              AppTheme.verdeSalvia.withValues(alpha: 0.45),
+                            ],
                     ),
                     child: Column(
                       children: [
@@ -490,7 +537,10 @@ class ProfileScreen extends StatelessWidget {
                           style: Theme.of(context)
                               .textTheme
                               .titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                              ?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: textoOsc,
+                              ),
                         ),
                         if (email.isNotEmpty) ...[
                           const SizedBox(height: 4),
@@ -500,7 +550,7 @@ class ProfileScreen extends StatelessWidget {
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall
-                                ?.copyWith(color: AppTheme.textoSecundario),
+                                ?.copyWith(color: textoSec),
                           ),
                         ],
                         const SizedBox(height: 10),
@@ -513,15 +563,19 @@ class ProfileScreen extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 12, vertical: 5),
                               decoration: BoxDecoration(
-                                color: AppTheme.verdeSalvia,
+                                color: esOscuro
+                                    ? AppTheme.neonVerde.withValues(alpha: 0.14)
+                                    : AppTheme.verdeSalvia,
                                 borderRadius: BorderRadius.circular(20),
                               ),
-                              child: const Text(
-                                'Miembro Activo • Ritmo consciente',
+                              child: Text(
+                                t.miembroActivo,
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: AppTheme.verdeBosque,
+                                  color: esOscuro
+                                      ? AppTheme.neonVerde
+                                      : AppTheme.verdeBosque,
                                 ),
                               ),
                             ),
@@ -529,25 +583,35 @@ class ProfileScreen extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 5),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: esOscuro
+                                    ? AppTheme.negroCarbon
+                                    : Colors.white,
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: AppTheme.bordeSuave),
+                                border: Border.all(
+                                  color: esOscuro
+                                      ? AppTheme.bordeOscuroNeon
+                                      : AppTheme.bordeSuave,
+                                ),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
                                     Icons.edit_outlined,
                                     size: 13,
-                                    color: AppTheme.verdeBosque,
+                                    color: esOscuro
+                                        ? AppTheme.neonVerde
+                                        : AppTheme.verdeBosque,
                                   ),
-                                  SizedBox(width: 4),
+                                  const SizedBox(width: 4),
                                   Text(
-                                    'Editar perfil',
+                                    t.editarPerfil,
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w600,
-                                      color: AppTheme.verdeBosque,
+                                      color: esOscuro
+                                          ? AppTheme.neonVerde
+                                          : AppTheme.verdeBosque,
                                     ),
                                   ),
                                 ],
@@ -572,10 +636,11 @@ class ProfileScreen extends StatelessWidget {
                         _MetricMiniCard(
                           icon: Icons.spa_outlined,
                           valor: '${habitProvider.habitosActivos.length}',
-                          etiqueta: 'Hábitos activos',
+                          etiqueta: t.habitosActivos,
                           onTap: () => _mostrarDialogoHabitosActivos(
                             context,
                             habitProvider.habitosActivos,
+                            t,
                           ),
                         ),
                         _MetricMiniCard(
@@ -583,17 +648,20 @@ class ProfileScreen extends StatelessWidget {
                           iconColor: AppTheme.ambar,
                           glowColor: AppTheme.ambar,
                           valor: '${habitProvider.mejorRachaGlobal} d',
-                          etiqueta: 'Mejor racha',
+                          etiqueta: t.mejorRacha,
                           onTap: () => _mostrarAnimacionMejorRacha(
                             context,
                             habitProvider,
+                            t,
                           ),
                         ),
-                        const _MetricMiniCard(
+                        _MetricMiniCard(
                           icon: Icons.cloud_done_outlined,
-                          iconColor: AppTheme.esmeralda,
-                          valor: 'Offline',
-                          etiqueta: 'Firestore activo',
+                          iconColor: esOscuro
+                              ? AppTheme.neonMenta
+                              : AppTheme.esmeralda,
+                          valor: t.offlineLabel,
+                          etiqueta: t.firestoreActivo,
                         ),
                       ];
 
@@ -626,15 +694,117 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 FadeSlideIn(
+                  delayMs: 110,
+                  child: HoverGlowCard(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                    glowColor: AppTheme.neonVerde,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.tune_rounded,
+                              size: 20,
+                              color: esOscuro
+                                  ? AppTheme.neonVerde
+                                  : AppTheme.verdeBosque,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                t.aparienciaEIdioma,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: textoOsc,
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          title: Text(
+                            t.modoOscuroTitulo,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: textoOsc,
+                            ),
+                          ),
+                          subtitle: Text(
+                            t.modoOscuroSubtitulo,
+                            style: TextStyle(fontSize: 12, color: textoSec),
+                          ),
+                          value: settings.modoOscuro,
+                          activeThumbColor: AppTheme.neonVerde,
+                          onChanged: (valor) => settings.setModoOscuro(valor),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          t.idiomaLabel,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: textoSec,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: AppStrings.idiomasSoportados.map((code) {
+                            final activo = settings.codigoIdioma == code;
+                            return ChoiceChip(
+                              selected: activo,
+                              label: Text(AppStrings.nombresIdiomas[code]!),
+                              selectedColor: esOscuro
+                                  ? AppTheme.neonVerde
+                                  : AppTheme.verdeBosque,
+                              backgroundColor: esOscuro
+                                  ? AppTheme.negroCarbon
+                                  : Colors.white,
+                              side: BorderSide(
+                                color: activo
+                                    ? AppTheme.neonVerde
+                                    : (esOscuro
+                                        ? AppTheme.bordeOscuroNeon
+                                        : AppTheme.bordeSuave),
+                              ),
+                              labelStyle: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: activo
+                                    ? (esOscuro
+                                        ? AppTheme.fondoObsidiana
+                                        : Colors.white)
+                                    : textoOsc,
+                              ),
+                              onSelected: (_) => settings.setIdioma(code),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FadeSlideIn(
                   delayMs: 130,
                   child: HoverGlowCard(
-                    onTap: () => _mostrarDialogoPrivacidad(context),
+                    onTap: () => _mostrarDialogoPrivacidad(context, t),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.shield_outlined,
-                          color: AppTheme.verdeBosque,
+                          color: esOscuro
+                              ? AppTheme.neonVerde
+                              : AppTheme.verdeBosque,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -642,27 +812,30 @@ class ProfileScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Privacidad y Almacenamiento Seguro',
+                                t.privacidadTitulo,
                                 style: Theme.of(context)
                                     .textTheme
                                     .titleSmall
-                                    ?.copyWith(fontWeight: FontWeight.w700),
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: textoOsc,
+                                    ),
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Tus hábitos y check-ins diarios se almacenan en Cloud Firestore con persistencia offline nativa y están protegidos mediante Firebase Authentication y reglas firestore.rules.',
+                                t.privacidadSubtitulo,
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodySmall
-                                    ?.copyWith(color: AppTheme.textoSecundario),
+                                    ?.copyWith(color: textoSec),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const Icon(
+                        Icon(
                           Icons.chevron_right,
-                          color: AppTheme.textoSecundario,
+                          color: textoSec,
                         ),
                       ],
                     ),
@@ -672,12 +845,14 @@ class ProfileScreen extends StatelessWidget {
                 FadeSlideIn(
                   delayMs: 160,
                   child: HoverGlowCard(
-                    onTap: () => _mostrarDialogoAcercaDe(context),
+                    onTap: () => _mostrarDialogoAcercaDe(context, t),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.info_outline,
-                          color: AppTheme.esmeralda,
+                          color: esOscuro
+                              ? AppTheme.neonMenta
+                              : AppTheme.esmeralda,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -685,27 +860,30 @@ class ProfileScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Acerca de la aplicación (v1.0 MVP)',
+                                t.acercaDeTitulo,
                                 style: Theme.of(context)
                                     .textTheme
                                     .titleSmall
-                                    ?.copyWith(fontWeight: FontWeight.w700),
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: textoOsc,
+                                    ),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Proyecto #23 — Aplicación de Hábitos Saludables (SENA ADSO, Ficha 3407799).',
+                                t.acercaDeSubtitulo,
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodySmall
-                                    ?.copyWith(color: AppTheme.textoSecundario),
+                                    ?.copyWith(color: textoSec),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const Icon(
+                        Icon(
                           Icons.chevron_right,
-                          color: AppTheme.textoSecundario,
+                          color: textoSec,
                         ),
                       ],
                     ),
@@ -715,12 +893,14 @@ class ProfileScreen extends StatelessWidget {
                 FadeSlideIn(
                   delayMs: 185,
                   child: HoverGlowCard(
-                    onTap: () => _mostrarDialogoTerminos(context),
+                    onTap: () => _mostrarDialogoTerminos(context, t),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.description_outlined,
-                          color: AppTheme.verdeBosque,
+                          color: esOscuro
+                              ? AppTheme.neonVerde
+                              : AppTheme.verdeBosque,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -728,27 +908,30 @@ class ProfileScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Términos y Condiciones',
+                                t.terminosYCondiciones,
                                 style: Theme.of(context)
                                     .textTheme
                                     .titleSmall
-                                    ?.copyWith(fontWeight: FontWeight.w700),
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: textoOsc,
+                                    ),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Consulta las condiciones de uso, cuenta y manejo de tus datos.',
+                                t.terminosSubtitulo,
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodySmall
-                                    ?.copyWith(color: AppTheme.textoSecundario),
+                                    ?.copyWith(color: textoSec),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const Icon(
+                        Icon(
                           Icons.chevron_right,
-                          color: AppTheme.textoSecundario,
+                          color: textoSec,
                         ),
                       ],
                     ),
@@ -759,20 +942,28 @@ class ProfileScreen extends StatelessWidget {
                   glowColor: const Color(0xFFEF4444),
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: const Color(0xFFB91C1C),
-                      side: const BorderSide(color: Color(0xFFFCA5A5)),
+                      backgroundColor: esOscuro
+                          ? AppTheme.superficieOscura
+                          : Colors.white,
+                      foregroundColor: esOscuro
+                          ? const Color(0xFFFCA5A5)
+                          : const Color(0xFFB91C1C),
+                      side: BorderSide(
+                        color: esOscuro
+                            ? const Color(0xFFEF4444).withValues(alpha: 0.55)
+                            : const Color(0xFFFCA5A5),
+                      ),
                       minimumSize: const Size.fromHeight(48),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                     onPressed: () =>
-                        _confirmarCerrarSesion(context, auth, habitProvider),
+                        _confirmarCerrarSesion(context, auth, habitProvider, t),
                     icon: const Icon(Icons.logout),
-                    label: const Text(
-                      'Cerrar Sesión',
-                      style: TextStyle(fontWeight: FontWeight.w600),
+                    label: Text(
+                      t.cerrarSesion,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),
@@ -804,19 +995,25 @@ class _MetricMiniCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final esOscuro = AppTheme.esOscuro(context);
     return HoverGlowCard(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
       glowColor: glowColor,
       onTap: onTap,
       child: Column(
         children: [
-          Icon(icon, size: 22, color: iconColor ?? AppTheme.verdeBosque),
+          Icon(
+            icon,
+            size: 22,
+            color: iconColor ??
+                (esOscuro ? AppTheme.neonVerde : AppTheme.verdeBosque),
+          ),
           const SizedBox(height: 6),
           Text(
             valor,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: AppTheme.textoOscuro,
+                  color: esOscuro ? AppTheme.textoClaro : AppTheme.textoOscuro,
                 ),
           ),
           const SizedBox(height: 2),
@@ -825,7 +1022,9 @@ class _MetricMiniCard extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   fontSize: 11.5,
-                  color: AppTheme.textoSecundario,
+                  color: esOscuro
+                      ? AppTheme.textoSecundarioOscuro
+                      : AppTheme.textoSecundario,
                 ),
           ),
         ],
@@ -838,10 +1037,12 @@ class _MetricMiniCard extends StatelessWidget {
 class _BestStreakOverlay extends StatefulWidget {
   final int mejorRacha;
   final HabitModel? habitoDestacado;
+  final AppStrings t;
 
   const _BestStreakOverlay({
     required this.mejorRacha,
     required this.habitoDestacado,
+    required this.t,
   });
 
   @override
@@ -870,6 +1071,7 @@ class _BestStreakOverlayState extends State<_BestStreakOverlay> {
   @override
   Widget build(BuildContext context) {
     final dias = widget.mejorRacha;
+    final esOscuro = AppTheme.esOscuro(context);
 
     return Center(
       child: Padding(
@@ -890,7 +1092,9 @@ class _BestStreakOverlayState extends State<_BestStreakOverlay> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
                 decoration: BoxDecoration(
-                  color: AppTheme.superficieClara,
+                  color: esOscuro
+                      ? AppTheme.superficieOscura
+                      : AppTheme.superficieClara,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
                     color: AppTheme.ambar.withValues(alpha: 0.65),
@@ -915,7 +1119,9 @@ class _BestStreakOverlayState extends State<_BestStreakOverlay> {
                         gradient: RadialGradient(
                           colors: [
                             AppTheme.ambar.withValues(alpha: 0.35),
-                            const Color(0xFFFEF3C7),
+                            esOscuro
+                                ? AppTheme.negroCarbon
+                                : const Color(0xFFFEF3C7),
                           ],
                         ),
                         boxShadow: [
@@ -939,20 +1145,22 @@ class _BestStreakOverlayState extends State<_BestStreakOverlay> {
                       builder: (context, valor, _) {
                         final count = valor.round();
                         return Text(
-                          '$count ${count == 1 ? 'día' : 'días'}',
+                          widget.t.etiquetaRacha(count),
                           style: Theme.of(context)
                               .textTheme
                               .headlineLarge
                               ?.copyWith(
                                 fontWeight: FontWeight.w800,
-                                color: AppTheme.textoOscuro,
+                                color: esOscuro
+                                    ? AppTheme.textoClaro
+                                    : AppTheme.textoOscuro,
                               ),
                         );
                       },
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Tu mejor racha histórica',
+                      widget.t.tuMejorRachaHistorica,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
@@ -962,11 +1170,13 @@ class _BestStreakOverlayState extends State<_BestStreakOverlay> {
                     const SizedBox(height: 8),
                     Text(
                       dias > 0 && widget.habitoDestacado != null
-                          ? 'Lograda con "${widget.habitoDestacado!.titulo}". ¡Sigue cultivando tu constancia!'
-                          : 'Marca tus hábitos diarios en Inicio para comenzar a construir tu racha.',
+                          ? '"${widget.habitoDestacado!.titulo}"'
+                          : widget.t.sinRegistrosSub,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppTheme.textoSecundario,
+                            color: esOscuro
+                                ? AppTheme.textoSecundarioOscuro
+                                : AppTheme.textoSecundario,
                           ),
                     ),
                   ],
@@ -993,10 +1203,10 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nombreCtrl;
   late final TextEditingController _emailCtrl;
-  late final TextEditingController _fotoUrlCtrl;
 
   String? _seleccionFoto;
   bool _guardando = false;
+  bool _cargandoFoto = false;
   String? _errorGuardar;
 
   @override
@@ -1005,25 +1215,70 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
     final usuario = widget.auth.usuario;
     _nombreCtrl = TextEditingController(text: usuario?.nombre ?? '');
     _emailCtrl = TextEditingController(text: usuario?.email ?? '');
-    final fotoInicial = usuario?.fotoUrl;
-    final esUrlInicial =
-        fotoInicial != null && fotoInicial.startsWith('https://');
-    _fotoUrlCtrl = TextEditingController(text: esUrlInicial ? fotoInicial : '');
-    _seleccionFoto = fotoInicial;
+    _seleccionFoto = usuario?.fotoUrl;
   }
 
   @override
   void dispose() {
     _nombreCtrl.dispose();
     _emailCtrl.dispose();
-    _fotoUrlCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _seleccionarFotoDispositivo(AppStrings t) async {
+    setState(() {
+      _cargandoFoto = true;
+      _errorGuardar = null;
+    });
+
+    try {
+      Uint8List? bytes;
+      if (ProfileScreen.testImagePickerOverride != null) {
+        bytes = await ProfileScreen.testImagePickerOverride!();
+      } else {
+        final picker = ImagePicker();
+        final archivo = await picker.pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 256,
+          maxHeight: 256,
+          imageQuality: 72,
+        );
+        if (archivo != null) {
+          bytes = await archivo.readAsBytes();
+        }
+      }
+
+      if (!mounted) return;
+      if (bytes == null) {
+        setState(() => _cargandoFoto = false);
+        return;
+      }
+
+      final codificada = AuthService.codificarImagenBase64(bytes);
+      setState(() {
+        _seleccionFoto = codificada;
+        _cargandoFoto = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      final texto = e.toString();
+      setState(() {
+        _cargandoFoto = false;
+        _errorGuardar =
+            texto.startsWith('Exception: ') ? texto.substring(11) : t.errCargarFoto;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = context.watch<SettingsProvider>().textos;
+    final esOscuro = AppTheme.esOscuro(context);
+    final tieneFotoSubida =
+        _seleccionFoto != null && _seleccionFoto!.startsWith('data:image/');
+
     return AlertDialog(
-      title: const Text('Editar perfil'),
+      title: Text(t.editarPerfil),
       content: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: ConstrainedBox(
@@ -1037,7 +1292,7 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
                 Center(
                   child: ProfileScreen._construirAvatar(
                     nombre: _nombreCtrl.text.trim().isEmpty
-                        ? 'Usuario'
+                        ? t.usuarioPorDefecto
                         : _nombreCtrl.text,
                     fotoUrl: _seleccionFoto,
                     radius: 34,
@@ -1045,11 +1300,41 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Foto / Avatar de bienestar',
+                  t.fotoAvatarTitulo,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.textoSecundario,
+                        color: esOscuro
+                            ? AppTheme.textoSecundarioOscuro
+                            : AppTheme.textoSecundario,
                       ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _cargandoFoto || _guardando
+                          ? null
+                          : () => _seleccionarFotoDispositivo(t),
+                      icon: _cargandoFoto
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.photo_library_outlined, size: 18),
+                      label: Text(t.subirFoto),
+                    ),
+                    if (tieneFotoSubida)
+                      TextButton.icon(
+                        onPressed: _guardando
+                            ? null
+                            : () => setState(() => _seleccionFoto = null),
+                        icon: const Icon(Icons.delete_outline, size: 18),
+                        label: Text(t.quitarFoto),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -1058,18 +1343,24 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
                   children: [
                     ChoiceChip(
                       selected: _seleccionFoto == null,
-                      label: const Text('Iniciales'),
-                      selectedColor: AppTheme.verdeBosque,
+                      label: Text(t.inicialesLabel),
+                      selectedColor: esOscuro
+                          ? AppTheme.neonVerde
+                          : AppTheme.verdeBosque,
                       labelStyle: TextStyle(
                         fontSize: 12,
                         color: _seleccionFoto == null
-                            ? Colors.white
-                            : AppTheme.textoOscuro,
+                            ? (esOscuro
+                                ? AppTheme.fondoObsidiana
+                                : Colors.white)
+                            : (esOscuro
+                                ? AppTheme.textoClaro
+                                : AppTheme.textoOscuro),
                       ),
                       onSelected: (_) {
                         setState(() {
                           _seleccionFoto = null;
-                          _fotoUrlCtrl.clear();
+                          _errorGuardar = null;
                         });
                       },
                     ),
@@ -1086,12 +1377,16 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
                         selectedColor: p.color,
                         labelStyle: TextStyle(
                           fontSize: 12,
-                          color: activo ? Colors.white : AppTheme.textoOscuro,
+                          color: activo
+                              ? Colors.white
+                              : (esOscuro
+                                  ? AppTheme.textoClaro
+                                  : AppTheme.textoOscuro),
                         ),
                         onSelected: (_) {
                           setState(() {
                             _seleccionFoto = p.clave;
-                            _fotoUrlCtrl.clear();
+                            _errorGuardar = null;
                           });
                         },
                       );
@@ -1100,63 +1395,25 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
-                  controller: _fotoUrlCtrl,
-                  maxLength: 300,
-                  keyboardType: TextInputType.url,
-                  decoration: const InputDecoration(
-                    labelText: 'URL de foto de perfil (opcional)',
-                    hintText: 'https://...',
-                    counterText: '',
-                    prefixIcon: Icon(Icons.link_outlined),
-                  ),
-                  onChanged: (valor) {
-                    final t = valor.trim();
-                    setState(() {
-                      if (t.isNotEmpty) {
-                        _seleccionFoto = t;
-                      } else if (_seleccionFoto != null &&
-                          !_seleccionFoto!.startsWith('preset:')) {
-                        _seleccionFoto = null;
-                      }
-                    });
-                  },
-                  validator: (value) {
-                    final t = value?.trim() ?? '';
-                    if (t.isEmpty) return null;
-                    if (!t.startsWith('https://')) {
-                      return 'La URL debe empezar por https:// para ser segura.';
-                    }
-                    final uri = Uri.tryParse(t);
-                    if (uri == null ||
-                        !uri.hasAuthority ||
-                        uri.host.trim().isEmpty ||
-                        !uri.host.contains('.')) {
-                      return 'Ingresa una URL HTTPS válida.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
                   controller: _nombreCtrl,
                   maxLength: 60,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre completo',
+                  decoration: InputDecoration(
+                    labelText: t.nombreCompleto,
                     counterText: '',
-                    prefixIcon: Icon(Icons.person_outline),
+                    prefixIcon: const Icon(Icons.person_outline),
                   ),
                   onChanged: (_) => setState(() {}),
                   validator: (value) {
-                    final t = AuthService.normalizarNombre(value ?? '');
-                    if (t.isEmpty) {
-                      return 'Ingresa tu nombre completo.';
+                    final texto = AuthService.normalizarNombre(value ?? '');
+                    if (texto.isEmpty) {
+                      return t.errNombreVacio;
                     }
-                    if (t.length < 3) {
-                      return 'El nombre debe tener al menos 3 caracteres.';
+                    if (texto.length < 3) {
+                      return t.errNombreCorto;
                     }
-                    if (!ProfileScreen._nombreRegex.hasMatch(t)) {
-                      return 'El nombre solo puede contener letras y espacios.';
+                    if (!ProfileScreen._nombreRegex.hasMatch(texto)) {
+                      return t.errNombreCaracteres;
                     }
                     return null;
                   },
@@ -1165,17 +1422,17 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
                 TextFormField(
                   controller: _emailCtrl,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Correo electrónico',
-                    prefixIcon: Icon(Icons.mail_outline),
+                  decoration: InputDecoration(
+                    labelText: t.correoElectronico,
+                    prefixIcon: const Icon(Icons.mail_outline),
                   ),
                   validator: (value) {
-                    final t = value?.trim() ?? '';
-                    if (t.isEmpty) {
-                      return 'Ingresa tu correo electrónico.';
+                    final texto = value?.trim() ?? '';
+                    if (texto.isEmpty) {
+                      return t.errEmailVacio;
                     }
-                    if (!ProfileScreen._emailRegex.hasMatch(t)) {
-                      return 'El formato del correo no es válido.';
+                    if (!ProfileScreen._emailRegex.hasMatch(texto)) {
+                      return t.errEmailInvalido;
                     }
                     return null;
                   },
@@ -1206,7 +1463,7 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
         TextButton(
           onPressed:
               _guardando ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancelar'),
+          child: Text(t.cancelar),
         ),
         FilledButton(
           onPressed: _guardando
@@ -1231,8 +1488,8 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
                   } else {
                     setState(() {
                       _guardando = false;
-                      _errorGuardar = widget.auth.error ??
-                          'No se pudo actualizar el perfil.';
+                      _errorGuardar =
+                          widget.auth.error ?? t.errActualizarPerfil;
                     });
                   }
                 },
@@ -1245,7 +1502,7 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
                     color: Colors.white,
                   ),
                 )
-              : const Text('Guardar'),
+              : Text(t.guardar),
         ),
       ],
     );

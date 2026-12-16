@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import '../providers/settings_provider.dart';
 import '../theme/app_theme.dart';
 import 'animated_ui.dart';
 
-/// Tarjeta de progreso diario con anillo neón animado y celebración al 100% (SRS Figura 4).
+/// Tarjeta de progreso diario con anillo neón animado, i18n y modo oscuro (SRS Figura 4).
 class ProgressSummaryCard extends StatelessWidget {
   final int completados;
   final int total;
@@ -18,20 +20,27 @@ class ProgressSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.watch<SettingsProvider>().textos;
+    final esOscuro = AppTheme.esOscuro(context);
     final valorClamped = porcentaje.clamp(0.0, 1.0);
     final porcentajeInt = (valorClamped * 100).round();
     final pendientes = total > completados ? total - completados : 0;
     final completo = total > 0 && pendientes == 0;
 
-    final String mensaje;
-    if (total == 0) {
-      mensaje = 'Crea o programa un hábito para comenzar tu día.';
-    } else if (completo) {
-      mensaje = '¡Día perfecto! Completaste todos tus hábitos programados.';
-    } else if (pendientes == 1) {
-      mensaje = '¡Casi listo! Solo falta 1 hábito para completar tu día.';
+    final mensaje = t.mensajeProgreso(total, pendientes, completo);
+
+    final List<Color> gradientColors;
+    if (esOscuro) {
+      gradientColors = completo
+          ? const [Color(0xFF0B2418), Color(0xFF123624)]
+          : const [AppTheme.superficieOscura, AppTheme.superficieOscuraElevada];
     } else {
-      mensaje = 'Avanza paso a paso: te quedan $pendientes hábitos hoy.';
+      gradientColors = completo
+          ? const [Color(0xFFF0FDF4), Color(0xFFDCFCE7)]
+          : [
+              AppTheme.superficieClara,
+              AppTheme.verdeSalvia.withValues(alpha: 0.65),
+            ];
     }
 
     return HoverGlowCard(
@@ -39,15 +48,7 @@ class ProgressSummaryCard extends StatelessWidget {
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: completo
-            ? [
-                const Color(0xFFF0FDF4),
-                const Color(0xFFDCFCE7),
-              ]
-            : [
-                AppTheme.superficieClara,
-                AppTheme.verdeSalvia.withValues(alpha: 0.65),
-              ],
+        colors: gradientColors,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -59,6 +60,7 @@ class ProgressSummaryCard extends StatelessWidget {
                 progreso: valorClamped,
                 porcentajeInt: porcentajeInt,
                 completo: completo,
+                esOscuro: esOscuro,
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -71,11 +73,13 @@ class ProgressSummaryCard extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          'Progreso de hoy',
+                          t.progresoDeHoy,
                           style:
                               Theme.of(context).textTheme.titleSmall?.copyWith(
                                     fontWeight: FontWeight.w700,
-                                    color: AppTheme.textoSecundario,
+                                    color: esOscuro
+                                        ? AppTheme.textoSecundarioOscuro
+                                        : AppTheme.textoSecundario,
                                   ),
                         ),
                         if (completo)
@@ -107,18 +111,18 @@ class ProgressSummaryCard extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     Icons.auto_awesome,
                                     size: 12,
                                     color: AppTheme.fondoObsidiana,
                                   ),
-                                  SizedBox(width: 4),
+                                  const SizedBox(width: 4),
                                   Text(
-                                    '¡Completo!',
-                                    style: TextStyle(
+                                    t.completoBadge,
+                                    style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
                                       color: AppTheme.fondoObsidiana,
@@ -132,10 +136,12 @@ class ProgressSummaryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '$completados de $total hábitos',
+                      t.conteoHabitosHoy(completados, total),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w800,
-                            color: AppTheme.textoOscuro,
+                            color: esOscuro
+                                ? AppTheme.textoClaro
+                                : AppTheme.textoOscuro,
                           ),
                     ),
                     if (total > 0 && !completo) ...[
@@ -146,15 +152,19 @@ class ProgressSummaryCard extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: AppTheme.verdeSalvia,
+                          color: esOscuro
+                              ? AppTheme.neonVerde.withValues(alpha: 0.14)
+                              : AppTheme.verdeSalvia,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
-                          '$pendientes pendiente${pendientes == 1 ? '' : 's'}',
-                          style: const TextStyle(
+                          t.pendientesTexto(pendientes),
+                          style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.verdeBosque,
+                            color: esOscuro
+                                ? AppTheme.neonVerde
+                                : AppTheme.verdeBosque,
                           ),
                         ),
                       ),
@@ -168,12 +178,16 @@ class ProgressSummaryCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.72),
+              color: esOscuro
+                  ? AppTheme.negroCarbon.withValues(alpha: 0.72)
+                  : Colors.white.withValues(alpha: 0.72),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: completo
                     ? AppTheme.neonMenta.withValues(alpha: 0.55)
-                    : AppTheme.bordeSuave.withValues(alpha: 0.7),
+                    : (esOscuro
+                        ? AppTheme.bordeOscuroNeon
+                        : AppTheme.bordeSuave.withValues(alpha: 0.7)),
               ),
             ),
             child: Row(
@@ -181,14 +195,18 @@ class ProgressSummaryCard extends StatelessWidget {
                 Icon(
                   completo ? Icons.celebration_outlined : Icons.lightbulb_outline,
                   size: 16,
-                  color: completo ? const Color(0xFF059669) : AppTheme.ambar,
+                  color: completo
+                      ? (esOscuro ? AppTheme.neonVerde : const Color(0xFF059669))
+                      : const Color(0xFFFBBF24),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     mensaje,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppTheme.textoSecundario,
+                          color: esOscuro
+                              ? AppTheme.textoSecundarioOscuro
+                              : AppTheme.textoSecundario,
                           fontWeight: FontWeight.w500,
                         ),
                   ),
@@ -206,11 +224,13 @@ class _NeonProgressRing extends StatelessWidget {
   final double progreso;
   final int porcentajeInt;
   final bool completo;
+  final bool esOscuro;
 
   const _NeonProgressRing({
     required this.progreso,
     required this.porcentajeInt,
     required this.completo,
+    required this.esOscuro,
   });
 
   @override
@@ -227,6 +247,9 @@ class _NeonProgressRing extends StatelessWidget {
             painter: _NeonRingPainter(
               progress: valorAnimado,
               completo: completo,
+              trackColor: esOscuro
+                  ? AppTheme.superficieOscuraElevada
+                  : AppTheme.verdeSalvia,
             ),
             child: Center(
               child: Text(
@@ -234,9 +257,11 @@ class _NeonProgressRing extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
-                  color: completo
-                      ? const Color(0xFF047857)
-                      : AppTheme.verdeBosque,
+                  color: esOscuro
+                      ? AppTheme.neonVerde
+                      : (completo
+                          ? const Color(0xFF047857)
+                          : AppTheme.verdeBosque),
                 ),
               ),
             ),
@@ -250,10 +275,12 @@ class _NeonProgressRing extends StatelessWidget {
 class _NeonRingPainter extends CustomPainter {
   final double progress;
   final bool completo;
+  final Color trackColor;
 
   const _NeonRingPainter({
     required this.progress,
     required this.completo,
+    required this.trackColor,
   });
 
   @override
@@ -263,9 +290,8 @@ class _NeonRingPainter extends CustomPainter {
     final radius = (math.min(size.width, size.height) - strokeWidth) / 2;
     final rect = Rect.fromCircle(center: center, radius: radius);
 
-    // Pista de fondo
     final trackPaint = Paint()
-      ..color = AppTheme.verdeSalvia
+      ..color = trackColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth;
     canvas.drawCircle(center, radius, trackPaint);
@@ -275,7 +301,6 @@ class _NeonRingPainter extends CustomPainter {
     final sweep = 2 * math.pi * progress.clamp(0.0, 1.0);
     const startAngle = -math.pi / 2;
 
-    // Halo neón del arco
     final glowPaint = Paint()
       ..color = (completo ? AppTheme.neonLima : AppTheme.neonVerde)
           .withValues(alpha: completo ? 0.42 : 0.28)
@@ -285,7 +310,6 @@ class _NeonRingPainter extends CustomPainter {
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
     canvas.drawArc(rect, startAngle, sweep, false, glowPaint);
 
-    // Arco principal con degradado neón
     final gradient = SweepGradient(
       startAngle: startAngle,
       endAngle: startAngle + 2 * math.pi,
@@ -309,6 +333,8 @@ class _NeonRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _NeonRingPainter oldDelegate) {
-    return oldDelegate.progress != progress || oldDelegate.completo != completo;
+    return oldDelegate.progress != progress ||
+        oldDelegate.completo != completo ||
+        oldDelegate.trackColor != trackColor;
   }
 }

@@ -1,10 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import '../models/habit_model.dart';
+import '../providers/settings_provider.dart';
 import '../theme/app_theme.dart';
 import 'animated_ui.dart';
 
-/// Tarjeta individual de hábito con acento por categoría, háptica y check-in neón (HU-09 a HU-16).
+/// Tarjeta individual de hábito con acento por categoría, háptica, sin tachado y modo oscuro (HU-09 a HU-16).
 class HabitCard extends StatefulWidget {
   final HabitModel habito;
   final bool completado;
@@ -30,24 +32,16 @@ class HabitCard extends StatefulWidget {
 }
 
 class _HabitCardState extends State<HabitCard> {
-  static const Map<int, String> _letrasDias = {
-    1: 'L',
-    2: 'M',
-    3: 'X',
-    4: 'J',
-    5: 'V',
-    6: 'S',
-    7: 'D',
-  };
-
   bool _hoverCheck = false;
 
-  String _textoFrecuencia() {
+  String _textoFrecuencia(List<String> letras, String todosLosDias) {
     if (widget.habito.diasSemana.length == 7) {
-      return 'Todos los días';
+      return todosLosDias;
     }
     final ordenados = List<int>.from(widget.habito.diasSemana)..sort();
-    return ordenados.map((d) => _letrasDias[d] ?? '$d').join(' · ');
+    return ordenados
+        .map((d) => (d >= 1 && d <= 7) ? letras[d - 1] : '$d')
+        .join(' · ');
   }
 
   String _formatearHoraLegible(String hora) {
@@ -73,6 +67,8 @@ class _HabitCardState extends State<HabitCard> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.watch<SettingsProvider>().textos;
+    final esOscuro = AppTheme.esOscuro(context);
     final habito = widget.habito;
     final completado = widget.completado;
     final aplicaHoy = widget.aplicaHoy;
@@ -80,10 +76,23 @@ class _HabitCardState extends State<HabitCard> {
     final colorCat = AppTheme.colorCategoria(habito.categoria);
     final fondoCat = AppTheme.fondoCategoria(habito.categoria);
 
+    final Color textoPrincipal =
+        esOscuro ? AppTheme.textoClaro : AppTheme.textoOscuro;
+    final Color textoSec =
+        esOscuro ? AppTheme.textoSecundarioOscuro : AppTheme.textoSecundario;
+
     return HoverGlowCard(
       padding: EdgeInsets.zero,
-      color: marcadoHoy ? const Color(0xFFECFDF5) : null,
-      glowColor: marcadoHoy ? AppTheme.neonMenta : colorCat,
+      gradient: marcadoHoy
+          ? LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: esOscuro
+                  ? const [Color(0xFF0A2419), Color(0xFF0F3223)]
+                  : const [Color(0xFFECFDF5), Color(0xFFDCFCE7)],
+            )
+          : null,
+      glowColor: marcadoHoy ? AppTheme.neonVerde : colorCat,
       child: Stack(
         children: [
           Positioned(
@@ -93,7 +102,7 @@ class _HabitCardState extends State<HabitCard> {
             width: 4.5,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: marcadoHoy ? AppTheme.neonMenta : colorCat,
+                color: marcadoHoy ? AppTheme.neonVerde : colorCat,
                 borderRadius: const BorderRadius.horizontal(
                   left: Radius.circular(18),
                 ),
@@ -109,15 +118,17 @@ class _HabitCardState extends State<HabitCard> {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: fondoCat,
+                    color: esOscuro
+                        ? colorCat.withValues(alpha: 0.22)
+                        : fondoCat,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: colorCat.withValues(alpha: 0.28),
+                      color: colorCat.withValues(alpha: esOscuro ? 0.55 : 0.28),
                     ),
                   ),
                   child: Icon(
                     AppTheme.iconoCategoria(habito.categoria),
-                    color: colorCat,
+                    color: esOscuro ? Colors.white : colorCat,
                     size: 20,
                   ),
                 ),
@@ -131,12 +142,7 @@ class _HabitCardState extends State<HabitCard> {
                         style:
                             Theme.of(context).textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
-                                  decoration: marcadoHoy
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                  color: marcadoHoy
-                                      ? AppTheme.textoSecundario
-                                      : AppTheme.textoOscuro,
+                                  color: textoPrincipal,
                                 ),
                       ),
                       if (habito.descripcion.trim().isNotEmpty) ...[
@@ -145,7 +151,7 @@ class _HabitCardState extends State<HabitCard> {
                           habito.descripcion,
                           style:
                               Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: AppTheme.textoSecundario,
+                                    color: textoSec,
                                   ),
                         ),
                       ],
@@ -155,22 +161,49 @@ class _HabitCardState extends State<HabitCard> {
                         runSpacing: 6,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
+                          if (marcadoHoy)
+                            _InfoPill(
+                              backgroundColor: esOscuro
+                                  ? AppTheme.neonVerde.withValues(alpha: 0.18)
+                                  : const Color(0xFFD1FAE5),
+                              foregroundColor: esOscuro
+                                  ? AppTheme.neonVerde
+                                  : const Color(0xFF047857),
+                              icon: Icons.verified_rounded,
+                              iconColor: esOscuro
+                                  ? AppTheme.neonVerde
+                                  : const Color(0xFF059669),
+                              label: t.completadoBadge,
+                            ),
                           _InfoPill(
-                            backgroundColor: fondoCat,
-                            foregroundColor: colorCat,
-                            label: habito.categoria,
+                            backgroundColor: esOscuro
+                                ? colorCat.withValues(alpha: 0.22)
+                                : fondoCat,
+                            foregroundColor: esOscuro
+                                ? Colors.white
+                                : colorCat,
+                            label: t.traducirCategoria(habito.categoria),
                           ),
                           _InfoPill(
-                            backgroundColor: const Color(0xFFFEF3C7),
-                            foregroundColor: const Color(0xFF92400E),
+                            backgroundColor: esOscuro
+                                ? AppTheme.ambar.withValues(alpha: 0.20)
+                                : const Color(0xFFFEF3C7),
+                            foregroundColor: esOscuro
+                                ? const Color(0xFFFCD34D)
+                                : const Color(0xFF92400E),
                             icon: Icons.local_fire_department,
-                            iconColor: AppTheme.ambar,
-                            label:
-                                '${habito.rachaActual} ${habito.rachaActual == 1 ? 'día' : 'días'}',
+                            iconColor: esOscuro
+                                ? const Color(0xFFFBBF24)
+                                : AppTheme.ambar,
+                            label: t.etiquetaRacha(habito.rachaActual),
                           ),
                           _InfoPill(
-                            backgroundColor: const Color(0xFFEDE9FE),
-                            foregroundColor: const Color(0xFF5B21B6),
+                            backgroundColor: esOscuro
+                                ? const Color(0xFF7C3AED).withValues(alpha: 0.22)
+                                : const Color(0xFFEDE9FE),
+                            foregroundColor: esOscuro
+                                ? const Color(0xFFDDD6FE)
+                                : const Color(0xFF5B21B6),
                             icon: Icons.emoji_events_outlined,
                             label: '${habito.mejorRacha}',
                           ),
@@ -186,11 +219,16 @@ class _HabitCardState extends State<HabitCard> {
                             if (widget.mostrarDias)
                               _SubtleMeta(
                                 icon: Icons.calendar_today_outlined,
-                                text: _textoFrecuencia(),
+                                color: textoSec,
+                                text: _textoFrecuencia(
+                                  t.letrasDias,
+                                  t.todosLosDias,
+                                ),
                               ),
                             if (habito.horaRecordatorio != null)
                               _SubtleMeta(
                                 icon: Icons.notifications_none_outlined,
+                                color: textoSec,
                                 text: _formatearHoraLegible(
                                   habito.horaRecordatorio!,
                                 ),
@@ -212,8 +250,8 @@ class _HabitCardState extends State<HabitCard> {
                         onExit: (_) => setState(() => _hoverCheck = false),
                         child: Tooltip(
                           message: completado
-                              ? 'Desmarcar hábito'
-                              : 'Marcar hábito',
+                              ? t.desmarcarHabitoTooltip
+                              : t.marcarHabitoTooltip,
                           child: InkWell(
                             onTap: _manejarTapCheckIn,
                             borderRadius: BorderRadius.circular(22),
@@ -233,26 +271,32 @@ class _HabitCardState extends State<HabitCard> {
                                           end: Alignment.bottomRight,
                                           colors: [
                                             Color(0xFF00C853),
-                                            Color(0xFF00E676),
+                                            AppTheme.neonVerde,
                                           ],
                                         )
                                       : null,
                                   color: completado
                                       ? null
                                       : (_hoverCheck
-                                          ? AppTheme.verdeSalvia
-                                          : Colors.white),
+                                          ? (esOscuro
+                                              ? AppTheme.superficieOscuraElevada
+                                              : AppTheme.verdeSalvia)
+                                          : (esOscuro
+                                              ? AppTheme.negroCarbon
+                                              : Colors.white)),
                                   border: Border.all(
                                     color: completado || _hoverCheck
-                                        ? AppTheme.neonMenta
-                                        : AppTheme.bordeSuave,
+                                        ? AppTheme.neonVerde
+                                        : (esOscuro
+                                            ? AppTheme.bordeOscuroNeon
+                                            : AppTheme.bordeSuave),
                                     width: 1.8,
                                   ),
                                   boxShadow: completado || _hoverCheck
                                       ? [
                                           BoxShadow(
                                             color: AppTheme.neonVerde
-                                                .withValues(alpha: 0.42),
+                                                .withValues(alpha: 0.45),
                                             blurRadius: 14,
                                             spreadRadius: 1,
                                           ),
@@ -272,7 +316,7 @@ class _HabitCardState extends State<HabitCard> {
                                           Icons.check_rounded,
                                           key: const ValueKey<bool>(false),
                                           color: _hoverCheck
-                                              ? const Color(0xFF059669)
+                                              ? AppTheme.neonMenta
                                               : Colors.transparent,
                                           size: 19,
                                         ),
@@ -289,24 +333,30 @@ class _HabitCardState extends State<HabitCard> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: AppTheme.arenaCalida,
+                          color: esOscuro
+                              ? AppTheme.superficieOscuraElevada
+                              : AppTheme.arenaCalida,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppTheme.bordeSuave),
+                          border: Border.all(
+                            color: esOscuro
+                                ? AppTheme.bordeOscuroNeon
+                                : AppTheme.bordeSuave,
+                          ),
                         ),
-                        child: const Text(
-                          'No toca hoy',
+                        child: Text(
+                          t.noTocaHoy,
                           style: TextStyle(
                             fontSize: 11,
-                            color: AppTheme.textoSecundario,
+                            color: textoSec,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
                     PopupMenuButton<String>(
-                      tooltip: 'Opciones del hábito',
-                      icon: const Icon(
+                      tooltip: t.opcionesHabitoTooltip,
+                      icon: Icon(
                         Icons.more_horiz,
-                        color: AppTheme.textoSecundario,
+                        color: textoSec,
                       ),
                       onSelected: (opcion) {
                         if (opcion == 'editar') {
@@ -315,14 +365,14 @@ class _HabitCardState extends State<HabitCard> {
                           widget.onArchivar();
                         }
                       },
-                      itemBuilder: (_) => const [
+                      itemBuilder: (_) => [
                         PopupMenuItem(
                           value: 'editar',
                           child: Row(
                             children: [
-                              Icon(Icons.edit_outlined, size: 18),
-                              SizedBox(width: 8),
-                              Text('Editar'),
+                              const Icon(Icons.edit_outlined, size: 18),
+                              const SizedBox(width: 8),
+                              Text(t.editar),
                             ],
                           ),
                         ),
@@ -330,9 +380,9 @@ class _HabitCardState extends State<HabitCard> {
                           value: 'archivar',
                           child: Row(
                             children: [
-                              Icon(Icons.archive_outlined, size: 18),
-                              SizedBox(width: 8),
-                              Text('Archivar'),
+                              const Icon(Icons.archive_outlined, size: 18),
+                              const SizedBox(width: 8),
+                              Text(t.archivar),
                             ],
                           ),
                         ),
@@ -399,10 +449,12 @@ class _InfoPill extends StatelessWidget {
 
 class _SubtleMeta extends StatelessWidget {
   final IconData icon;
+  final Color color;
   final String text;
 
   const _SubtleMeta({
     required this.icon,
+    required this.color,
     required this.text,
   });
 
@@ -411,7 +463,7 @@ class _SubtleMeta extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 13, color: AppTheme.textoSecundario),
+        Icon(icon, size: 13, color: color),
         const SizedBox(width: 4),
         Flexible(
           child: Text(
@@ -419,7 +471,7 @@ class _SubtleMeta extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppTheme.textoSecundario,
+                  color: color,
                   fontSize: 11.5,
                 ),
           ),

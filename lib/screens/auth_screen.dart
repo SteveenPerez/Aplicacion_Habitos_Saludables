@@ -3,7 +3,9 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show TextInput;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_strings.dart';
 import '../providers/auth_provider.dart';
+import '../providers/settings_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_ui.dart';
@@ -97,12 +99,12 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
-  Future<void> _mostrarDialogoTerminos() async {
+  Future<void> _mostrarDialogoTerminos(AppStrings t) async {
     final acepto = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Términos y Condiciones'),
+          title: Text(t.terminosYCondiciones),
           content: const SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -123,11 +125,11 @@ class _AuthScreenState extends State<AuthScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cerrar'),
+              child: Text(t.cerrar),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Aceptar'),
+              child: Text(t.aceptar),
             ),
           ],
         );
@@ -142,7 +144,7 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
-  Future<void> _mostrarDialogoRecuperacion() async {
+  Future<void> _mostrarDialogoRecuperacion(AppStrings t) async {
     final correoCtrl = TextEditingController(text: _emailController.text.trim());
     final dialogKey = GlobalKey<FormState>();
     final auth = context.read<AuthProvider>();
@@ -151,16 +153,14 @@ class _AuthScreenState extends State<AuthScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Recuperar contraseña'),
+          title: Text(t.recuperarContrasena),
           content: Form(
             key: dialogKey,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Ingresa tu correo registrado para recibir el enlace de restablecimiento.',
-                ),
+                Text(t.recuperarDescripcion),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: correoCtrl,
@@ -170,17 +170,17 @@ class _AuthScreenState extends State<AuthScreen> {
                   enableSuggestions: false,
                   enableIMEPersonalizedLearning: false,
                   autofillHints: null,
-                  decoration: const InputDecoration(
-                    labelText: 'Correo electrónico',
-                    prefixIcon: Icon(Icons.mail_outline),
+                  decoration: InputDecoration(
+                    labelText: t.correoElectronico,
+                    prefixIcon: const Icon(Icons.mail_outline),
                   ),
                   validator: (value) {
                     final texto = value?.trim() ?? '';
                     if (texto.isEmpty) {
-                      return 'Ingresa tu correo electrónico.';
+                      return t.errEmailVacio;
                     }
                     if (!_emailRegex.hasMatch(texto)) {
-                      return 'Ingresa un correo válido.';
+                      return t.errEmailInvalido;
                     }
                     return null;
                   },
@@ -191,7 +191,7 @@ class _AuthScreenState extends State<AuthScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancelar'),
+              child: Text(t.cancelar),
             ),
             FilledButton(
               onPressed: () async {
@@ -201,7 +201,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   Navigator.of(dialogContext).pop(ok);
                 }
               },
-              child: const Text('Enviar correo'),
+              child: Text(t.enviarCorreo),
             ),
           ],
         );
@@ -212,11 +212,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
     if (enviado == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Si el correo existe, recibirás un enlace para restablecer tu contraseña.',
-          ),
-        ),
+        SnackBar(content: Text(t.correoEnviadoMsg)),
       );
     }
   }
@@ -226,6 +222,8 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final t = context.watch<SettingsProvider>().textos;
+    final esOscuro = AppTheme.esOscuro(context);
 
     return Scaffold(
       body: OrganicGlowBackground(
@@ -306,7 +304,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             child: Column(
                               children: [
                                 Text(
-                                  'Hábitos Saludables',
+                                  t.appTitle,
                                   textAlign: TextAlign.center,
                                   style: Theme.of(context)
                                       .textTheme
@@ -318,7 +316,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Cultiva tu bienestar día a día',
+                                  t.appSubtitle,
                                   textAlign: TextAlign.center,
                                   style: Theme.of(context)
                                       .textTheme
@@ -348,14 +346,14 @@ class _AuthScreenState extends State<AuthScreen> {
                                 children: [
                                   Expanded(
                                     child: HoverPillButton(
-                                      etiqueta: 'Iniciar Sesión',
+                                      etiqueta: t.iniciarSesion,
                                       activo: !_esRegistro,
                                       onTap: () => _cambiarModo(false),
                                     ),
                                   ),
                                   Expanded(
                                     child: HoverPillButton(
-                                      etiqueta: 'Registrarse',
+                                      etiqueta: t.registrarse,
                                       activo: _esRegistro,
                                       onTap: () => _cambiarModo(true),
                                     ),
@@ -377,276 +375,318 @@ class _AuthScreenState extends State<AuthScreen> {
                                   key: _formKey,
                                   autovalidateMode: _autovalidateMode,
                                   child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (_esRegistro) ...[
-                                TextFormField(
-                                  key: const ValueKey<String>('reg_nombre'),
-                                  controller: _nombreController,
-                                  maxLength: 60,
-                                  textCapitalization: TextCapitalization.words,
-                                  enableSuggestions: false,
-                                  enableIMEPersonalizedLearning: false,
-                                  autofillHints: null,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Nombre completo',
-                                    counterText: '',
-                                    prefixIcon: Icon(Icons.person_outline),
-                                  ),
-                                  validator: (value) {
-                                    final texto =
-                                        AuthService.normalizarNombre(value ?? '');
-                                    if (texto.isEmpty) {
-                                      return 'Ingresa tu nombre completo.';
-                                    }
-                                    if (texto.length < 3) {
-                                      return 'El nombre debe tener al menos 3 caracteres.';
-                                    }
-                                    if (!_nombreRegex.hasMatch(texto)) {
-                                      return 'El nombre solo puede contener letras y espacios.';
-                                    }
-                                    return null;
-                                  },
-                                ),
-                                const SizedBox(height: 14),
-                              ],
-                              TextFormField(
-                                key: ValueKey<String>(
-                                  _esRegistro ? 'reg_email' : 'login_email',
-                                ),
-                                controller: _emailController,
-                                keyboardType: kIsWeb
-                                    ? TextInputType.text
-                                    : TextInputType.emailAddress,
-                                autocorrect: false,
-                                enableSuggestions: false,
-                                enableIMEPersonalizedLearning: false,
-                                autofillHints: null,
-                                decoration: const InputDecoration(
-                                  labelText: 'Correo electrónico',
-                                  prefixIcon: Icon(Icons.mail_outline),
-                                ),
-                                validator: (value) {
-                                  final texto = value?.trim() ?? '';
-                                  if (texto.isEmpty) {
-                                    return 'Ingresa tu correo electrónico.';
-                                  }
-                                  if (!_emailRegex.hasMatch(texto)) {
-                                    return 'El formato del correo no es válido.';
-                                  }
-                                  return null;
-                                },
-                              ),
-                              const SizedBox(height: 14),
-                              TextFormField(
-                                key: ValueKey<String>(
-                                  _esRegistro ? 'reg_password' : 'login_password',
-                                ),
-                                controller: _passwordController,
-                                obscureText: _ocultarPassword,
-                                autocorrect: false,
-                                enableSuggestions: false,
-                                enableIMEPersonalizedLearning: false,
-                                autofillHints: null,
-                                onChanged: _esRegistro
-                                    ? (_) => setState(() {})
-                                    : null,
-                                decoration: InputDecoration(
-                                  labelText: 'Contraseña',
-                                  helperText: _esRegistro
-                                      ? 'Mínimo 6 caracteres, al menos 1 letra y 1 número.'
-                                      : null,
-                                  helperMaxLines: 2,
-                                  prefixIcon: const Icon(Icons.lock_outline),
-                                  suffixIcon: IconButton(
-                                    onPressed: () {
-                                      setState(() {
-                                        _ocultarPassword = !_ocultarPassword;
-                                      });
-                                    },
-                                    icon: Icon(
-                                      _ocultarPassword
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                    ),
-                                  ),
-                                ),
-                                validator: (value) {
-                                  final texto = value ?? '';
-                                  if (texto.isEmpty) {
-                                    return 'Ingresa tu contraseña.';
-                                  }
-                                  if (texto.contains(' ')) {
-                                    return 'La contraseña no puede contener espacios.';
-                                  }
-                                  if (texto.length < 6) {
-                                    return 'La contraseña debe tener al menos 6 caracteres.';
-                                  }
-                                  if (_esRegistro &&
-                                      (!_tieneLetraRegex.hasMatch(texto) ||
-                                          !_tieneNumeroRegex.hasMatch(texto))) {
-                                    return 'Debe incluir al menos una letra y un número.';
-                                  }
-                                  return null;
-                                },
-                              ),
-                              if (_esRegistro) ...[
-                                if (_passwordController.text.isNotEmpty) ...[
-                                  const SizedBox(height: 8),
-                                  _PasswordStrengthIndicator(
-                                    password: _passwordController.text,
-                                  ),
-                                ],
-                                const SizedBox(height: 14),
-                                TextFormField(
-                                  key: const ValueKey<String>(
-                                    'reg_confirm_password',
-                                  ),
-                                  controller: _confirmPasswordController,
-                                  obscureText: _ocultarConfirmPassword,
-                                  autocorrect: false,
-                                  enableSuggestions: false,
-                                  enableIMEPersonalizedLearning: false,
-                                  autofillHints: null,
-                                decoration: InputDecoration(
-                                  labelText: 'Confirmar contraseña',
-                                  prefixIcon: const Icon(Icons.lock_reset_outlined),
-                                  suffixIcon: IconButton(
-                                    onPressed: () {
-                                      setState(() {
-                                        _ocultarConfirmPassword =
-                                            !_ocultarConfirmPassword;
-                                      });
-                                    },
-                                    icon: Icon(
-                                      _ocultarConfirmPassword
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                    ),
-                                  ),
-                                ),
-                                validator: (value) {
-                                  final texto = value ?? '';
-                                  if (texto.isEmpty) {
-                                    return 'Confirma tu contraseña.';
-                                  }
-                                  if (texto != _passwordController.text) {
-                                    return 'Las contraseñas no coinciden.';
-                                  }
-                                  return null;
-                                },
-                              ),
-                              const SizedBox(height: 12),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Checkbox(
-                                    value: _aceptaTerminos,
-                                    activeColor: AppTheme.verdeBosque,
-                                    onChanged: (valor) {
-                                      setState(() {
-                                        _aceptaTerminos = valor ?? false;
-                                        if (_aceptaTerminos) {
-                                          _mostrarErrorTerminos = false;
-                                        }
-                                      });
-                                    },
-                                  ),
-                                  Expanded(
-                                    child: Wrap(
-                                      crossAxisAlignment:
-                                          WrapCrossAlignment.center,
-                                      children: [
-                                        const Text(
-                                          'Acepto los ',
-                                          style: TextStyle(fontSize: 13),
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      if (_esRegistro) ...[
+                                        TextFormField(
+                                          key: const ValueKey<String>(
+                                            'reg_nombre',
+                                          ),
+                                          controller: _nombreController,
+                                          maxLength: 60,
+                                          textCapitalization:
+                                              TextCapitalization.words,
+                                          enableSuggestions: false,
+                                          enableIMEPersonalizedLearning: false,
+                                          autofillHints: null,
+                                          decoration: InputDecoration(
+                                            labelText: t.nombreCompleto,
+                                            counterText: '',
+                                            prefixIcon:
+                                                const Icon(Icons.person_outline),
+                                          ),
+                                          validator: (value) {
+                                            final texto =
+                                                AuthService.normalizarNombre(
+                                              value ?? '',
+                                            );
+                                            if (texto.isEmpty) {
+                                              return t.errNombreVacio;
+                                            }
+                                            if (texto.length < 3) {
+                                              return t.errNombreCorto;
+                                            }
+                                            if (!_nombreRegex.hasMatch(texto)) {
+                                              return t.errNombreCaracteres;
+                                            }
+                                            return null;
+                                          },
                                         ),
-                                        InkWell(
-                                          onTap: _mostrarDialogoTerminos,
-                                          child: const Text(
-                                            'Términos y Condiciones',
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppTheme.verdeBosque,
-                                              decoration:
-                                                  TextDecoration.underline,
+                                        const SizedBox(height: 14),
+                                      ],
+                                      TextFormField(
+                                        key: ValueKey<String>(
+                                          _esRegistro
+                                              ? 'reg_email'
+                                              : 'login_email',
+                                        ),
+                                        controller: _emailController,
+                                        keyboardType: kIsWeb
+                                            ? TextInputType.text
+                                            : TextInputType.emailAddress,
+                                        autocorrect: false,
+                                        enableSuggestions: false,
+                                        enableIMEPersonalizedLearning: false,
+                                        autofillHints: null,
+                                        decoration: InputDecoration(
+                                          labelText: t.correoElectronico,
+                                          prefixIcon:
+                                              const Icon(Icons.mail_outline),
+                                        ),
+                                        validator: (value) {
+                                          final texto = value?.trim() ?? '';
+                                          if (texto.isEmpty) {
+                                            return t.errEmailVacio;
+                                          }
+                                          if (!_emailRegex.hasMatch(texto)) {
+                                            return t.errEmailInvalido;
+                                          }
+                                          return null;
+                                        },
+                                      ),
+                                      const SizedBox(height: 14),
+                                      TextFormField(
+                                        key: ValueKey<String>(
+                                          _esRegistro
+                                              ? 'reg_password'
+                                              : 'login_password',
+                                        ),
+                                        controller: _passwordController,
+                                        obscureText: _ocultarPassword,
+                                        autocorrect: false,
+                                        enableSuggestions: false,
+                                        enableIMEPersonalizedLearning: false,
+                                        autofillHints: null,
+                                        onChanged: _esRegistro
+                                            ? (_) => setState(() {})
+                                            : null,
+                                        decoration: InputDecoration(
+                                          labelText: t.contrasena,
+                                          helperText: _esRegistro
+                                              ? t.reglaContrasena
+                                              : null,
+                                          helperMaxLines: 2,
+                                          prefixIcon:
+                                              const Icon(Icons.lock_outline),
+                                          suffixIcon: IconButton(
+                                            onPressed: () {
+                                              setState(() {
+                                                _ocultarPassword =
+                                                    !_ocultarPassword;
+                                              });
+                                            },
+                                            icon: Icon(
+                                              _ocultarPassword
+                                                  ? Icons.visibility_outlined
+                                                  : Icons
+                                                      .visibility_off_outlined,
                                             ),
                                           ),
                                         ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (_mostrarErrorTerminos) ...[
-                                const Padding(
-                                  padding: EdgeInsets.only(left: 12, bottom: 8),
-                                  child: Text(
-                                    'Debes aceptar los Términos y Condiciones para registrarte.',
-                                    style: TextStyle(
-                                      color: Color(0xFFB91C1C),
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                              ] else
-                                const SizedBox(height: 8),
-                            ] else ...[
-                              const SizedBox(height: 4),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton(
-                                  onPressed: auth.cargando
-                                      ? null
-                                      : _mostrarDialogoRecuperacion,
-                                  child: const Text('¿Olvidaste tu contraseña?'),
-                                ),
-                              ),
-                            ],
-                            if (auth.error != null) ...[
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFEE2E2),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  auth.error!,
-                                  style: const TextStyle(
-                                    color: Color(0xFF991B1B),
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                            ],
-                            GlowButtonWrapper(
-                              child: FilledButton(
-                                onPressed:
-                                    auth.cargando ? null : _enviarFormulario,
-                                child: auth.cargando
-                                    ? const SizedBox(
-                                        width: 20,
-                                        height: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.2,
-                                          color: Colors.white,
-                                        ),
-                                      )
-                                    : Text(
-                                        _esRegistro
-                                            ? 'Crear cuenta'
-                                            : 'Iniciar Sesión',
+                                        validator: (value) {
+                                          final texto = value ?? '';
+                                          if (texto.isEmpty) {
+                                            return t.errPasswordVacio;
+                                          }
+                                          if (texto.contains(' ')) {
+                                            return t.errPasswordEspacios;
+                                          }
+                                          if (texto.length < 6) {
+                                            return t.errPasswordCorto;
+                                          }
+                                          if (_esRegistro &&
+                                              (!_tieneLetraRegex
+                                                      .hasMatch(texto) ||
+                                                  !_tieneNumeroRegex
+                                                      .hasMatch(texto))) {
+                                            return t.errPasswordLetraNumero;
+                                          }
+                                          return null;
+                                        },
                                       ),
+                                      if (_esRegistro) ...[
+                                        if (_passwordController
+                                            .text.isNotEmpty) ...[
+                                          const SizedBox(height: 8),
+                                          _PasswordStrengthIndicator(
+                                            password: _passwordController.text,
+                                            t: t,
+                                          ),
+                                        ],
+                                        const SizedBox(height: 14),
+                                        TextFormField(
+                                          key: const ValueKey<String>(
+                                            'reg_confirm_password',
+                                          ),
+                                          controller: _confirmPasswordController,
+                                          obscureText: _ocultarConfirmPassword,
+                                          autocorrect: false,
+                                          enableSuggestions: false,
+                                          enableIMEPersonalizedLearning: false,
+                                          autofillHints: null,
+                                          decoration: InputDecoration(
+                                            labelText: t.confirmarContrasena,
+                                            prefixIcon: const Icon(
+                                                Icons.lock_reset_outlined),
+                                            suffixIcon: IconButton(
+                                              onPressed: () {
+                                                setState(() {
+                                                  _ocultarConfirmPassword =
+                                                      !_ocultarConfirmPassword;
+                                                });
+                                              },
+                                              icon: Icon(
+                                                _ocultarConfirmPassword
+                                                    ? Icons.visibility_outlined
+                                                    : Icons
+                                                        .visibility_off_outlined,
+                                              ),
+                                            ),
+                                          ),
+                                          validator: (value) {
+                                            final texto = value ?? '';
+                                            if (texto.isEmpty) {
+                                              return t.errConfirmarVacio;
+                                            }
+                                            if (texto !=
+                                                _passwordController.text) {
+                                              return t.errPasswordsNoCoinciden;
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.center,
+                                          children: [
+                                            Checkbox(
+                                              value: _aceptaTerminos,
+                                              activeColor: esOscuro
+                                                  ? AppTheme.neonVerde
+                                                  : AppTheme.verdeBosque,
+                                              onChanged: (valor) {
+                                                setState(() {
+                                                  _aceptaTerminos =
+                                                      valor ?? false;
+                                                  if (_aceptaTerminos) {
+                                                    _mostrarErrorTerminos =
+                                                        false;
+                                                  }
+                                                });
+                                              },
+                                            ),
+                                            Expanded(
+                                              child: Wrap(
+                                                crossAxisAlignment:
+                                                    WrapCrossAlignment.center,
+                                                children: [
+                                                  Text(
+                                                    t.aceptoLos,
+                                                    style: const TextStyle(
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                  InkWell(
+                                                    onTap: () =>
+                                                        _mostrarDialogoTerminos(
+                                                            t),
+                                                    child: Text(
+                                                      t.terminosYCondiciones,
+                                                      style: TextStyle(
+                                                        fontSize: 13,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: esOscuro
+                                                            ? AppTheme.neonVerde
+                                                            : AppTheme
+                                                                .verdeBosque,
+                                                        decoration:
+                                                            TextDecoration
+                                                                .underline,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        if (_mostrarErrorTerminos) ...[
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                                left: 12, bottom: 8),
+                                            child: Text(
+                                              t.debesAceptarTerminos,
+                                              style: const TextStyle(
+                                                color: Color(0xFFEF4444),
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ),
+                                        ] else
+                                          const SizedBox(height: 8),
+                                      ] else ...[
+                                        const SizedBox(height: 4),
+                                        Align(
+                                          alignment: Alignment.centerRight,
+                                          child: TextButton(
+                                            onPressed: auth.cargando
+                                                ? null
+                                                : () =>
+                                                    _mostrarDialogoRecuperacion(
+                                                        t),
+                                            child: Text(t.olvidasteContrasena),
+                                          ),
+                                        ),
+                                      ],
+                                      if (auth.error != null) ...[
+                                        Container(
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFFEE2E2),
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                          child: Text(
+                                            auth.error!,
+                                            style: const TextStyle(
+                                              color: Color(0xFF991B1B),
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                      ],
+                                      GlowButtonWrapper(
+                                        child: FilledButton(
+                                          onPressed: auth.cargando
+                                              ? null
+                                              : _enviarFormulario,
+                                          child: auth.cargando
+                                              ? const SizedBox(
+                                                  width: 20,
+                                                  height: 20,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    strokeWidth: 2.2,
+                                                    color: Colors.white,
+                                                  ),
+                                                )
+                                              : Text(
+                                                  _esRegistro
+                                                      ? t.crearCuenta
+                                                      : t.iniciarSesion,
+                                                ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                          ),
                           const SizedBox(height: 18),
                           Wrap(
                             alignment: WrapAlignment.center,
@@ -660,7 +700,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 color: Color(0xFF6EE7B7),
                               ),
                               Text(
-                                'Acceso seguro con Firebase Auth',
+                                t.accesoSeguroFirebase,
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodySmall
@@ -686,8 +726,12 @@ class _AuthScreenState extends State<AuthScreen> {
 
 class _PasswordStrengthIndicator extends StatelessWidget {
   final String password;
+  final AppStrings t;
 
-  const _PasswordStrengthIndicator({required this.password});
+  const _PasswordStrengthIndicator({
+    required this.password,
+    required this.t,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -707,16 +751,16 @@ class _PasswordStrengthIndicator extends StatelessWidget {
     final Color color;
     final double progreso;
     if (puntos <= 1) {
-      etiqueta = 'Seguridad: Débil';
-      color = const Color(0xFFDC2626);
+      etiqueta = t.seguridadDebil;
+      color = const Color(0xFFEF4444);
       progreso = 0.33;
     } else if (puntos <= 2) {
-      etiqueta = 'Seguridad: Media';
+      etiqueta = t.seguridadMedia;
       color = AppTheme.ambar;
       progreso = 0.66;
     } else {
-      etiqueta = 'Seguridad: Fuerte';
-      color = const Color(0xFF059669);
+      etiqueta = t.seguridadFuerte;
+      color = AppTheme.neonMenta;
       progreso = 1.0;
     }
 

@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_strings.dart';
 import '../models/habit_model.dart';
 import '../providers/habit_provider.dart';
+import '../providers/settings_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_ui.dart';
 
-/// Formulario para crear o editar un hábito saludable (HU-07, HU-08, HU-11, HU-22).
+/// Formulario para crear o editar un hábito saludable con sugerencias rápidas (HU-07, HU-08, HU-11, HU-22).
 class HabitFormScreen extends StatefulWidget {
   final HabitModel? habitoExistente;
 
@@ -19,16 +21,6 @@ class HabitFormScreen extends StatefulWidget {
 }
 
 class _HabitFormScreenState extends State<HabitFormScreen> {
-  static const List<MapEntry<int, String>> _dias = [
-    MapEntry(1, 'L'),
-    MapEntry(2, 'M'),
-    MapEntry(3, 'X'),
-    MapEntry(4, 'J'),
-    MapEntry(5, 'V'),
-    MapEntry(6, 'S'),
-    MapEntry(7, 'D'),
-  ];
-
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   late final TextEditingController _tituloController;
   late final TextEditingController _descripcionController;
@@ -117,7 +109,17 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
     }
   }
 
-  Future<void> _guardar() async {
+  void _aplicarSugerencia(HabitSuggestion sugerencia) {
+    setState(() {
+      _tituloController.text = sugerencia.titulo;
+      _descripcionController.text = sugerencia.descripcion;
+      _categoria = sugerencia.categoria;
+      _diasSeleccionados = Set<int>.from(sugerencia.diasSemana);
+      _mostrarErrorDias = false;
+    });
+  }
+
+  Future<void> _guardar(AppStrings t) async {
     FocusScope.of(context).unfocus();
     setState(() {
       _autovalidateMode = AutovalidateMode.onUserInteraction;
@@ -172,9 +174,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _esEdicion
-                ? 'Hábito actualizado correctamente.'
-                : 'Hábito creado correctamente.',
+            _esEdicion ? t.habitoActualizado : t.habitoCreado,
           ),
         ),
       );
@@ -183,7 +183,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            habitProvider.error ?? 'No se pudo guardar el hábito.',
+            habitProvider.error ?? t.errGuardarHabito,
           ),
         ),
       );
@@ -192,11 +192,28 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.watch<SettingsProvider>().textos;
+    final habitProvider = context.watch<HabitProvider>();
+    final esOscuro = AppTheme.esOscuro(context);
     final totalDias = _diasSeleccionados.length;
+    final letras = t.letrasDias;
+
+    final sugerenciasDisponibles = _esEdicion
+        ? const <HabitSuggestion>[]
+        : t.sugerenciasHabitos
+            .where((s) => !habitProvider.existeHabitoConTitulo(s.titulo))
+            .toList();
+
+    final Color textoSec =
+        esOscuro ? AppTheme.textoSecundarioOscuro : AppTheme.textoSecundario;
+    final Color textoOsc =
+        esOscuro ? AppTheme.textoClaro : AppTheme.textoOscuro;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_esEdicion ? 'Editar Hábito' : 'Nuevo Hábito'),
+        title: Text(
+          _esEdicion ? t.editarHabitoTitulo : t.nuevoHabitoTitulo,
+        ),
       ),
       body: OrganicGlowBackground(
         child: SafeArea(
@@ -205,7 +222,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
             padding: const EdgeInsets.all(20),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 600),
+                constraints: const BoxConstraints(maxWidth: 640),
                 child: Form(
                   key: _formKey,
                   autovalidateMode: _autovalidateMode,
@@ -214,7 +231,9 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                     children: [
                       FadeSlideIn(
                         child: HoverGlowCard(
-                          color: AppTheme.verdeSalvia,
+                          color: esOscuro
+                              ? AppTheme.superficieOscuraElevada
+                              : AppTheme.verdeSalvia,
                           padding: const EdgeInsets.all(14),
                           child: Row(
                             children: [
@@ -251,21 +270,21 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Cultiva tu bienestar',
+                                      t.cultivaBienestar,
                                       style: Theme.of(context)
                                           .textTheme
                                           .titleSmall
                                           ?.copyWith(
-                                              fontWeight: FontWeight.w700),
+                                            fontWeight: FontWeight.w700,
+                                            color: textoOsc,
+                                          ),
                                     ),
                                     Text(
-                                      'Cada pequeño ritual florece con paciencia y constancia.',
+                                      t.cultivaSubtitulo,
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodySmall
-                                          ?.copyWith(
-                                            color: AppTheme.textoSecundario,
-                                          ),
+                                          ?.copyWith(color: textoSec),
                                     ),
                                   ],
                                 ),
@@ -274,6 +293,98 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                           ),
                         ),
                       ),
+                      if (sugerenciasDisponibles.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        FadeSlideIn(
+                          delayMs: 30,
+                          child: HoverGlowCard(
+                            padding: const EdgeInsets.all(14),
+                            glowColor: AppTheme.neonVerde,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.auto_awesome,
+                                      size: 18,
+                                      color: esOscuro
+                                          ? AppTheme.neonVerde
+                                          : AppTheme.esmeralda,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        t.sugerenciasRapidasTitulo,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: textoOsc,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  t.sugerenciasRapidasSubtitulo,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(color: textoSec),
+                                ),
+                                const SizedBox(height: 10),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: sugerenciasDisponibles.map((sug) {
+                                    final colorCat =
+                                        AppTheme.colorCategoria(sug.categoria);
+                                    final fondoCat =
+                                        AppTheme.fondoCategoria(sug.categoria);
+                                    final seleccionado = _tituloController.text
+                                            .trim()
+                                            .toLowerCase() ==
+                                        sug.titulo.trim().toLowerCase();
+                                    return ActionChip(
+                                      avatar: Icon(
+                                        AppTheme.iconoCategoria(sug.categoria),
+                                        size: 16,
+                                        color: esOscuro
+                                            ? AppTheme.neonVerde
+                                            : colorCat,
+                                      ),
+                                      label: Text(sug.titulo),
+                                      backgroundColor: seleccionado
+                                          ? (esOscuro
+                                              ? AppTheme.neonVerde
+                                                  .withValues(alpha: 0.22)
+                                              : fondoCat)
+                                          : (esOscuro
+                                              ? AppTheme.negroCarbon
+                                              : fondoCat.withValues(
+                                                  alpha: 0.55)),
+                                      side: BorderSide(
+                                        color: seleccionado
+                                            ? AppTheme.neonVerde
+                                            : colorCat.withValues(alpha: 0.40),
+                                      ),
+                                      labelStyle: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: textoOsc,
+                                      ),
+                                      onPressed: () => _aplicarSugerencia(sug),
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       FadeSlideIn(
                         delayMs: 50,
@@ -287,17 +398,17 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                 maxLength: 50,
                                 textCapitalization:
                                     TextCapitalization.sentences,
-                                decoration: const InputDecoration(
-                                  labelText: 'Título del hábito',
-                                  hintText: 'Ej. Tomar 2L de agua fresca',
+                                decoration: InputDecoration(
+                                  labelText: t.tituloHabitoLabel,
+                                  hintText: t.tituloHabitoHint,
                                 ),
                                 validator: (value) {
                                   final texto = value?.trim() ?? '';
                                   if (texto.isEmpty) {
-                                    return 'El título del hábito es obligatorio.';
+                                    return t.errTituloObligatorio;
                                   }
                                   if (texto.length < 3) {
-                                    return 'El título debe tener al menos 3 caracteres.';
+                                    return t.errTituloCorto;
                                   }
                                   if (context
                                       .read<HabitProvider>()
@@ -305,7 +416,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                         texto,
                                         excluirId: widget.habitoExistente?.id,
                                       )) {
-                                    return 'Ya tienes un hábito activo con ese título.';
+                                    return t.errTituloDuplicado;
                                   }
                                   return null;
                                 },
@@ -317,19 +428,22 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                 maxLines: 3,
                                 textCapitalization:
                                     TextCapitalization.sentences,
-                                decoration: const InputDecoration(
-                                  labelText: 'Descripción (opcional)',
-                                  hintText: 'Detalles o meta diaria...',
+                                decoration: InputDecoration(
+                                  labelText: t.descripcionOpcionalLabel,
+                                  hintText: t.descripcionOpcionalHint,
                                   alignLabelWithHint: true,
                                 ),
                               ),
                               const SizedBox(height: 16),
                               Text(
-                                'Categoría',
+                                t.categoriaLabel,
                                 style: Theme.of(context)
                                     .textTheme
                                     .titleSmall
-                                    ?.copyWith(fontWeight: FontWeight.w700),
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: textoOsc,
+                                    ),
                               ),
                               const SizedBox(height: 8),
                               Wrap(
@@ -347,22 +461,23 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                       size: 16,
                                       color: seleccionada
                                           ? Colors.white
-                                          : colorCat,
+                                          : (esOscuro
+                                              ? Colors.white70
+                                              : colorCat),
                                     ),
-                                    label: Text(cat),
+                                    label: Text(t.traducirCategoria(cat)),
                                     selectedColor: colorCat,
-                                    backgroundColor: fondoCat.withValues(
-                                      alpha: 0.55,
-                                    ),
+                                    backgroundColor: esOscuro
+                                        ? AppTheme.negroCarbon
+                                        : fondoCat.withValues(alpha: 0.55),
                                     side: BorderSide(
                                       color: seleccionada
                                           ? colorCat
-                                          : colorCat.withValues(alpha: 0.28),
+                                          : colorCat.withValues(alpha: 0.35),
                                     ),
                                     labelStyle: TextStyle(
-                                      color: seleccionada
-                                          ? Colors.white
-                                          : AppTheme.textoOscuro,
+                                      color:
+                                          seleccionada ? Colors.white : textoOsc,
                                       fontWeight: FontWeight.w600,
                                       fontSize: 12.5,
                                     ),
@@ -389,11 +504,14 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                 spacing: 8,
                                 children: [
                                   Text(
-                                    'Frecuencia semanal',
+                                    t.frecuenciaSemanal,
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleSmall
-                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: textoOsc,
+                                        ),
                                   ),
                                   TextButton(
                                     onPressed: () {
@@ -410,7 +528,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                         _mostrarErrorDias = false;
                                       });
                                     },
-                                    child: const Text('Todos los días'),
+                                    child: Text(t.todosLosDias),
                                   ),
                                 ],
                               ),
@@ -418,10 +536,11 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                               Row(
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
-                                children: _dias.map((entry) {
+                                children: List.generate(7, (idx) {
+                                  final diaNum = idx + 1;
                                   final activo =
-                                      _diasSeleccionados.contains(entry.key);
-                                  final hover = _diaHover == entry.key;
+                                      _diasSeleccionados.contains(diaNum);
+                                  final hover = _diaHover == diaNum;
                                   return Expanded(
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(
@@ -429,7 +548,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                       child: MouseRegion(
                                         cursor: SystemMouseCursors.click,
                                         onEnter: (_) =>
-                                            setState(() => _diaHover = entry.key),
+                                            setState(() => _diaHover = diaNum),
                                         onExit: (_) =>
                                             setState(() => _diaHover = null),
                                         child: InkWell(
@@ -439,10 +558,9 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                             setState(() {
                                               if (activo) {
                                                 _diasSeleccionados
-                                                    .remove(entry.key);
+                                                    .remove(diaNum);
                                               } else {
-                                                _diasSeleccionados
-                                                    .add(entry.key);
+                                                _diasSeleccionados.add(diaNum);
                                               }
                                               if (_diasSeleccionados
                                                   .isNotEmpty) {
@@ -476,12 +594,23 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                                 color: activo
                                                     ? null
                                                     : (hover
-                                                        ? AppTheme.verdeSalvia
-                                                        : Colors.white),
+                                                        ? (esOscuro
+                                                            ? AppTheme
+                                                                .superficieOscuraElevada
+                                                            : AppTheme
+                                                                .verdeSalvia)
+                                                        : (esOscuro
+                                                            ? AppTheme
+                                                                .negroCarbon
+                                                            : Colors.white)),
                                                 border: Border.all(
                                                   color: activo || hover
                                                       ? AppTheme.neonMenta
-                                                      : AppTheme.bordeSuave,
+                                                      : (esOscuro
+                                                          ? AppTheme
+                                                              .bordeOscuroNeon
+                                                          : AppTheme
+                                                              .bordeSuave),
                                                 ),
                                                 boxShadow: activo || hover
                                                     ? [
@@ -496,12 +625,12 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                                     : const [],
                                               ),
                                               child: Text(
-                                                entry.value,
+                                                letras[idx],
                                                 style: TextStyle(
                                                   fontWeight: FontWeight.w700,
                                                   color: activo
                                                       ? AppTheme.fondoObsidiana
-                                                      : AppTheme.textoOscuro,
+                                                      : textoOsc,
                                                 ),
                                               ),
                                             ),
@@ -510,24 +639,24 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                       ),
                                     ),
                                   );
-                                }).toList(),
+                                }),
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                '$totalDias ${totalDias == 1 ? 'día seleccionado' : 'días seleccionados'} por semana',
+                                t.diasSeleccionadosTexto(totalDias),
                                 textAlign: TextAlign.center,
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodySmall
-                                    ?.copyWith(color: AppTheme.textoSecundario),
+                                    ?.copyWith(color: textoSec),
                               ),
                               if (_mostrarErrorDias) ...[
                                 const SizedBox(height: 6),
-                                const Text(
-                                  'Debes seleccionar al menos un día de la semana.',
+                                Text(
+                                  t.errDiasVacio,
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: Color(0xFFB91C1C),
+                                  style: const TextStyle(
+                                    color: Color(0xFFEF4444),
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -541,20 +670,28 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                       FadeSlideIn(
                         delayMs: 150,
                         child: HoverGlowCard(
-                          color: AppTheme.verdeSalvia,
+                          color: esOscuro
+                              ? AppTheme.superficieOscuraElevada
+                              : AppTheme.verdeSalvia,
                           padding: EdgeInsets.zero,
                           child: Column(
                             children: [
                               SwitchListTile(
-                                title: const Text(
-                                  'Recordatorio diario',
-                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                title: Text(
+                                  t.recordatorioDiario,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: textoOsc,
+                                  ),
                                 ),
-                                subtitle: const Text(
-                                  'Hora preferida de aviso en días programados',
+                                subtitle: Text(
+                                  t.recordatorioSubtitulo,
+                                  style: TextStyle(color: textoSec),
                                 ),
                                 value: _recordatorioActivo,
-                                activeThumbColor: AppTheme.verdeBosque,
+                                activeThumbColor: esOscuro
+                                    ? AppTheme.neonVerde
+                                    : AppTheme.verdeBosque,
                                 onChanged: (valor) {
                                   setState(() => _recordatorioActivo = valor);
                                 },
@@ -567,7 +704,10 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      const Text('Hora preferida:'),
+                                      Text(
+                                        t.horaPreferida,
+                                        style: TextStyle(color: textoOsc),
+                                      ),
                                       OutlinedButton.icon(
                                         onPressed: _seleccionarHora,
                                         icon: const Icon(Icons.access_time,
@@ -586,7 +726,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                       const SizedBox(height: 20),
                       GlowButtonWrapper(
                         child: FilledButton.icon(
-                          onPressed: _guardando ? null : _guardar,
+                          onPressed: _guardando ? null : () => _guardar(t),
                           icon: _guardando
                               ? const SizedBox(
                                   width: 18,
@@ -598,7 +738,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                 )
                               : const Icon(Icons.check_circle_outline),
                           label: Text(
-                            _esEdicion ? 'Guardar Cambios' : 'Guardar Hábito',
+                            _esEdicion ? t.guardarCambios : t.guardarHabito,
                           ),
                         ),
                       ),

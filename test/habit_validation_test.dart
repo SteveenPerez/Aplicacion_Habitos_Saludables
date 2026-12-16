@@ -1,9 +1,24 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habitos_saludable/models/habit_model.dart';
 import 'package:habitos_saludable/services/auth_service.dart';
 import 'package:habitos_saludable/services/habit_service.dart';
 
 void main() {
+  // PNG 1x1 válido mínimo (firma 89 50 4E 47 0D 0A 1A 0A)
+  final validPngBytes = Uint8List.fromList([
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+    0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+    0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+    0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41,
+    0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+    0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00,
+    0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
+    0x42, 0x60, 0x82,
+  ]);
+
   HabitModel crearBase({
     String titulo = 'Tomar 2L de agua',
     String descripcion = 'Hidratación constante',
@@ -72,7 +87,7 @@ void main() {
     });
   });
 
-  group('AuthService.validarFotoUrl y normalizarNombre', () {
+  group('AuthService.validarFotoUrl, codificarImagenBase64 y normalizarNombre', () {
     test('normaliza espacios multiples en nombre', () {
       expect(
         AuthService.normalizarNombre('  Steveen   Pérez   Polania  '),
@@ -80,25 +95,56 @@ void main() {
       );
     });
 
-    test('acepta null, vacio, preset y URL https valida; rechaza http e invalidas', () {
+    test('acepta null, vacio, preset y PNG/JPEG Base64 validos', () {
       expect(AuthService.validarFotoUrl(null), isNull);
       expect(AuthService.validarFotoUrl('   '), isNull);
       expect(AuthService.validarFotoUrl('preset:leaf'), 'preset:leaf');
-      expect(
-        AuthService.validarFotoUrl('https://ejemplo.com/avatar.png'),
-        'https://ejemplo.com/avatar.png',
-      );
 
+      final dataUriPng = AuthService.codificarImagenBase64(validPngBytes);
+      expect(dataUriPng.startsWith('data:image/png;base64,'), isTrue);
+      expect(AuthService.validarFotoUrl(dataUriPng), dataUriPng);
+      expect(AuthService.decodificarImagenBase64(dataUriPng), isNotNull);
+
+      final jpegBytes = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10]);
+      final dataUriJpeg = AuthService.codificarImagenBase64(jpegBytes);
+      expect(dataUriJpeg.startsWith('data:image/jpeg;base64,'), isTrue);
+      expect(AuthService.validarFotoUrl(dataUriJpeg), dataUriJpeg);
+    });
+
+    test('rechaza URLs externas, SVG, bytes falsos y tamano excesivo', () {
       expect(
         () => AuthService.validarFotoUrl('http://inseguro.com/avatar.png'),
         throwsException,
       );
       expect(
-        () => AuthService.validarFotoUrl('https://sinpunto/foto'),
+        () => AuthService.validarFotoUrl('https://ejemplo.com/avatar.png'),
         throwsException,
       );
       expect(
-        () => AuthService.validarFotoUrl('https://ejemplo.com/${'a' * 300}'),
+        () => AuthService.validarFotoUrl(
+          'data:image/svg+xml;base64,${base64Encode(utf8.encode('<svg></svg>'))}',
+        ),
+        throwsException,
+      );
+
+      final bytesFalsos = Uint8List.fromList(utf8.encode('not-an-image'));
+      expect(
+        () => AuthService.codificarImagenBase64(bytesFalsos),
+        throwsException,
+      );
+      expect(
+        () => AuthService.validarFotoUrl(
+          'data:image/png;base64,${base64Encode(bytesFalsos)}',
+        ),
+        throwsException,
+      );
+
+      final bytesGrandes = Uint8List(60000);
+      bytesGrandes[0] = 0xFF;
+      bytesGrandes[1] = 0xD8;
+      bytesGrandes[2] = 0xFF;
+      expect(
+        () => AuthService.codificarImagenBase64(bytesGrandes),
         throwsException,
       );
     });

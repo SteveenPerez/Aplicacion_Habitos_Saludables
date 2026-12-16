@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,8 @@ import 'package:habitos_saludable/models/habit_model.dart';
 import 'package:habitos_saludable/models/user_model.dart';
 import 'package:habitos_saludable/providers/auth_provider.dart';
 import 'package:habitos_saludable/providers/habit_provider.dart';
+import 'package:habitos_saludable/providers/settings_provider.dart';
+import 'package:habitos_saludable/screens/profile_screen.dart';
 import 'package:habitos_saludable/services/auth_service.dart';
 import 'package:habitos_saludable/services/habit_service.dart';
 import 'package:habitos_saludable/services/streak_calculator.dart';
@@ -393,13 +396,16 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
-    // 4. Check-in diario y verificacion de racha
+    // 4. Check-in diario y verificacion de racha (sin tachado, con insignia Completado)
     await tester.tap(find.byTooltip('Marcar hábito'));
     await tester.pumpAndSettle();
 
     expect(find.text('1 de 1 hábitos'), findsOneWidget);
     expect(find.text('100%'), findsOneWidget);
     expect(find.text('1 día'), findsOneWidget);
+    expect(find.text('Completado'), findsOneWidget);
+    final tituloCompletado = tester.widget<Text>(find.text('Tomar 2L de agua'));
+    expect(tituloCompletado.style?.decoration, isNot(TextDecoration.lineThrough));
 
     // 5. Editar habito preservando racha (HU-11)
     await tester.tap(find.byTooltip('Opciones del hábito'));
@@ -654,22 +660,31 @@ void main() {
     expect(find.text('Tu mejor racha histórica'), findsNothing);
 
     // 4. Privacidad, Acerca de y Terminos y Condiciones
-    await tester.drag(find.byType(ListView), const Offset(0, -250));
+    await tester.drag(find.byType(ListView), const Offset(0, -450));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Privacidad y Almacenamiento Seguro'));
+    final cardPrivacidad = find.text('Privacidad y Almacenamiento Seguro');
+    await tester.ensureVisible(cardPrivacidad);
+    await tester.pumpAndSettle();
+    await tester.tap(cardPrivacidad);
     await tester.pumpAndSettle();
     expect(find.textContaining('Autenticación segura'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Entendido'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Acerca de la aplicación (v1.0 MVP)'));
+    final cardAcercaDe = find.text('Acerca de la aplicación (v1.0 MVP)');
+    await tester.ensureVisible(cardAcercaDe);
+    await tester.pumpAndSettle();
+    await tester.tap(cardAcercaDe);
     await tester.pumpAndSettle();
     expect(find.textContaining('Ficha: 3407799'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Cerrar'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Términos y Condiciones'));
+    final cardTerminos = find.text('Términos y Condiciones');
+    await tester.ensureVisible(cardTerminos);
+    await tester.pumpAndSettle();
+    await tester.tap(cardTerminos);
     await tester.pumpAndSettle();
     expect(find.textContaining('1. Uso de la aplicación'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Entendido'));
@@ -753,24 +768,45 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    // 2. Validar rechazo de URL http:// insegura en Editar Perfil
+    // 2. Validar rechazo de archivo invalido y subida valida en Editar Perfil (100% gratis Base64)
     await tester.tap(find.text('Perfil'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Editar perfil'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'URL de foto de perfil (opcional)'),
-      'http://inseguro.com/foto.png',
-    );
-    await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+    addTearDown(() => ProfileScreen.testImagePickerOverride = null);
+    ProfileScreen.testImagePickerOverride = () async =>
+        Uint8List.fromList([0x01, 0x02, 0x03, 0x04]);
+
+    await tester.tap(find.text('Subir foto'));
     await tester.pumpAndSettle();
     expect(
-      find.text('La URL debe empezar por https:// para ser segura.'),
+      find.text('Solo se permiten imágenes válidas en formato JPG, PNG o WEBP.'),
       findsOneWidget,
     );
-    await tester.tap(find.widgetWithText(TextButton, 'Cancelar'));
+
+    final validPngBytes = Uint8List.fromList([
+      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+      0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+      0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+      0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+      0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41,
+      0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+      0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00,
+      0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
+      0x42, 0x60, 0x82,
+    ]);
+    ProfileScreen.testImagePickerOverride = () async => validPngBytes;
+    await tester.tap(find.text('Subir foto'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quitar foto'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Perfil actualizado correctamente.'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
     // 3. Cancelar cierre de sesion mantiene al usuario en Perfil, confirmar lo saca
@@ -886,5 +922,105 @@ void main() {
     await tester.tap(find.text('Perfil'));
     await tester.pumpAndSettle();
     expect(find.text('Privacidad y Almacenamiento Seguro'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Nuevas funciones: saludo en 3 idiomas, sugerencias rapidas, modo oscuro e idioma',
+      (WidgetTester tester) async {
+    final fakeAuth = _FakeAuthService();
+    final fakeHabit = _FakeHabitService();
+    final settings = SettingsProvider(cargarGuardado: false);
+
+    await tester.pumpWidget(
+      HabitosSaludablesApp(
+        authProvider: AuthProvider(authService: fakeAuth, escucharSesion: false),
+        habitProvider: HabitProvider(habitService: fakeHabit),
+        settingsProvider: settings,
+      ),
+    );
+
+    // 1. Iniciar sesion y verificar saludo animado con nombre en 3 idiomas
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Correo electrónico'),
+      'steveen@ejemplo.com',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Contraseña'),
+      'Clave1234',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Iniciar Sesión'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('¡Hola, Steveen!'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(find.text('Hello, Steveen!'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(find.text('Bonjour, Steveen!'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.text('Hola, Steveen'), findsOneWidget);
+
+    // 2. Sugerencias rapidas en HabitFormScreen
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    expect(find.text('Sugerencias rápidas'), findsOneWidget);
+
+    final sugMeditar = find.text('Meditar 10 minutos');
+    await tester.ensureVisible(sugMeditar);
+    await tester.pumpAndSettle();
+    await tester.tap(sugMeditar);
+    await tester.pumpAndSettle();
+
+    final btnGuardar = find.widgetWithText(FilledButton, 'Guardar Hábito');
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -450),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(btnGuardar);
+    await tester.pumpAndSettle();
+    await tester.tap(btnGuardar);
+    await tester.pumpAndSettle();
+    expect(find.text('Meditar 10 minutos'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // Al abrir Nuevo Habito de nuevo, 'Meditar 10 minutos' ya no aparece como sugerencia
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    expect(find.text('Meditar 10 minutos'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // 3. Modo oscuro y selector de idioma en Perfil
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+
+    final switchModoOscuro = find.byType(Switch);
+    await tester.ensureVisible(switchModoOscuro);
+    await tester.pumpAndSettle();
+    await tester.tap(switchModoOscuro);
+    await tester.pumpAndSettle();
+    expect(settings.modoOscuro, isTrue);
+
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Appearance & Language'), findsOneWidget);
+    expect(find.text('Sign Out'), findsOneWidget);
+
+    await tester.tap(find.text('Português'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aparência e Idioma'), findsOneWidget);
+
+    await tester.tap(find.text('Français'));
+    await tester.pumpAndSettle();
+    expect(find.text('Apparence et Langue'), findsOneWidget);
+
+    await tester.tap(find.text('Español'));
+    await tester.pumpAndSettle();
+    expect(find.text('Apariencia e Idioma'), findsOneWidget);
   });
 }

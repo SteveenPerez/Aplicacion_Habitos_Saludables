@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 
@@ -370,22 +371,27 @@ class _HoverGlowCardState extends State<HoverGlowCard> {
 
   @override
   Widget build(BuildContext context) {
+    final esOscuro = AppTheme.esOscuro(context);
     final halo = widget.glowColor ?? AppTheme.neonVerde;
     final escala = _presionado ? 0.992 : (_hover ? 1.01 : 1.0);
+    final colorDefecto = esOscuro
+        ? AppTheme.superficieOscura.withValues(alpha: 0.94)
+        : Colors.white.withValues(alpha: 0.97);
+    final bordeDefecto = esOscuro
+        ? AppTheme.neonVerde.withValues(alpha: 0.28)
+        : Colors.white.withValues(alpha: 0.76);
 
     final Widget contenido = AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
-        color: widget.gradient == null
-            ? (widget.color ?? Colors.white.withValues(alpha: 0.97))
-            : null,
+        color: widget.gradient == null ? (widget.color ?? colorDefecto) : null,
         gradient: widget.gradient,
         borderRadius: BorderRadius.circular(widget.borderRadius),
         border: Border.all(
           color: _hover
               ? AppTheme.neonVerde.withValues(alpha: 0.90)
-              : Colors.white.withValues(alpha: 0.76),
+              : bordeDefecto,
           width: _hover ? 1.6 : 1.0,
         ),
         boxShadow: [
@@ -531,9 +537,10 @@ class _HoverPillButtonState extends State<HoverPillButton> {
 
   @override
   Widget build(BuildContext context) {
+    final esOscuro = AppTheme.esOscuro(context);
     final Color fondo;
     if (widget.activo) {
-      fondo = Colors.white;
+      fondo = esOscuro ? AppTheme.neonVerde : Colors.white;
     } else if (_hover) {
       fondo = AppTheme.neonVerde.withValues(alpha: 0.16);
     } else {
@@ -669,6 +676,237 @@ class HabitListSkeleton extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Overlay breve y saltable al iniciar sesión que saluda al usuario por su nombre en 3 idiomas.
+class WelcomeGreetingOverlay extends StatefulWidget {
+  final String nombre;
+  final String hintToca;
+  final VoidCallback onFinish;
+
+  const WelcomeGreetingOverlay({
+    super.key,
+    required this.nombre,
+    required this.hintToca,
+    required this.onFinish,
+  });
+
+  @override
+  State<WelcomeGreetingOverlay> createState() => _WelcomeGreetingOverlayState();
+}
+
+class _WelcomeGreetingOverlayState extends State<WelcomeGreetingOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  bool _cerrado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    );
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        _finalizar();
+      }
+    });
+    _controller.forward();
+  }
+
+  void _finalizar() {
+    if (_cerrado) return;
+    _cerrado = true;
+    widget.onFinish();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _finalizar,
+      child: Material(
+        color: Colors.transparent,
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final t = _controller.value;
+
+            final double opacidadGlobal;
+            if (t < 0.12) {
+              opacidadGlobal = (t / 0.12).clamp(0.0, 1.0);
+            } else if (t > 0.88) {
+              opacidadGlobal = ((1.0 - t) / 0.12).clamp(0.0, 1.0);
+            } else {
+              opacidadGlobal = 1.0;
+            }
+
+            final int paso;
+            if (t < 0.34) {
+              paso = 0;
+            } else if (t < 0.67) {
+              paso = 1;
+            } else {
+              paso = 2;
+            }
+
+            final String saludo;
+            final String idioma;
+            switch (paso) {
+              case 1:
+                saludo = 'Hello, ${widget.nombre}!';
+                idioma = 'English';
+                break;
+              case 2:
+                saludo = 'Bonjour, ${widget.nombre}!';
+                idioma = 'Français';
+                break;
+              case 0:
+              default:
+                saludo = '¡Hola, ${widget.nombre}!';
+                idioma = 'Español';
+            }
+
+            return Opacity(
+              opacity: opacidadGlobal,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                child: Container(
+                  color: const Color(0xFF020C08).withValues(alpha: 0.86),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.all(24),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 28,
+                        vertical: 30,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF071A12).withValues(alpha: 0.94),
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(
+                          color: AppTheme.neonVerde.withValues(alpha: 0.55),
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.neonVerde.withValues(alpha: 0.30),
+                            blurRadius: 36,
+                            spreadRadius: 2,
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 68,
+                            height: 68,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: const LinearGradient(
+                                colors: [
+                                  AppTheme.neonVerde,
+                                  Color(0xFF00C853),
+                                ],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color:
+                                      AppTheme.neonVerde.withValues(alpha: 0.50),
+                                  blurRadius: 24,
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.eco_outlined,
+                              size: 34,
+                              color: AppTheme.fondoObsidiana,
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 220),
+                            child: Column(
+                              key: ValueKey<int>(paso),
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.neonVerde
+                                        .withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: AppTheme.neonVerde
+                                          .withValues(alpha: 0.40),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    idioma,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppTheme.neonVerde,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  saludo,
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: t,
+                              minHeight: 4,
+                              backgroundColor:
+                                  Colors.white.withValues(alpha: 0.12),
+                              color: AppTheme.neonVerde,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            widget.hintToca,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Colors.white.withValues(alpha: 0.65),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }

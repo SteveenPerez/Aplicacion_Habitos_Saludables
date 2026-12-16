@@ -60,6 +60,15 @@ class AdherenceBarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final esSemanal = diasPeriodo <= 7;
+    final esOscuro = AppTheme.esOscuro(context);
+    final Color gridColor =
+        esOscuro ? AppTheme.bordeOscuroNeon : AppTheme.bordeSuave;
+    final Color textoSec =
+        esOscuro ? AppTheme.textoSecundarioOscuro : AppTheme.textoSecundario;
+    final Color textoOsc =
+        esOscuro ? AppTheme.textoClaro : AppTheme.textoOscuro;
+    final Color backBarColor =
+        esOscuro ? AppTheme.negroCarbon : AppTheme.arenaCalida;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -75,10 +84,10 @@ class AdherenceBarChart extends StatelessWidget {
               show: true,
               drawVerticalLine: false,
               horizontalInterval: 25,
-              getDrawingHorizontalLine: (_) => const FlLine(
-                color: AppTheme.bordeSuave,
+              getDrawingHorizontalLine: (_) => FlLine(
+                color: gridColor,
                 strokeWidth: 1,
-                dashArray: [4, 4],
+                dashArray: const [4, 4],
               ),
             ),
             borderData: FlBorderData(show: false),
@@ -126,9 +135,9 @@ class AdherenceBarChart extends StatelessWidget {
                       space: 6,
                       child: Text(
                         '${value.toInt()}%',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppTheme.textoSecundario,
+                          color: textoSec,
                         ),
                       ),
                     );
@@ -165,8 +174,10 @@ class AdherenceBarChart extends StatelessWidget {
                           fontSize: 11,
                           fontWeight: esHoy ? FontWeight.w800 : FontWeight.w600,
                           color: esHoy
-                              ? const Color(0xFF047857)
-                              : AppTheme.textoOscuro,
+                              ? (esOscuro
+                                  ? AppTheme.neonVerde
+                                  : const Color(0xFF047857))
+                              : textoOsc,
                         ),
                       ),
                     );
@@ -197,7 +208,7 @@ class AdherenceBarChart extends StatelessWidget {
                     backDrawRodData: BackgroundBarChartRodData(
                       show: true,
                       toY: 100,
-                      color: AppTheme.arenaCalida,
+                      color: backBarColor,
                     ),
                   ),
                 ],

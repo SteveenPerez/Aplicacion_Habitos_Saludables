@@ -1,25 +1,33 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_strings.dart';
 import '../models/habit_model.dart';
 import '../providers/habit_provider.dart';
+import '../providers/settings_provider.dart';
 import '../services/stats_calculator.dart';
 import '../theme/app_theme.dart';
 import '../widgets/adherence_bar_chart.dart';
 import '../widgets/animated_ui.dart';
 
-/// Tablero de Progreso y Estadísticas (HU-18 a HU-21, RF-10, CU-04).
+/// Tablero de Progreso y Estadísticas con i18n y modo oscuro (HU-18 a HU-21, RF-10, CU-04).
 class StatsScreen extends StatelessWidget {
   const StatsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final habitProvider = context.watch<HabitProvider>();
+    final t = context.watch<SettingsProvider>().textos;
+    final esOscuro = AppTheme.esOscuro(context);
     final dias = habitProvider.diasEstadisticas;
     final stats = habitProvider.estadisticas;
     final habitosOrdenados = List<HabitModel>.from(habitProvider.habitosActivos)
       ..sort((a, b) => b.mejorRacha.compareTo(a.mejorRacha));
 
     final anchoPantalla = MediaQuery.sizeOf(context).width;
+    final Color textoOsc =
+        esOscuro ? AppTheme.textoClaro : AppTheme.textoOscuro;
+    final Color textoSec =
+        esOscuro ? AppTheme.textoSecundarioOscuro : AppTheme.textoSecundario;
 
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -38,7 +46,7 @@ class StatsScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Progreso y Estadísticas',
+                        t.progresoYEstadisticas,
                         style: Theme.of(context)
                             .textTheme
                             .headlineSmall
@@ -49,7 +57,7 @@ class StatsScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Resumen de adherencia, consistencia y rachas',
+                        t.resumenEstadisticas,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: AppTheme.neonVerde,
                               fontWeight: FontWeight.w500,
@@ -74,7 +82,7 @@ class StatsScreen extends StatelessWidget {
                       children: [
                         Expanded(
                           child: HoverPillButton(
-                            etiqueta: 'Últimos 7 días',
+                            etiqueta: t.ultimos7Dias,
                             activo: dias == 7,
                             onTap: () =>
                                 habitProvider.cargarEstadisticas(dias: 7),
@@ -82,7 +90,7 @@ class StatsScreen extends StatelessWidget {
                         ),
                         Expanded(
                           child: HoverPillButton(
-                            etiqueta: 'Últimos 30 días',
+                            etiqueta: t.ultimos30Dias,
                             activo: dias == 30,
                             onTap: () =>
                                 habitProvider.cargarEstadisticas(dias: 30),
@@ -105,6 +113,7 @@ class StatsScreen extends StatelessWidget {
                       programados: stats?.totalProgramados ?? 0,
                       diasPerfectos: stats?.diasPerfectos ?? 0,
                       promedioPorDia: stats?.promedioCompletadosPorDia ?? 0.0,
+                      t: t,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -115,11 +124,14 @@ class StatsScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
-                            'Cumplimiento por día',
+                            t.cumplimientoPorDia,
                             style: Theme.of(context)
                                 .textTheme
                                 .titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w700),
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: textoOsc,
+                                ),
                           ),
                           const SizedBox(height: 14),
                           if (stats != null && stats.tieneRegistros)
@@ -132,30 +144,33 @@ class StatsScreen extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(vertical: 20),
                               child: Column(
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.bar_chart_outlined,
                                     size: 38,
-                                    color: AppTheme.esmeralda,
+                                    color: esOscuro
+                                        ? AppTheme.neonVerde
+                                        : AppTheme.esmeralda,
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    'Aún no tienes registros en este periodo',
+                                    t.sinRegistrosPeriodo,
                                     textAlign: TextAlign.center,
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleSmall
-                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: textoOsc,
+                                        ),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'Marca tus hábitos diarios en Inicio para ver tu gráfico de progreso.',
+                                    t.sinRegistrosSub,
                                     textAlign: TextAlign.center,
                                     style: Theme.of(context)
                                         .textTheme
                                         .bodySmall
-                                        ?.copyWith(
-                                          color: AppTheme.textoSecundario,
-                                        ),
+                                        ?.copyWith(color: textoSec),
                                   ),
                                 ],
                               ),
@@ -171,6 +186,7 @@ class StatsScreen extends StatelessWidget {
                       child: _ConsistencyHeatmapCard(
                         puntos: stats.puntosDiarios,
                         diasPeriodo: dias,
+                        t: t,
                       ),
                     ),
                   ],
@@ -179,7 +195,7 @@ class StatsScreen extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Mejores Rachas por Hábito',
+                          t.mejoresRachasTitulo,
                           style: Theme.of(context)
                               .textTheme
                               .titleMedium
@@ -200,7 +216,7 @@ class StatsScreen extends StatelessWidget {
                           ),
                         ),
                         child: Text(
-                          '${habitosOrdenados.length} activos',
+                          t.activosConteo(habitosOrdenados.length),
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -214,11 +230,12 @@ class StatsScreen extends StatelessWidget {
                   if (habitosOrdenados.isEmpty)
                     HoverGlowCard(
                       child: Text(
-                        'Crea hábitos para comparar tus rachas.',
+                        t.creaHabitosComparar,
                         textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: AppTheme.textoSecundario,
-                            ),
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodyMedium
+                            ?.copyWith(color: textoSec),
                       ),
                     )
                   else
@@ -236,10 +253,12 @@ class StatsScreen extends StatelessWidget {
                             child: Row(
                               children: [
                                 CircleAvatar(
-                                  backgroundColor: fondoCat,
+                                  backgroundColor: esOscuro
+                                      ? colorCat.withValues(alpha: 0.22)
+                                      : fondoCat,
                                   child: Icon(
                                     AppTheme.iconoCategoria(h.categoria),
-                                    color: colorCat,
+                                    color: esOscuro ? Colors.white : colorCat,
                                     size: 20,
                                   ),
                                 ),
@@ -255,15 +274,19 @@ class StatsScreen extends StatelessWidget {
                                             .textTheme
                                             .titleSmall
                                             ?.copyWith(
-                                                fontWeight: FontWeight.w700),
+                                              fontWeight: FontWeight.w700,
+                                              color: textoOsc,
+                                            ),
                                       ),
                                       Text(
-                                        h.categoria,
+                                        t.traducirCategoria(h.categoria),
                                         style: Theme.of(context)
                                             .textTheme
                                             .bodySmall
                                             ?.copyWith(
-                                              color: colorCat,
+                                              color: esOscuro
+                                                  ? Colors.white70
+                                                  : colorCat,
                                               fontWeight: FontWeight.w600,
                                             ),
                                       ),
@@ -273,19 +296,23 @@ class StatsScreen extends StatelessWidget {
                                         runSpacing: 4,
                                         children: [
                                           Text(
-                                            'Racha actual: ${h.rachaActual} días',
-                                            style: const TextStyle(
+                                            t.rachaActualStat(h.rachaActual),
+                                            style: TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w600,
-                                              color: AppTheme.ambar,
+                                              color: esOscuro
+                                                  ? const Color(0xFFFBBF24)
+                                                  : AppTheme.ambar,
                                             ),
                                           ),
                                           Text(
-                                            'Mejor racha: ${h.mejorRacha} días',
-                                            style: const TextStyle(
+                                            t.mejorRachaStat(h.mejorRacha),
+                                            style: TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w600,
-                                              color: AppTheme.verdeBosque,
+                                              color: esOscuro
+                                                  ? AppTheme.neonVerde
+                                                  : AppTheme.verdeBosque,
                                             ),
                                           ),
                                         ],
@@ -316,22 +343,34 @@ class StatsScreen extends StatelessWidget {
 class _ConsistencyHeatmapCard extends StatelessWidget {
   final List<DailyAdherencePoint> puntos;
   final int diasPeriodo;
+  final AppStrings t;
 
   const _ConsistencyHeatmapCard({
     required this.puntos,
     required this.diasPeriodo,
+    required this.t,
   });
 
-  Color _colorCelda(double pct) {
-    if (pct <= 0) return AppTheme.arenaCalida;
-    if (pct < 40) return const Color(0xFFA7F3D0);
-    if (pct < 75) return const Color(0xFF34D399);
+  Color _colorCelda(double pct, bool esOscuro) {
+    if (pct <= 0) {
+      return esOscuro ? AppTheme.negroCarbon : AppTheme.arenaCalida;
+    }
+    if (pct < 40) {
+      return esOscuro ? const Color(0xFF064E3B) : const Color(0xFFA7F3D0);
+    }
+    if (pct < 75) {
+      return esOscuro ? const Color(0xFF059669) : const Color(0xFF34D399);
+    }
     if (pct < 100) return AppTheme.neonMenta;
     return AppTheme.neonLima;
   }
 
   @override
   Widget build(BuildContext context) {
+    final esOscuro = AppTheme.esOscuro(context);
+    final Color textoSec =
+        esOscuro ? AppTheme.textoSecundarioOscuro : AppTheme.textoSecundario;
+
     return HoverGlowCard(
       padding: const EdgeInsets.all(14),
       glowColor: AppTheme.neonVerde,
@@ -345,35 +384,42 @@ class _ConsistencyHeatmapCard extends StatelessWidget {
             runSpacing: 6,
             children: [
               Text(
-                'Mapa de consistencia ($diasPeriodo días)',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                t.mapaConsistencia(diasPeriodo),
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: esOscuro
+                          ? AppTheme.textoClaro
+                          : AppTheme.textoOscuro,
+                    ),
               ),
-              const Row(
+              Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Menos',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: AppTheme.textoSecundario,
-                    ),
+                    t.menos,
+                    style: TextStyle(fontSize: 10.5, color: textoSec),
                   ),
-                  SizedBox(width: 4),
-                  _LegendDot(color: AppTheme.arenaCalida),
-                  _LegendDot(color: Color(0xFFA7F3D0)),
-                  _LegendDot(color: Color(0xFF34D399)),
-                  _LegendDot(color: AppTheme.neonMenta),
-                  _LegendDot(color: AppTheme.neonLima),
-                  SizedBox(width: 4),
+                  const SizedBox(width: 4),
+                  _LegendDot(
+                    color:
+                        esOscuro ? AppTheme.negroCarbon : AppTheme.arenaCalida,
+                  ),
+                  _LegendDot(
+                    color: esOscuro
+                        ? const Color(0xFF064E3B)
+                        : const Color(0xFFA7F3D0),
+                  ),
+                  _LegendDot(
+                    color: esOscuro
+                        ? const Color(0xFF059669)
+                        : const Color(0xFF34D399),
+                  ),
+                  const _LegendDot(color: AppTheme.neonMenta),
+                  const _LegendDot(color: AppTheme.neonLima),
+                  const SizedBox(width: 4),
                   Text(
-                    'Más',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: AppTheme.textoSecundario,
-                    ),
+                    t.mas,
+                    style: TextStyle(fontSize: 10.5, color: textoSec),
                   ),
                 ],
               ),
@@ -394,12 +440,16 @@ class _ConsistencyHeatmapCard extends StatelessWidget {
                   width: diasPeriodo <= 7 ? 24 : 18,
                   height: diasPeriodo <= 7 ? 24 : 18,
                   decoration: BoxDecoration(
-                    color: _colorCelda(pct),
+                    color: _colorCelda(pct, esOscuro),
                     borderRadius: BorderRadius.circular(5),
                     border: Border.all(
                       color: esHoy
-                          ? AppTheme.verdeBosque
-                          : AppTheme.bordeSuave.withValues(alpha: 0.7),
+                          ? (esOscuro
+                              ? AppTheme.neonVerde
+                              : AppTheme.verdeBosque)
+                          : (esOscuro
+                              ? AppTheme.bordeOscuroNeon
+                              : AppTheme.bordeSuave.withValues(alpha: 0.7)),
                       width: esHoy ? 1.6 : 0.7,
                     ),
                     boxShadow: pct >= 100
@@ -497,6 +547,7 @@ class _ResumenAdherenciaCard extends StatelessWidget {
   final int programados;
   final int diasPerfectos;
   final double promedioPorDia;
+  final AppStrings t;
 
   const _ResumenAdherenciaCard({
     required this.esSemanal,
@@ -505,22 +556,34 @@ class _ResumenAdherenciaCard extends StatelessWidget {
     required this.programados,
     required this.diasPerfectos,
     required this.promedioPorDia,
+    required this.t,
   });
 
   @override
   Widget build(BuildContext context) {
+    final esOscuro = AppTheme.esOscuro(context);
     final pctInt = porcentaje.round().clamp(0, 100);
     final valorRing = (porcentaje / 100).clamp(0.0, 1.0);
+
+    final Color textoOsc =
+        esOscuro ? AppTheme.textoClaro : AppTheme.textoOscuro;
+    final Color textoSec =
+        esOscuro ? AppTheme.textoSecundarioOscuro : AppTheme.textoSecundario;
 
     return HoverGlowCard(
       glowColor: AppTheme.neonVerde,
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [
-          AppTheme.superficieClara,
-          AppTheme.verdeSalvia.withValues(alpha: 0.55),
-        ],
+        colors: esOscuro
+            ? const [
+                AppTheme.superficieOscura,
+                AppTheme.superficieOscuraElevada,
+              ]
+            : [
+                AppTheme.superficieClara,
+                AppTheme.verdeSalvia.withValues(alpha: 0.55),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -532,9 +595,9 @@ class _ResumenAdherenciaCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      esSemanal ? 'Adherencia semanal' : 'Adherencia mensual',
+                      esSemanal ? t.adherenciaSemanal : t.adherenciaMensual,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: AppTheme.textoSecundario,
+                            color: textoSec,
                             fontWeight: FontWeight.w600,
                           ),
                     ),
@@ -544,15 +607,18 @@ class _ResumenAdherenciaCard extends StatelessWidget {
                       style:
                           Theme.of(context).textTheme.headlineMedium?.copyWith(
                                 fontWeight: FontWeight.w800,
-                                color: AppTheme.verdeBosque,
+                                color: esOscuro
+                                    ? AppTheme.neonVerde
+                                    : AppTheme.verdeBosque,
                               ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '$completados de $programados hábitos cumplidos',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppTheme.textoSecundario,
-                          ),
+                      t.habitosCumplidos(completados, programados),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: textoSec),
                     ),
                   ],
                 ),
@@ -572,11 +638,15 @@ class _ResumenAdherenciaCard extends StatelessWidget {
                           value: valorAnimado,
                           strokeWidth: 6.5,
                           color: AppTheme.neonMenta,
-                          backgroundColor: AppTheme.verdeSalvia,
+                          backgroundColor: esOscuro
+                              ? AppTheme.negroCarbon
+                              : AppTheme.verdeSalvia,
                         ),
-                        const Icon(
+                        Icon(
                           Icons.eco_outlined,
-                          color: AppTheme.verdeBosque,
+                          color: esOscuro
+                              ? AppTheme.neonVerde
+                              : AppTheme.verdeBosque,
                           size: 22,
                         ),
                       ],
@@ -587,7 +657,10 @@ class _ResumenAdherenciaCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          const Divider(height: 1, color: AppTheme.bordeSuave),
+          Divider(
+            height: 1,
+            color: esOscuro ? AppTheme.bordeOscuroNeon : AppTheme.bordeSuave,
+          ),
           const SizedBox(height: 10),
           Wrap(
             alignment: WrapAlignment.spaceBetween,
@@ -595,17 +668,17 @@ class _ResumenAdherenciaCard extends StatelessWidget {
             runSpacing: 4,
             children: [
               Text(
-                '$diasPerfectos días al 100%',
+                t.diasPerfectosTexto(diasPerfectos),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.textoOscuro,
+                      color: textoOsc,
                     ),
               ),
               Text(
-                'Promedio: ${promedioPorDia.toStringAsFixed(1)}/día',
+                t.promedioDiaTexto(promedioPorDia),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.textoSecundario,
+                      color: textoSec,
                     ),
               ),
             ],

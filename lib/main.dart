@@ -5,9 +5,11 @@ import 'package:provider/provider.dart';
 import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
 import 'providers/habit_provider.dart';
+import 'providers/settings_provider.dart';
 import 'screens/auth_screen.dart';
 import 'screens/home_shell_screen.dart';
 import 'theme/app_theme.dart';
+import 'widgets/animated_ui.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,11 +29,13 @@ void main() async {
 class HabitosSaludablesApp extends StatelessWidget {
   final AuthProvider? authProvider;
   final HabitProvider? habitProvider;
+  final SettingsProvider? settingsProvider;
 
   const HabitosSaludablesApp({
     super.key,
     this.authProvider,
     this.habitProvider,
+    this.settingsProvider,
   });
 
   @override
@@ -50,12 +54,26 @@ class HabitosSaludablesApp extends StatelessWidget {
           ChangeNotifierProvider<HabitProvider>(
             create: (_) => HabitProvider(),
           ),
+        if (settingsProvider != null)
+          ChangeNotifierProvider<SettingsProvider>.value(
+            value: settingsProvider!,
+          )
+        else
+          ChangeNotifierProvider<SettingsProvider>(
+            create: (_) => SettingsProvider(),
+          ),
       ],
-      child: MaterialApp(
-        title: 'Hábitos Saludables',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        home: const _AuthGate(),
+      child: Consumer<SettingsProvider>(
+        builder: (context, settings, _) {
+          return MaterialApp(
+            title: settings.textos.appTitle,
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: settings.modoOscuro ? ThemeMode.dark : ThemeMode.light,
+            home: const _AuthGate(),
+          );
+        },
       ),
     );
   }
@@ -70,10 +88,13 @@ class _AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<_AuthGate> {
   String? _ultimoUidVinculado;
+  bool _estabaAutenticado = false;
+  bool _mostrarBienvenida = false;
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final settings = context.watch<SettingsProvider>();
 
     if (auth.uid != _ultimoUidVinculado) {
       final nuevoUid = auth.uid;
@@ -91,9 +112,35 @@ class _AuthGateState extends State<_AuthGate> {
     }
 
     if (auth.estaAutenticado) {
-      return const HomeShellScreen();
+      if (!_estabaAutenticado) {
+        _estabaAutenticado = true;
+        _mostrarBienvenida = true;
+      }
+
+      final nombreCompleto = auth.usuario?.nombre.trim() ?? '';
+      final primerNombre = nombreCompleto.isNotEmpty
+          ? nombreCompleto.split(RegExp(r'\s+')).first
+          : settings.textos.usuarioPorDefecto;
+
+      return Stack(
+        children: [
+          const HomeShellScreen(),
+          if (_mostrarBienvenida)
+            WelcomeGreetingOverlay(
+              nombre: primerNombre,
+              hintToca: settings.textos.tocaParaContinuar,
+              onFinish: () {
+                if (mounted) {
+                  setState(() => _mostrarBienvenida = false);
+                }
+              },
+            ),
+        ],
+      );
     }
 
+    _estabaAutenticado = false;
+    _mostrarBienvenida = false;
     return const AuthScreen();
   }
 }
