@@ -1,12 +1,16 @@
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:habitos_saludable/main.dart';
 import 'package:habitos_saludable/models/habit_log_model.dart';
 import 'package:habitos_saludable/models/habit_model.dart';
+import 'package:habitos_saludable/providers/auth_provider.dart';
 import 'package:habitos_saludable/providers/habit_provider.dart';
+import 'package:habitos_saludable/providers/settings_provider.dart';
 import 'package:habitos_saludable/services/habit_service.dart';
 import 'package:habitos_saludable/services/notification_service.dart';
 import 'package:habitos_saludable/services/reminder_scheduler.dart';
 import 'package:habitos_saludable/services/streak_calculator.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _SpyNotificationService extends NotificationService {
   _SpyNotificationService() : super(modoPrueba: true);
@@ -351,6 +355,54 @@ void main() {
 
       provider.limpiarEstado();
       expect(spy.cancelCalls, 1);
+    });
+
+    testWidgets(
+        'GlobalReminderToastHost muestra tarjeta rectangular inferior derecha con hora y permite cerrarla',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        HabitosSaludablesApp(
+          authProvider: AuthProvider(escucharSesion: false),
+          habitProvider: HabitProvider(),
+          settingsProvider: SettingsProvider(cargarGuardado: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await NotificationService.instance.mostrarNotificacionPrueba(
+        titulo: 'Hábitos Saludables',
+        cuerpo: '⏰ ¡Es hora de tu hábito: Tomar 2L de agua!',
+        tituloHabito: 'Tomar 2L de agua',
+        categoria: 'Hidratación',
+        hora: '08:00 AM',
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+
+      expect(find.text('RECORDATORIO'), findsOneWidget);
+      expect(find.text('Tomar 2L de agua'), findsOneWidget);
+      expect(find.text('08:00 AM'), findsOneWidget);
+      expect(find.text('Hidratación'), findsOneWidget);
+
+      // Cerrar manualmente con la X
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('RECORDATORIO'), findsNothing);
+
+      // Disparar otra y verificar autocierre limpio tras 6s
+      await NotificationService.instance.mostrarNotificacionPrueba(
+        titulo: 'Hábitos Saludables',
+        cuerpo: '⏰ ¡Es hora de tu hábito: Meditar!',
+        tituloHabito: 'Meditar',
+        categoria: 'Bienestar Mental',
+        hora: '09:00 PM',
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(find.text('Meditar'), findsOneWidget);
+
+      await tester.pumpAndSettle();
+      expect(find.text('Meditar'), findsNothing);
     });
   });
 }

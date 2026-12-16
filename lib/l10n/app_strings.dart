@@ -606,6 +606,14 @@ class AppStrings {
         'Notificará nos dias selecionados às $hora.',
         'Notifiera les jours sélectionnés à $hora.',
       );
+  String get recordatorioBadge =>
+      _pick('RECORDATORIO', 'REMINDER', 'LEMBRETE', 'RAPPEL');
+  String get recordatorioTarjetaSub => _pick(
+        '¡Es hora de cumplir este hábito saludable!',
+        'Time to complete this healthy habit!',
+        'Hora de cumprir este hábito saudável!',
+        'Il est temps d\'accomplir cette habitude !',
+      );
   String get guardarCambios =>
       _pick('Guardar Cambios', 'Save Changes', 'Salvar Alterações', 'Enregistrer');
   String get guardarHabito =>

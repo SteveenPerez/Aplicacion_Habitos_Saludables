@@ -1,6 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import '../providers/settings_provider.dart';
+import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 
 /// Fondo cyber-botánico vibrante en verde neón sobre obsidiana profunda.
@@ -908,5 +912,389 @@ class _WelcomeGreetingOverlayState extends State<WelcomeGreetingOverlay>
         ),
       ),
     );
+  }
+}
+
+/// Contenedor global que muestra avisos rectangulares neón en la esquina inferior derecha.
+class GlobalReminderToastHost extends StatefulWidget {
+  final Widget child;
+
+  const GlobalReminderToastHost({
+    super.key,
+    required this.child,
+  });
+
+  @override
+  State<GlobalReminderToastHost> createState() =>
+      _GlobalReminderToastHostState();
+}
+
+class _GlobalReminderToastHostState extends State<GlobalReminderToastHost> {
+  StreamSubscription<HabitReminderEvent>? _sub;
+  HabitReminderEvent? _eventoActual;
+  int _toastKey = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = NotificationService.instance.recordatoriosEnVivo.listen((evento) {
+      if (!mounted) return;
+      setState(() {
+        _eventoActual = evento;
+        _toastKey++;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  void _cerrarToast() {
+    if (!mounted) return;
+    setState(() => _eventoActual = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ancho = MediaQuery.sizeOf(context).width;
+    final esAngosto = ancho < 420;
+
+    return Stack(
+      children: [
+        widget.child,
+        if (_eventoActual != null)
+          Positioned(
+            right: 16,
+            bottom: 20,
+            left: esAngosto ? 16 : null,
+            child: SafeArea(
+              top: false,
+              left: false,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 360),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: _ReminderToastCard(
+                    key: ValueKey<int>(_toastKey),
+                    evento: _eventoActual!,
+                    onDismiss: _cerrarToast,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ReminderToastCard extends StatefulWidget {
+  final HabitReminderEvent evento;
+  final VoidCallback onDismiss;
+
+  const _ReminderToastCard({
+    super.key,
+    required this.evento,
+    required this.onDismiss,
+  });
+
+  @override
+  State<_ReminderToastCard> createState() => _ReminderToastCardState();
+}
+
+class _ReminderToastCardState extends State<_ReminderToastCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  bool _cerrado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 6),
+    );
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        _cerrar();
+      }
+    });
+    _controller.forward();
+  }
+
+  void _cerrar() {
+    if (_cerrado) return;
+    _cerrado = true;
+    widget.onDismiss();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.watch<SettingsProvider>().textos;
+    final evento = widget.evento;
+    final tieneCategoria = HabitModelCheck.esCategoriaConocida(evento.categoria);
+    final colorCat = tieneCategoria
+        ? AppTheme.colorCategoria(evento.categoria)
+        : AppTheme.neonVerde;
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final v = _controller.value;
+        final double opacidad;
+        final double offsetY;
+        if (v < 0.06) {
+          final p = Curves.easeOutCubic.transform((v / 0.06).clamp(0.0, 1.0));
+          opacidad = p;
+          offsetY = (1 - p) * 24;
+        } else if (v > 0.94) {
+          final p = ((1.0 - v) / 0.06).clamp(0.0, 1.0);
+          opacidad = p;
+          offsetY = (1 - p) * 16;
+        } else {
+          opacidad = 1.0;
+          offsetY = 0.0;
+        }
+
+        return Opacity(
+          opacity: opacidad,
+          child: Transform.translate(
+            offset: Offset(0, offsetY),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF071C13).withValues(alpha: 0.95),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: AppTheme.neonVerde.withValues(alpha: 0.80),
+                      width: 1.6,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.neonVerde.withValues(alpha: 0.34),
+                        blurRadius: 28,
+                        spreadRadius: 1,
+                        offset: const Offset(0, 8),
+                      ),
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  AppTheme.neonVerde,
+                                  Color(0xFF00C853),
+                                ],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppTheme.neonVerde
+                                      .withValues(alpha: 0.48),
+                                  blurRadius: 16,
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.notifications_active_rounded,
+                              color: AppTheme.fondoObsidiana,
+                              size: 28,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Wrap(
+                                        spacing: 6,
+                                        runSpacing: 4,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: AppTheme.neonVerde
+                                                  .withValues(alpha: 0.16),
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                              border: Border.all(
+                                                color: AppTheme.neonVerde
+                                                    .withValues(alpha: 0.45),
+                                              ),
+                                            ),
+                                            child: Text(
+                                              t.recordatorioBadge,
+                                              style: const TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: 0.6,
+                                                color: AppTheme.neonVerde,
+                                              ),
+                                            ),
+                                          ),
+                                          if (evento.hora.isNotEmpty)
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 7,
+                                                vertical: 3,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.10),
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  const Icon(
+                                                    Icons.schedule_rounded,
+                                                    size: 11,
+                                                    color: Color(0xFFD1FAE5),
+                                                  ),
+                                                  const SizedBox(width: 3),
+                                                  Text(
+                                                    evento.hora,
+                                                    style: const TextStyle(
+                                                      fontSize: 10.5,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: Color(0xFFD1FAE5),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(14),
+                                      onTap: _cerrar,
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(4),
+                                        child: Icon(
+                                          Icons.close_rounded,
+                                          size: 18,
+                                          color: Color(0xFFA7F3D0),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  evento.titulo,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  t.recordatorioTarjetaSub,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.white.withValues(alpha: 0.78),
+                                  ),
+                                ),
+                                if (tieneCategoria) ...[
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        AppTheme.iconoCategoria(
+                                            evento.categoria),
+                                        size: 13,
+                                        color: colorCat,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        t.traducirCategoria(evento.categoria),
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFFA7F3D0),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: (1.0 - v).clamp(0.0, 1.0),
+                          minHeight: 4,
+                          backgroundColor: Colors.white.withValues(alpha: 0.12),
+                          color: AppTheme.neonVerde,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class HabitModelCheck {
+  static bool esCategoriaConocida(String categoria) {
+    return categoria == 'Hidratación' ||
+        categoria == 'Ejercicio' ||
+        categoria == 'Alimentación' ||
+        categoria == 'Sueño' ||
+        categoria == 'Bienestar Mental';
   }
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Color;
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -58,20 +59,23 @@ class NotificationService {
     _configurarZonaHorariaLocal();
 
     if (!modoPrueba && _esAndroid) {
-      const initAndroid = AndroidInitializationSettings('@mipmap/ic_launcher');
-      const initSettings = InitializationSettings(android: initAndroid);
-      await _plugin.initialize(initSettings);
+      try {
+        const initAndroid =
+            AndroidInitializationSettings('@mipmap/ic_launcher');
+        const initSettings = InitializationSettings(android: initAndroid);
+        await _plugin.initialize(initSettings);
 
-      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
-      await androidPlugin?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          _channelId,
-          _channelName,
-          description: _channelDesc,
-          importance: Importance.high,
-        ),
-      );
+        final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+        await androidPlugin?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            _channelId,
+            _channelName,
+            description: _channelDesc,
+            importance: Importance.high,
+          ),
+        );
+      } catch (_) {}
     }
 
     if (!modoPrueba && kIsWeb) {
@@ -125,15 +129,19 @@ class NotificationService {
     }
 
     if (_esAndroid) {
-      await inicializar();
-      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
-      final permitido =
-          await androidPlugin?.requestNotificationsPermission() ?? true;
       try {
-        await androidPlugin?.requestExactAlarmsPermission();
-      } catch (_) {}
-      return permitido;
+        await inicializar();
+        final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+        final permitido =
+            await androidPlugin?.requestNotificationsPermission() ?? true;
+        try {
+          await androidPlugin?.requestExactAlarmsPermission();
+        } catch (_) {}
+        return permitido;
+      } catch (_) {
+        return false;
+      }
     }
 
     return true;
@@ -147,26 +155,40 @@ class NotificationService {
     _logsHoy = Map<String, bool>.from(logsHoy);
 
     if (modoPrueba || !_esAndroid) return;
-    if (!_inicializado) {
+    if (!_initializedSafe()) {
       await inicializar();
     }
 
-    await _plugin.cancelAll();
-
-    const androidDetails = AndroidNotificationDetails(
-      _channelId,
-      _channelName,
-      channelDescription: _channelDesc,
-      importance: Importance.high,
-      priority: Priority.high,
-      icon: '@mipmap/ic_launcher',
-    );
-    const details = NotificationDetails(android: androidDetails);
+    try {
+      await _plugin.cancelAll();
+    } catch (_) {
+      return;
+    }
 
     for (final habito in _habitosActivos) {
       if (!habito.estadoActivo) continue;
       final parsed = ReminderScheduler.parsearHora(habito.horaRecordatorio);
       if (parsed == null) continue;
+
+      final mensaje = '⏰ Es hora de tu hábito: ${habito.titulo}';
+      final details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          _channelName,
+          channelDescription: _channelDesc,
+          importance: Importance.high,
+          priority: Priority.high,
+          icon: '@mipmap/ic_launcher',
+          color: const Color(0xFF00FF87),
+          playSound: true,
+          enableVibration: true,
+          styleInformation: BigTextStyleInformation(
+            mensaje,
+            contentTitle: 'Hábitos Saludables • ${habito.categoria}',
+            summaryText: habito.horaRecordatorio ?? 'Recordatorio diario',
+          ),
+        ),
+      );
 
       for (final dia in habito.diasSemana) {
         if (dia < 1 || dia > 7) continue;
@@ -177,7 +199,7 @@ class NotificationService {
           await _plugin.zonedSchedule(
             id,
             'Hábitos Saludables',
-            '⏰ Es hora de tu hábito: ${habito.titulo}',
+            mensaje,
             fechaTz,
             details,
             androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
@@ -190,7 +212,7 @@ class NotificationService {
             await _plugin.zonedSchedule(
               id,
               'Hábitos Saludables',
-              '⏰ Es hora de tu hábito: ${habito.titulo}',
+              mensaje,
               fechaTz,
               details,
               androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -258,27 +280,39 @@ class NotificationService {
     required String titulo,
     required String cuerpo,
     String? tituloHabito,
+    String? categoria,
+    String hora = '',
   }) async {
     bool enviadoSistema = false;
 
     if (!modoPrueba && _esAndroid) {
-      await inicializar();
-      await solicitarPermisos();
-      const androidDetails = AndroidNotificationDetails(
-        _channelId,
-        _channelName,
-        channelDescription: _channelDesc,
-        importance: Importance.high,
-        priority: Priority.high,
-        icon: '@mipmap/ic_launcher',
-      );
-      await _plugin.show(
-        999999,
-        titulo,
-        cuerpo,
-        const NotificationDetails(android: androidDetails),
-      );
-      enviadoSistema = true;
+      try {
+        await inicializar();
+        await solicitarPermisos();
+        final androidDetails = AndroidNotificationDetails(
+          _channelId,
+          _channelName,
+          channelDescription: _channelDesc,
+          importance: Importance.high,
+          priority: Priority.high,
+          icon: '@mipmap/ic_launcher',
+          color: const Color(0xFF00FF87),
+          playSound: true,
+          enableVibration: true,
+          styleInformation: BigTextStyleInformation(
+            cuerpo,
+            contentTitle: titulo,
+            summaryText: hora.isNotEmpty ? hora : 'Recordatorio',
+          ),
+        );
+        await _plugin.show(
+          999999,
+          titulo,
+          cuerpo,
+          NotificationDetails(android: androidDetails),
+        );
+        enviadoSistema = true;
+      } catch (_) {}
     } else if (!modoPrueba && kIsWeb) {
       final permitido = await requestWebNotificationPermission();
       if (permitido) {
@@ -291,8 +325,8 @@ class NotificationService {
         HabitReminderEvent(
           habitId: 'test',
           titulo: tituloHabito ?? cuerpo,
-          categoria: 'Recordatorio',
-          hora: '',
+          categoria: categoria ?? 'Recordatorio',
+          hora: hora,
         ),
       );
     }
@@ -305,8 +339,12 @@ class NotificationService {
     _logsHoy = const {};
     _disparados.clear();
     if (modoPrueba || !_esAndroid || !_inicializado) return;
-    await _plugin.cancelAll();
+    try {
+      await _plugin.cancelAll();
+    } catch (_) {}
   }
+
+  bool _initializedSafe() => _inicializado;
 
   void dispose() {
     _webTimer?.cancel();

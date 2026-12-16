@@ -74,6 +74,11 @@ class HabitosSaludablesApp extends StatelessWidget {
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
             themeMode: settings.modoOscuro ? ThemeMode.dark : ThemeMode.light,
+            builder: (context, child) {
+              return GlobalReminderToastHost(
+                child: child ?? const SizedBox.shrink(),
+              );
+            },
             home: const _AuthGate(),
           );
         },

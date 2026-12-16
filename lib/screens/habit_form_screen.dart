@@ -760,19 +760,17 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                                   ? _tituloController.text
                                                       .trim()
                                                   : t.nuevoHabito;
+                                              final horaTexto =
+                                                  _formatearHora12(
+                                                      _horaRecordatorio);
                                               await NotificationService.instance
                                                   .mostrarNotificacionPrueba(
                                                 titulo: t.appTitle,
                                                 cuerpo: t.horaDeTuHabito(
                                                     tituloHab),
                                                 tituloHabito: tituloHab,
-                                              );
-                                              if (!context.mounted) return;
-                                              ScaffoldMessenger.of(context)
-                                                  .showSnackBar(
-                                                SnackBar(
-                                                  content: Text(t.avisoEnviado),
-                                                ),
+                                                categoria: _categoria,
+                                                hora: horaTexto,
                                               );
                                             },
                                             icon: const Icon(
