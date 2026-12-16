@@ -2,12 +2,14 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/habit_model.dart';
 import '../services/habit_service.dart';
+import '../services/notification_service.dart';
 import '../services/stats_calculator.dart';
 
 /// Estado de hábitos, check-in diario, rachas y estadísticas (HU-07 a HU-21).
 class HabitProvider extends ChangeNotifier {
   final HabitService? _injectedHabitService;
   late final HabitService _habitService = _injectedHabitService ?? HabitService();
+  final NotificationService _notificationService;
 
   StreamSubscription<List<HabitModel>>? _habitosSub;
   StreamSubscription<Map<String, bool>>? _logsHoySub;
@@ -24,8 +26,12 @@ class HabitProvider extends ChangeNotifier {
   List<HabitModel> _todosLosHabitos = [];
   String? _error;
 
-  HabitProvider({HabitService? habitService})
-      : _injectedHabitService = habitService;
+  HabitProvider({
+    HabitService? habitService,
+    NotificationService? notificationService,
+  })  : _injectedHabitService = habitService,
+        _notificationService =
+            notificationService ?? NotificationService.instance;
 
   List<HabitModel> get habitosActivos => _habitosActivos;
 
@@ -91,6 +97,7 @@ class HabitProvider extends ChangeNotifier {
       (habitos) {
         _habitosActivos = habitos;
         _cargandoHabitos = false;
+        unawaited(_sincronizarRecordatoriosSeguro());
         notifyListeners();
       },
       onError: (Object e) {
@@ -103,6 +110,7 @@ class HabitProvider extends ChangeNotifier {
     _logsHoySub = _habitService.obtenerLogsPorFecha(userId, DateTime.now()).listen(
       (logs) {
         _logsHoy = logs;
+        unawaited(_sincronizarRecordatoriosSeguro());
         notifyListeners();
       },
       onError: (Object e) {
@@ -151,6 +159,7 @@ class HabitProvider extends ChangeNotifier {
       );
       HabitService.validarHabito(nuevo);
       await _habitService.crearHabito(nuevo);
+      await _sincronizarRecordatoriosSeguro();
       await cargarEstadisticas(dias: _diasEstadisticas);
       return true;
     } catch (e) {
@@ -171,6 +180,7 @@ class HabitProvider extends ChangeNotifier {
     try {
       HabitService.validarHabito(habito);
       await _habitService.actualizarHabito(habito);
+      await _sincronizarRecordatoriosSeguro();
       await cargarEstadisticas(dias: _diasEstadisticas);
       return true;
     } catch (e) {
@@ -184,6 +194,7 @@ class HabitProvider extends ChangeNotifier {
     _error = null;
     try {
       await _habitService.archivarHabito(habitId);
+      await _sincronizarRecordatoriosSeguro();
       await cargarEstadisticas(dias: _diasEstadisticas);
       return true;
     } catch (e) {
@@ -277,7 +288,23 @@ class HabitProvider extends ChangeNotifier {
     _estadisticas = null;
     _todosLosHabitos = [];
     _error = null;
+    unawaited(_cancelarRecordatoriosSeguro());
     notifyListeners();
+  }
+
+  Future<void> _sincronizarRecordatoriosSeguro() async {
+    try {
+      await _notificationService.sincronizarRecordatorios(
+        _habitosActivos,
+        logsHoy: _logsHoy,
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _cancelarRecordatoriosSeguro() async {
+    try {
+      await _notificationService.cancelarTodos();
+    } catch (_) {}
   }
 
   String _limpiarError(Object e) {

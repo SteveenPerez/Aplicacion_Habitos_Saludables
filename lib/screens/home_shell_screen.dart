@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_strings.dart';
 import '../providers/habit_provider.dart';
 import '../providers/settings_provider.dart';
+import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_ui.dart';
 import 'habit_form_screen.dart';
@@ -22,6 +24,41 @@ class HomeShellScreen extends StatefulWidget {
 class _HomeShellScreenState extends State<HomeShellScreen> {
   int _indiceActual = 0;
   bool _hoverFab = false;
+  StreamSubscription<HabitReminderEvent>? _recordatorioSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _recordatorioSub =
+        NotificationService.instance.recordatoriosEnVivo.listen((evento) {
+      if (!mounted) return;
+      final t = context.read<SettingsProvider>().textos;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 5),
+          content: Row(
+            children: [
+              const Icon(
+                Icons.notifications_active_rounded,
+                color: AppTheme.neonVerde,
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(t.horaDeTuHabito(evento.titulo)),
+              ),
+            ],
+          ),
+        ),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _recordatorioSub?.cancel();
+    super.dispose();
+  }
 
   void _seleccionarTab(int index) {
     setState(() => _indiceActual = index);

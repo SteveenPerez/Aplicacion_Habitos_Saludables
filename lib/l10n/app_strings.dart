@@ -586,6 +586,26 @@ class AppStrings {
       );
   String get horaPreferida =>
       _pick('Hora preferida:', 'Preferred time:', 'Horário preferido:', 'Heure préférée :');
+  String get probarAviso =>
+      _pick('Probar aviso', 'Test alert', 'Testar aviso', 'Tester l\'alerte');
+  String get avisoEnviado => _pick(
+        'Aviso de prueba enviado.',
+        'Test alert sent.',
+        'Aviso de teste enviado.',
+        'Alerte de test envoyée.',
+      );
+  String horaDeTuHabito(String titulo) => _pick(
+        '⏰ ¡Es hora de tu hábito: $titulo!',
+        '⏰ Time for your habit: $titulo!',
+        '⏰ Hora do seu hábito: $titulo!',
+        '⏰ C\'est l\'heure de votre habitude : $titulo !',
+      );
+  String recordatorioActivoInfo(String hora) => _pick(
+        'Se notificará en los días seleccionados a las $hora.',
+        'Will notify on selected days at $hora.',
+        'Notificará nos dias selecionados às $hora.',
+        'Notifiera les jours sélectionnés à $hora.',
+      );
   String get guardarCambios =>
       _pick('Guardar Cambios', 'Save Changes', 'Salvar Alterações', 'Enregistrer');
   String get guardarHabito =>

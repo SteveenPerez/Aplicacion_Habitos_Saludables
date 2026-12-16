@@ -4,6 +4,7 @@ import '../l10n/app_strings.dart';
 import '../models/habit_model.dart';
 import '../providers/habit_provider.dart';
 import '../providers/settings_provider.dart';
+import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_ui.dart';
 
@@ -694,27 +695,94 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                     : AppTheme.verdeBosque,
                                 onChanged: (valor) {
                                   setState(() => _recordatorioActivo = valor);
+                                  if (valor) {
+                                    NotificationService.instance
+                                        .solicitarPermisos();
+                                  }
                                 },
                               ),
                               if (_recordatorioActivo)
                                 Padding(
                                   padding:
                                       const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
                                     children: [
-                                      Text(
-                                        t.horaPreferida,
-                                        style: TextStyle(color: textoOsc),
+                                      Wrap(
+                                        alignment:
+                                            WrapAlignment.spaceBetween,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: [
+                                          Text(
+                                            t.horaPreferida,
+                                            style: TextStyle(color: textoOsc),
+                                          ),
+                                          OutlinedButton.icon(
+                                            onPressed: _seleccionarHora,
+                                            icon: const Icon(Icons.access_time,
+                                                size: 18),
+                                            label: Text(
+                                              _formatearHora12(
+                                                  _horaRecordatorio),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      OutlinedButton.icon(
-                                        onPressed: _seleccionarHora,
-                                        icon: const Icon(Icons.access_time,
-                                            size: 18),
-                                        label: Text(
-                                          _formatearHora12(_horaRecordatorio),
-                                        ),
+                                      const SizedBox(height: 8),
+                                      Wrap(
+                                        alignment:
+                                            WrapAlignment.spaceBetween,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        spacing: 8,
+                                        runSpacing: 4,
+                                        children: [
+                                          Text(
+                                            t.recordatorioActivoInfo(
+                                              _formatearHora12(
+                                                  _horaRecordatorio),
+                                            ),
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              color: textoSec,
+                                            ),
+                                          ),
+                                          TextButton.icon(
+                                            onPressed: () async {
+                                              final tituloHab = _tituloController
+                                                      .text
+                                                      .trim()
+                                                      .isNotEmpty
+                                                  ? _tituloController.text
+                                                      .trim()
+                                                  : t.nuevoHabito;
+                                              await NotificationService.instance
+                                                  .mostrarNotificacionPrueba(
+                                                titulo: t.appTitle,
+                                                cuerpo: t.horaDeTuHabito(
+                                                    tituloHab),
+                                                tituloHabito: tituloHab,
+                                              );
+                                              if (!context.mounted) return;
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(
+                                                SnackBar(
+                                                  content: Text(t.avisoEnviado),
+                                                ),
+                                              );
+                                            },
+                                            icon: const Icon(
+                                              Icons
+                                                  .notifications_active_outlined,
+                                              size: 16,
+                                            ),
+                                            label: Text(t.probarAviso),
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),

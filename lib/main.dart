@@ -8,6 +8,7 @@ import 'providers/habit_provider.dart';
 import 'providers/settings_provider.dart';
 import 'screens/auth_screen.dart';
 import 'screens/home_shell_screen.dart';
+import 'services/notification_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/animated_ui.dart';
 
@@ -22,6 +23,8 @@ void main() async {
     persistenceEnabled: true,
     cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
   );
+
+  await NotificationService.instance.inicializar();
 
   runApp(const HabitosSaludablesApp());
 }
