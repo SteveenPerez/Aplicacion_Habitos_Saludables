@@ -84,7 +84,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
         : HabitModel.categoriasValidas.first;
     _diasSeleccionados = existente != null
         ? Set<int>.from(existente.diasSemana)
-        : {1, 2, 3, 4, 5, 6, 7};
+        : <int>{};
     _recordatorioActivo = existente?.horaRecordatorio != null;
     _horaRecordatorio = _parsearHora(existente?.horaRecordatorio);
 
@@ -595,8 +595,11 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                           color: textoOsc,
                                         ),
                                   ),
-                                  TextButton(
-                                    onPressed: () {
+                                  _TodosLosDiasButton(
+                                    label: t.todosLosDias,
+                                    todosActivos:
+                                        _diasSeleccionados.length == 7,
+                                    onTap: () {
                                       setState(() {
                                         _diasSeleccionados = {
                                           1,
@@ -610,7 +613,6 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                         _mostrarErrorDias = false;
                                       });
                                     },
-                                    child: Text(t.todosLosDias),
                                   ),
                                 ],
                               ),
@@ -897,6 +899,102 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
           ),
         ),
       ),
+      ),
+    );
+  }
+}
+
+/// Botón redondeado verde con animación e iluminación neón al pasar el cursor.
+class _TodosLosDiasButton extends StatefulWidget {
+  final String label;
+  final bool todosActivos;
+  final VoidCallback onTap;
+
+  const _TodosLosDiasButton({
+    required this.label,
+    required this.todosActivos,
+    required this.onTap,
+  });
+
+  @override
+  State<_TodosLosDiasButton> createState() => _TodosLosDiasButtonState();
+}
+
+class _TodosLosDiasButtonState extends State<_TodosLosDiasButton> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final esOscuro = AppTheme.esOscuro(context);
+    final fg = esOscuro ? AppTheme.fondoObsidiana : Colors.white;
+    final iluminado = _hover || widget.todosActivos;
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: AnimatedScale(
+        scale: _hover ? 1.05 : 1.0,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: esOscuro
+                  ? const [AppTheme.neonVerde, Color(0xFF00C853)]
+                  : const [Color(0xFF059669), Color(0xFF00C853)],
+            ),
+            border: Border.all(
+              color: AppTheme.neonVerde.withValues(alpha: iluminado ? 0.90 : 0.45),
+              width: _hover ? 1.4 : 1.0,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.neonVerde.withValues(
+                  alpha: _hover ? 0.55 : (widget.todosActivos ? 0.36 : 0.24),
+                ),
+                blurRadius: _hover ? 18 : 11,
+                spreadRadius: _hover ? 1.2 : 0,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            borderRadius: BorderRadius.circular(24),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(24),
+              onTap: widget.onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 13,
+                  vertical: 7,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.done_all_rounded, size: 15, color: fg),
+                    const SizedBox(width: 5),
+                    Text(
+                      widget.label,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: fg,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

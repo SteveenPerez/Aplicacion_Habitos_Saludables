@@ -4,6 +4,7 @@ import '../models/habit_model.dart';
 import '../services/habit_service.dart';
 import '../services/notification_service.dart';
 import '../services/stats_calculator.dart';
+import '../services/streak_calculator.dart';
 import '../services/streak_milestone.dart';
 
 /// Estado de hábitos, check-in diario, rachas y estadísticas (HU-07 a HU-21).
@@ -24,6 +25,7 @@ class HabitProvider extends ChangeNotifier {
   final Map<String, int> _ultimasRachas = {};
   final Set<String> _hitosCelebrados = {};
   bool _rachasInicializadas = false;
+  String? _ultimaFechaSyncRachas;
   bool _soloHoy = true;
   bool _cargandoHabitos = false;
   bool _cargandoEstadisticas = false;
@@ -100,6 +102,7 @@ class HabitProvider extends ChangeNotifier {
     _ultimasRachas.clear();
     _hitosCelebrados.clear();
     _rachasInicializadas = false;
+    _ultimaFechaSyncRachas = null;
     _error = null;
     notifyListeners();
 
@@ -108,6 +111,11 @@ class HabitProvider extends ChangeNotifier {
         _procesarHitosRacha(habitos);
         _habitosActivos = habitos;
         _cargandoHabitos = false;
+        final hoyStr = StreakCalculator.formatearFecha(DateTime.now());
+        if (habitos.isNotEmpty && _ultimaFechaSyncRachas != hoyStr) {
+          _ultimaFechaSyncRachas = hoyStr;
+          unawaited(_sincronizarRachasVencidasSeguro(habitos));
+        }
         unawaited(_sincronizarRecordatoriosSeguro());
         notifyListeners();
       },
@@ -323,6 +331,7 @@ class HabitProvider extends ChangeNotifier {
     _ultimasRachas.clear();
     _hitosCelebrados.clear();
     _rachasInicializadas = false;
+    _ultimaFechaSyncRachas = null;
     _soloHoy = true;
     _cargandoHabitos = false;
     _cargandoEstadisticas = false;
@@ -346,6 +355,14 @@ class HabitProvider extends ChangeNotifier {
   Future<void> _cancelarRecordatoriosSeguro() async {
     try {
       await _notificationService.cancelarTodos();
+    } catch (_) {}
+  }
+
+  Future<void> _sincronizarRachasVencidasSeguro(
+    List<HabitModel> habitos,
+  ) async {
+    try {
+      await _habitService.sincronizarRachasVencidas(habitos);
     } catch (_) {}
   }
 

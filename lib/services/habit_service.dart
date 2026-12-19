@@ -186,4 +186,46 @@ class HabitService {
         .map((doc) => HabitLogModel.fromMap(doc.data(), doc.id))
         .toList();
   }
+
+  /// Verifica al abrir la app si algún hábito con racha > 0 perdió su racha por días programados incumplidos.
+  Future<void> sincronizarRachasVencidas(
+    List<HabitModel> habitos, {
+    DateTime? referenciaHoy,
+  }) async {
+    for (final habito in habitos) {
+      if (!habito.estadoActivo || habito.rachaActual <= 0) continue;
+
+      final query = await _db
+          .collection('habit_logs')
+          .where('userId', isEqualTo: habito.userId)
+          .where('habitId', isEqualTo: habito.id)
+          .get();
+
+      final fechasCompletadas = <String>{};
+      for (final doc in query.docs) {
+        final data = doc.data();
+        if (data['completado'] == true && data['fecha'] is String) {
+          fechasCompletadas.add(data['fecha'] as String);
+        }
+      }
+
+      final resultado = StreakCalculator.calcular(
+        diasSemana: habito.diasSemana,
+        fechasCompletadas: fechasCompletadas,
+        referenciaHoy: referenciaHoy,
+      );
+
+      final nuevaMejor = resultado.mejorRacha > habito.mejorRacha
+          ? resultado.mejorRacha
+          : habito.mejorRacha;
+
+      if (resultado.rachaActual != habito.rachaActual ||
+          nuevaMejor != habito.mejorRacha) {
+        await _db.collection('habits').doc(habito.id).update({
+          'rachaActual': resultado.rachaActual,
+          'mejorRacha': nuevaMejor,
+        });
+      }
+    }
+  }
 }

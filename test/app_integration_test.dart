@@ -315,6 +315,12 @@ class _FakeHabitService implements HabitService {
             l.fecha.compareTo(hastaStr) <= 0)
         .toList();
   }
+
+  @override
+  Future<void> sincronizarRachasVencidas(
+    List<HabitModel> habitos, {
+    DateTime? referenciaHoy,
+  }) async {}
 }
 
 void main() {
@@ -391,6 +397,11 @@ void main() {
       find.byType(SingleChildScrollView),
       const Offset(0, -400),
     );
+    await tester.pumpAndSettle();
+    final btnTodosDias1 = find.text('Todos los días');
+    await tester.ensureVisible(btnTodosDias1);
+    await tester.pumpAndSettle();
+    await tester.tap(btnTodosDias1);
     await tester.pumpAndSettle();
     await tester.ensureVisible(btnGuardar);
     await tester.pumpAndSettle();
@@ -560,6 +571,11 @@ void main() {
       find.byType(SingleChildScrollView),
       const Offset(0, -400),
     );
+    await tester.pumpAndSettle();
+    final btnTodosDiasRnf = find.text('Todos los días');
+    await tester.ensureVisible(btnTodosDiasRnf);
+    await tester.pumpAndSettle();
+    await tester.tap(btnTodosDiasRnf);
     await tester.pumpAndSettle();
     await tester.ensureVisible(btnGuardar);
     await tester.pumpAndSettle();
@@ -744,6 +760,11 @@ void main() {
       const Offset(0, -400),
     );
     await tester.pumpAndSettle();
+    final btnTodosDiasRnf = find.text('Todos los días');
+    await tester.ensureVisible(btnTodosDiasRnf);
+    await tester.pumpAndSettle();
+    await tester.tap(btnTodosDiasRnf);
+    await tester.pumpAndSettle();
     await tester.ensureVisible(btnGuardar);
     await tester.pumpAndSettle();
     await tester.tap(btnGuardar);
@@ -763,6 +784,11 @@ void main() {
       find.byType(SingleChildScrollView),
       const Offset(0, -400),
     );
+    await tester.pumpAndSettle();
+    final btnTodosDias2 = find.text('Todos los días');
+    await tester.ensureVisible(btnTodosDias2);
+    await tester.pumpAndSettle();
+    await tester.tap(btnTodosDias2);
     await tester.pumpAndSettle();
     await tester.ensureVisible(btnGuardar);
     await tester.pumpAndSettle();

@@ -131,6 +131,12 @@ class _FakeHabitServiceSync implements HabitService {
     DateTime hasta,
   ) async =>
       const [];
+
+  @override
+  Future<void> sincronizarRachasVencidas(
+    List<HabitModel> habitos, {
+    DateTime? referenciaHoy,
+  }) async {}
 }
 
 void main() {
