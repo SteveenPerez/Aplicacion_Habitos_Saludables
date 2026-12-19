@@ -167,8 +167,12 @@ class ProfileScreen extends StatelessWidget {
     );
 
     if (guardado == true && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(t.perfilActualizado)),
+      GlobalReminderToastHost.mostrarAviso(
+        badge: t.toastPerfilBadge,
+        titulo: t.editarPerfil,
+        mensaje: t.perfilActualizado,
+        icon: Icons.verified_user_rounded,
+        duracion: const Duration(seconds: 4),
       );
     }
   }
@@ -795,7 +799,12 @@ class ProfileScreen extends StatelessWidget {
                                         : Colors.white)
                                     : textoOsc,
                               ),
-                              onSelected: (_) => settings.setIdioma(code),
+                              onSelected: (_) {
+                                settings.setIdioma(code);
+                                context
+                                    .read<AuthProvider>()
+                                    .sincronizarIdioma(code);
+                              },
                             );
                           }).toList(),
                         ),
@@ -1503,10 +1512,13 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
                     _errorGuardar = null;
                   });
                   final navigator = Navigator.of(context);
+                  final codigoIdioma =
+                      context.read<SettingsProvider>().codigoIdioma;
                   final ok = await widget.auth.actualizarPerfil(
                     nombre: AuthService.normalizarNombre(_nombreCtrl.text),
                     email: _emailCtrl.text.trim(),
                     fotoUrl: _seleccionFoto,
+                    codigoIdioma: codigoIdioma,
                   );
                   if (!mounted) return;
                   if (ok) {

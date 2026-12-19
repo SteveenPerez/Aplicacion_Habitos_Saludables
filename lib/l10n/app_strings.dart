@@ -162,10 +162,36 @@ class AppStrings {
   String get enviarCorreo =>
       _pick('Enviar correo', 'Send email', 'Enviar e-mail', 'Envoyer');
   String get correoEnviadoMsg => _pick(
-        'Si el correo existe, recibirás un enlace para restablecer tu contraseña.',
-        'If the email exists, you will receive a password reset link.',
-        'Se o e-mail existir, você receberá um link para redefinir sua senha.',
-        'Si l\'e-mail existe, vous recevrez un lien de réinitialisation.',
+        'Si el correo existe, recibirás un enlace para restablecer tu contraseña. Si no lo ves en Recibidos, revisa Spam o Correo no deseado.',
+        'If the email exists, you will receive a password reset link. If you don\'t see it in your inbox, check Spam or Junk.',
+        'Se o e-mail existir, você receberá um link para redefinir sua senha. Se não aparecer na caixa de entrada, verifique Spam ou Lixo eletrônico.',
+        'Si l\'e-mail existe, vous recevrez un lien de réinitialisation. S\'il n\'apparaît pas dans votre boîte de réception, vérifiez les spams.',
+      );
+  String get correoEnviadoBadge => _pick(
+        'CORREO ENVIADO',
+        'EMAIL SENT',
+        'E-MAIL ENVIADO',
+        'E-MAIL ENVOYÉ',
+      );
+  String get correoEnviadoTitulo => _pick(
+        'Revisa tu bandeja',
+        'Check your inbox',
+        'Verifique sua caixa',
+        'Vérifiez vos e-mails',
+      );
+  String get toastListoBadge =>
+      _pick('LISTO', 'DONE', 'PRONTO', 'TERMINÉ');
+  String get toastArchivadoBadge =>
+      _pick('ARCHIVADO', 'ARCHIVED', 'ARQUIVADO', 'ARCHIVÉ');
+  String get toastPerfilBadge =>
+      _pick('PERFIL', 'PROFILE', 'PERFIL', 'PROFIL');
+  String get toastErrorBadge =>
+      _pick('AVISO', 'NOTICE', 'AVISO', 'AVIS');
+  String get toastErrorTitulo => _pick(
+        'No se pudo completar',
+        'Could not complete',
+        'Não foi possível concluir',
+        'Action impossible',
       );
   String get accesoSeguroFirebase => _pick(
         'Acceso seguro con Firebase Auth',

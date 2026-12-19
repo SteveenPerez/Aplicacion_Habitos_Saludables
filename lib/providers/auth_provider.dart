@@ -54,10 +54,14 @@ class AuthProvider extends ChangeNotifier {
     });
   }
 
+  Future<void> sincronizarIdioma(String codigoIdioma) =>
+      _authService.configurarIdioma(codigoIdioma);
+
   Future<bool> registrar({
     required String nombre,
     required String email,
     required String password,
+    String? codigoIdioma,
   }) async {
     _cargando = true;
     _error = null;
@@ -68,6 +72,7 @@ class AuthProvider extends ChangeNotifier {
         nombre: nombre,
         email: email,
         password: password,
+        codigoIdioma: codigoIdioma,
       );
       _usuario = nuevoUsuario;
       _uid = nuevoUsuario.uid;
@@ -108,13 +113,19 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> recuperarPassword(String email) async {
+  Future<bool> recuperarPassword(
+    String email, {
+    String? codigoIdioma,
+  }) async {
     _cargando = true;
     _error = null;
     notifyListeners();
 
     try {
-      await _authService.enviarRecuperacionPassword(email);
+      await _authService.enviarRecuperacionPassword(
+        email,
+        codigoIdioma: codigoIdioma,
+      );
       return true;
     } catch (e) {
       _error = _limpiarError(e);
@@ -146,6 +157,7 @@ class AuthProvider extends ChangeNotifier {
     required String nombre,
     required String email,
     String? fotoUrl,
+    String? codigoIdioma,
   }) async {
     final currentUid = _uid;
     if (currentUid == null) return false;
@@ -160,6 +172,7 @@ class AuthProvider extends ChangeNotifier {
         nombre: nombre,
         email: email,
         fotoUrl: fotoUrl,
+        codigoIdioma: codigoIdioma,
       );
       _usuario = actualizado;
       return true;

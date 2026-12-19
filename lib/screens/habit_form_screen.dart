@@ -218,21 +218,22 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
 
     if (ok) {
       setState(() => _permitirSalida = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _esEdicion ? t.habitoActualizado : t.habitoCreado,
-          ),
-        ),
+      GlobalReminderToastHost.mostrarAviso(
+        badge: t.toastListoBadge,
+        titulo: _esEdicion ? t.habitoActualizado : t.habitoCreado,
+        mensaje: _tituloController.text.trim(),
+        icon: Icons.check_circle_rounded,
+        duracion: const Duration(seconds: 4),
       );
       Navigator.of(context).pop(true);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            habitProvider.error ?? t.errGuardarHabito,
-          ),
-        ),
+      GlobalReminderToastHost.mostrarAviso(
+        badge: t.toastErrorBadge,
+        titulo: t.toastErrorTitulo,
+        mensaje: habitProvider.error ?? t.errGuardarHabito,
+        icon: Icons.error_outline_rounded,
+        acento: const Color(0xFFEF4444),
+        duracion: const Duration(seconds: 4),
       );
     }
   }

@@ -917,9 +917,60 @@ class _WelcomeGreetingOverlayState extends State<WelcomeGreetingOverlay>
   }
 }
 
+/// Evento genérico de aviso rectangular neón mostrado en la esquina inferior derecha.
+class AppToastEvent {
+  final String badge;
+  final String titulo;
+  final String mensaje;
+  final String? detalle;
+  final IconData detalleIcon;
+  final IconData icon;
+  final Color acento;
+  final Duration duracion;
+
+  const AppToastEvent({
+    required this.badge,
+    required this.titulo,
+    required this.mensaje,
+    this.detalle,
+    this.detalleIcon = Icons.alternate_email_rounded,
+    this.icon = Icons.check_circle_rounded,
+    this.acento = AppTheme.neonVerde,
+    this.duracion = const Duration(seconds: 6),
+  });
+}
+
 /// Contenedor global que muestra avisos rectangulares neón en la esquina inferior derecha.
 class GlobalReminderToastHost extends StatefulWidget {
   final Widget child;
+
+  static final StreamController<AppToastEvent> _avisosController =
+      StreamController<AppToastEvent>.broadcast();
+
+  static void mostrarAviso({
+    required String badge,
+    required String titulo,
+    required String mensaje,
+    String? detalle,
+    IconData detalleIcon = Icons.alternate_email_rounded,
+    IconData icon = Icons.check_circle_rounded,
+    Color acento = AppTheme.neonVerde,
+    Duration duracion = const Duration(seconds: 6),
+  }) {
+    if (_avisosController.isClosed) return;
+    _avisosController.add(
+      AppToastEvent(
+        badge: badge,
+        titulo: titulo,
+        mensaje: mensaje,
+        detalle: detalle,
+        detalleIcon: detalleIcon,
+        icon: icon,
+        acento: acento,
+        duracion: duracion,
+      ),
+    );
+  }
 
   const GlobalReminderToastHost({
     super.key,
@@ -933,7 +984,9 @@ class GlobalReminderToastHost extends StatefulWidget {
 
 class _GlobalReminderToastHostState extends State<GlobalReminderToastHost> {
   StreamSubscription<HabitReminderEvent>? _sub;
+  StreamSubscription<AppToastEvent>? _avisoSub;
   HabitReminderEvent? _eventoActual;
+  AppToastEvent? _avisoActual;
   int _toastKey = 0;
 
   @override
@@ -943,6 +996,15 @@ class _GlobalReminderToastHostState extends State<GlobalReminderToastHost> {
       if (!mounted) return;
       setState(() {
         _eventoActual = evento;
+        _avisoActual = null;
+        _toastKey++;
+      });
+    });
+    _avisoSub = GlobalReminderToastHost._avisosController.stream.listen((aviso) {
+      if (!mounted) return;
+      setState(() {
+        _avisoActual = aviso;
+        _eventoActual = null;
         _toastKey++;
       });
     });
@@ -951,23 +1013,28 @@ class _GlobalReminderToastHostState extends State<GlobalReminderToastHost> {
   @override
   void dispose() {
     _sub?.cancel();
+    _avisoSub?.cancel();
     super.dispose();
   }
 
   void _cerrarToast() {
     if (!mounted) return;
-    setState(() => _eventoActual = null);
+    setState(() {
+      _eventoActual = null;
+      _avisoActual = null;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final ancho = MediaQuery.sizeOf(context).width;
     final esAngosto = ancho < 420;
+    final mostrarToast = _eventoActual != null || _avisoActual != null;
 
     return Stack(
       children: [
         widget.child,
-        if (_eventoActual != null)
+        if (mostrarToast)
           Positioned(
             right: 16,
             bottom: 20,
@@ -979,16 +1046,300 @@ class _GlobalReminderToastHostState extends State<GlobalReminderToastHost> {
                 constraints: const BoxConstraints(maxWidth: 360),
                 child: Material(
                   type: MaterialType.transparency,
-                  child: _ReminderToastCard(
-                    key: ValueKey<int>(_toastKey),
-                    evento: _eventoActual!,
-                    onDismiss: _cerrarToast,
-                  ),
+                  child: _avisoActual != null
+                      ? _AppToastCard(
+                          key: ValueKey<int>(_toastKey),
+                          aviso: _avisoActual!,
+                          onDismiss: _cerrarToast,
+                        )
+                      : _ReminderToastCard(
+                          key: ValueKey<int>(_toastKey),
+                          evento: _eventoActual!,
+                          onDismiss: _cerrarToast,
+                        ),
                 ),
               ),
             ),
           ),
       ],
+    );
+  }
+}
+
+class _AppToastCard extends StatefulWidget {
+  final AppToastEvent aviso;
+  final VoidCallback onDismiss;
+
+  const _AppToastCard({
+    super.key,
+    required this.aviso,
+    required this.onDismiss,
+  });
+
+  @override
+  State<_AppToastCard> createState() => _AppToastCardState();
+}
+
+class _AppToastCardState extends State<_AppToastCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  bool _cerrado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: widget.aviso.duracion,
+    );
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        _cerrar();
+      }
+    });
+    _controller.forward();
+  }
+
+  void _cerrar() {
+    if (_cerrado) return;
+    _cerrado = true;
+    widget.onDismiss();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final aviso = widget.aviso;
+    final acento = aviso.acento;
+    final esVerde = acento == AppTheme.neonVerde;
+    final tieneDetalle =
+        aviso.detalle != null && aviso.detalle!.trim().isNotEmpty;
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final v = _controller.value;
+        final double opacidad;
+        final double offsetY;
+        if (v < 0.06) {
+          final p = Curves.easeOutCubic.transform((v / 0.06).clamp(0.0, 1.0));
+          opacidad = p;
+          offsetY = (1 - p) * 24;
+        } else if (v > 0.94) {
+          final p = ((1.0 - v) / 0.06).clamp(0.0, 1.0);
+          opacidad = p;
+          offsetY = (1 - p) * 16;
+        } else {
+          opacidad = 1.0;
+          offsetY = 0.0;
+        }
+
+        return Opacity(
+          opacity: opacidad,
+          child: Transform.translate(
+            offset: Offset(0, offsetY),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF071C13).withValues(alpha: 0.95),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: acento.withValues(alpha: 0.80),
+                      width: 1.6,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: acento.withValues(alpha: 0.34),
+                        blurRadius: 28,
+                        spreadRadius: 1,
+                        offset: const Offset(0, 8),
+                      ),
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: esVerde
+                                    ? const [
+                                        AppTheme.neonVerde,
+                                        Color(0xFF00C853),
+                                      ]
+                                    : [
+                                        const Color(0xFFF87171),
+                                        acento,
+                                      ],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: acento.withValues(alpha: 0.48),
+                                  blurRadius: 16,
+                                ),
+                              ],
+                            ),
+                            child: Icon(
+                              aviso.icon,
+                              color: esVerde
+                                  ? AppTheme.fondoObsidiana
+                                  : Colors.white,
+                              size: 28,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: acento.withValues(alpha: 0.16),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color:
+                                                acento.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          aviso.badge,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.6,
+                                            color: acento,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(14),
+                                      onTap: _cerrar,
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(4),
+                                        child: Icon(
+                                          Icons.close_rounded,
+                                          size: 18,
+                                          color: Color(0xFFA7F3D0),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  aviso.titulo,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  aviso.mensaje,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    height: 1.35,
+                                    color: Colors.white.withValues(alpha: 0.80),
+                                  ),
+                                ),
+                                if (tieneDetalle) ...[
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.10),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          aviso.detalleIcon,
+                                          size: 12,
+                                          color: const Color(0xFFD1FAE5),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Flexible(
+                                          child: Text(
+                                            aviso.detalle!,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color: Color(0xFFD1FAE5),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: (1.0 - v).clamp(0.0, 1.0),
+                          minHeight: 4,
+                          backgroundColor: Colors.white.withValues(alpha: 0.12),
+                          color: acento,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

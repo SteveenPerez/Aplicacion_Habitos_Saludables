@@ -85,11 +85,13 @@ class _AuthScreenState extends State<AuthScreen> {
     if (_esRegistro && !_aceptaTerminos) return;
 
     final auth = context.read<AuthProvider>();
+    final codigoIdioma = context.read<SettingsProvider>().codigoIdioma;
     if (_esRegistro) {
       await auth.registrar(
         nombre: AuthService.normalizarNombre(_nombreController.text),
         email: _emailController.text.trim(),
         password: _passwordController.text,
+        codigoIdioma: codigoIdioma,
       );
     } else {
       await auth.iniciarSesion(
@@ -148,6 +150,7 @@ class _AuthScreenState extends State<AuthScreen> {
     final correoCtrl = TextEditingController(text: _emailController.text.trim());
     final dialogKey = GlobalKey<FormState>();
     final auth = context.read<AuthProvider>();
+    final codigoIdioma = context.read<SettingsProvider>().codigoIdioma;
 
     final enviado = await showDialog<bool>(
       context: context,
@@ -196,7 +199,10 @@ class _AuthScreenState extends State<AuthScreen> {
             FilledButton(
               onPressed: () async {
                 if (!(dialogKey.currentState?.validate() ?? false)) return;
-                final ok = await auth.recuperarPassword(correoCtrl.text.trim());
+                final ok = await auth.recuperarPassword(
+                  correoCtrl.text.trim(),
+                  codigoIdioma: codigoIdioma,
+                );
                 if (dialogContext.mounted) {
                   Navigator.of(dialogContext).pop(ok);
                 }
@@ -208,11 +214,16 @@ class _AuthScreenState extends State<AuthScreen> {
       },
     );
 
+    final correoDestino = correoCtrl.text.trim();
     correoCtrl.dispose();
 
     if (enviado == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(t.correoEnviadoMsg)),
+      GlobalReminderToastHost.mostrarAviso(
+        badge: t.correoEnviadoBadge,
+        titulo: t.correoEnviadoTitulo,
+        mensaje: t.correoEnviadoMsg,
+        detalle: correoDestino,
+        icon: Icons.mark_email_read_rounded,
       );
     }
   }

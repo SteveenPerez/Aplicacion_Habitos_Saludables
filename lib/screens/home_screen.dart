@@ -45,12 +45,13 @@ class HomeScreen extends StatelessWidget {
     if (confirmar == true && context.mounted) {
       final ok = await habitProvider.archivarHabito(habito.id);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              ok ? t.habitoArchivado : (habitProvider.error ?? t.errorArchivar),
-            ),
-          ),
+        GlobalReminderToastHost.mostrarAviso(
+          badge: ok ? t.toastArchivadoBadge : t.toastErrorBadge,
+          titulo: ok ? t.habitoArchivado : t.toastErrorTitulo,
+          mensaje: ok ? habito.titulo : (habitProvider.error ?? t.errorArchivar),
+          icon: ok ? Icons.archive_rounded : Icons.error_outline_rounded,
+          acento: ok ? AppTheme.neonVerde : const Color(0xFFEF4444),
+          duracion: const Duration(seconds: 4),
         );
       }
     }

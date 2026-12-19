@@ -39,10 +39,14 @@ class _FakeAuthService implements AuthService {
   }
 
   @override
+  Future<void> configurarIdioma(String codigoIdioma) async {}
+
+  @override
   Future<UserModel> registrarUsuario({
     required String nombre,
     required String email,
     required String password,
+    String? codigoIdioma,
   }) async {
     _perfilActual = UserModel(
       uid: 'uid_prueba_1',
@@ -70,7 +74,10 @@ class _FakeAuthService implements AuthService {
   }
 
   @override
-  Future<void> enviarRecuperacionPassword(String email) async {}
+  Future<void> enviarRecuperacionPassword(
+    String email, {
+    String? codigoIdioma,
+  }) async {}
 
   @override
   Future<void> cerrarSesion() async {
@@ -84,6 +91,7 @@ class _FakeAuthService implements AuthService {
     required String nombre,
     required String email,
     String? fotoUrl,
+    String? codigoIdioma,
   }) async {
     _perfilActual = UserModel(
       uid: uid,
@@ -759,11 +767,12 @@ void main() {
     await tester.ensureVisible(btnGuardar);
     await tester.pumpAndSettle();
     await tester.tap(btnGuardar);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 350));
     expect(
       find.text('Ya tienes un hábito activo con ese título.'),
       findsOneWidget,
     );
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
@@ -806,10 +815,9 @@ void main() {
     expect(find.text('Quitar foto'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Perfil actualizado correctamente.'), findsOneWidget);
 
-    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
     // 3. Cancelar cierre de sesion mantiene al usuario en Perfil, confirmar lo saca

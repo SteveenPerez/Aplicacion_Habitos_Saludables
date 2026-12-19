@@ -156,10 +156,17 @@ class AuthService {
     return null;
   }
 
+  Future<void> configurarIdioma(String codigoIdioma) async {
+    try {
+      await _auth.setLanguageCode(codigoIdioma);
+    } catch (_) {}
+  }
+
   Future<UserModel> registrarUsuario({
     required String nombre,
     required String email,
     required String password,
+    String? codigoIdioma,
   }) async {
     final nombreNormalizado = normalizarNombre(nombre);
     final emailLimpio = email.trim();
@@ -174,8 +181,11 @@ class AuthService {
       final uid = user.uid;
       await user.updateDisplayName(nombreNormalizado);
 
-      // Envia correo de verificacion sin bloquear la creacion del perfil.
+      // Sincroniza el idioma del correo de verificación y envía sin bloquear el perfil.
       try {
+        if (codigoIdioma != null) {
+          await configurarIdioma(codigoIdioma);
+        }
         await user.sendEmailVerification();
       } catch (_) {}
 
@@ -215,8 +225,14 @@ class AuthService {
     }
   }
 
-  Future<void> enviarRecuperacionPassword(String email) async {
+  Future<void> enviarRecuperacionPassword(
+    String email, {
+    String? codigoIdioma,
+  }) async {
     try {
+      if (codigoIdioma != null) {
+        await configurarIdioma(codigoIdioma);
+      }
       await _auth.sendPasswordResetEmail(email: email.trim());
     } on FirebaseAuthException catch (e) {
       throw Exception(_mapearErrorAuth(e.code));
@@ -232,6 +248,7 @@ class AuthService {
     required String nombre,
     required String email,
     String? fotoUrl,
+    String? codigoIdioma,
   }) async {
     final nombreLimpio = normalizarNombre(nombre);
     if (nombreLimpio.length < 3 || nombreLimpio.length > 60) {
@@ -250,6 +267,9 @@ class AuthService {
           await user.updatePhotoURL(null);
         }
         if (emailLimpio.isNotEmpty && user.email != emailLimpio) {
+          if (codigoIdioma != null) {
+            await configurarIdioma(codigoIdioma);
+          }
           await user.verifyBeforeUpdateEmail(emailLimpio);
           emailParaGuardar = user.email ?? emailLimpio;
         }
