@@ -1083,6 +1083,18 @@ class AppStrings {
       );
   String get descartar =>
       _pick('Descartar', 'Discard', 'Descartar', 'Abandonner');
+  String get hitoRachaTitulo => _pick(
+        '¡Hito de racha!',
+        'Streak milestone!',
+        'Marco de sequência!',
+        'Cap de série !',
+      );
+  String hitoRachaDias(int dias) => _pick(
+        '$dias días seguidos',
+        '$dias days in a row',
+        '$dias dias seguidos',
+        '$dias jours d\'affilée',
+      );
 
   String traducirErrorAuth(String mensaje) {
     if (codigo == 'es') return mensaje;

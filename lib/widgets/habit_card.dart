@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../models/habit_model.dart';
 import '../providers/settings_provider.dart';
+import '../services/streak_milestone.dart';
 import '../theme/app_theme.dart';
 import 'animated_ui.dart';
 
@@ -75,6 +76,7 @@ class _HabitCardState extends State<HabitCard> {
     final marcadoHoy = completado && aplicaHoy;
     final colorCat = AppTheme.colorCategoria(habito.categoria);
     final fondoCat = AppTheme.fondoCategoria(habito.categoria);
+    final estiloRacha = StreakMilestone.estiloParaRacha(habito.rachaActual);
 
     final Color textoPrincipal =
         esOscuro ? AppTheme.textoClaro : AppTheme.textoOscuro;
@@ -186,15 +188,13 @@ class _HabitCardState extends State<HabitCard> {
                           ),
                           _InfoPill(
                             backgroundColor: esOscuro
-                                ? AppTheme.ambar.withValues(alpha: 0.20)
-                                : const Color(0xFFFEF3C7),
+                                ? estiloRacha.primario.withValues(alpha: 0.22)
+                                : estiloRacha.fondoClaro,
                             foregroundColor: esOscuro
-                                ? const Color(0xFFFCD34D)
-                                : const Color(0xFF92400E),
+                                ? estiloRacha.textoOscuro
+                                : estiloRacha.textoClaro,
                             icon: Icons.local_fire_department,
-                            iconColor: esOscuro
-                                ? const Color(0xFFFBBF24)
-                                : AppTheme.ambar,
+                            iconColor: estiloRacha.primario,
                             label: t.etiquetaRacha(habito.rachaActual),
                           ),
                           _InfoPill(

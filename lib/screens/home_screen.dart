@@ -5,6 +5,7 @@ import '../models/habit_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/habit_provider.dart';
 import '../providers/settings_provider.dart';
+import '../services/streak_milestone.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_ui.dart';
 import '../widgets/habit_card.dart';
@@ -70,6 +71,11 @@ class HomeScreen extends StatelessWidget {
     final ahora = DateTime.now();
     final diaHoy = ahora.weekday;
     final mejorRacha = habitProvider.mejorRachaGlobal;
+    final estiloMejorRacha = StreakMilestone.estiloParaRacha(mejorRacha);
+    final colorBadgeRacha =
+        mejorRacha > 0 ? estiloMejorRacha.primario : AppTheme.neonVerde;
+    final colorIconoRacha =
+        mejorRacha > 0 ? estiloMejorRacha.secundario : AppTheme.neonVerde;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -160,17 +166,11 @@ class HomeScreen extends StatelessWidget {
                               color: Colors.white.withValues(alpha: 0.10),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: (mejorRacha > 0
-                                        ? AppTheme.ambar
-                                        : AppTheme.neonVerde)
-                                    .withValues(alpha: 0.55),
+                                color: colorBadgeRacha.withValues(alpha: 0.62),
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: (mejorRacha > 0
-                                          ? AppTheme.ambar
-                                          : AppTheme.neonVerde)
-                                      .withValues(alpha: 0.22),
+                                  color: colorBadgeRacha.withValues(alpha: 0.28),
                                   blurRadius: 12,
                                 ),
                               ],
@@ -183,9 +183,7 @@ class HomeScreen extends StatelessWidget {
                                       ? Icons.local_fire_department_rounded
                                       : Icons.bolt_rounded,
                                   size: 16,
-                                  color: mejorRacha > 0
-                                      ? const Color(0xFFFBBF24)
-                                      : AppTheme.neonVerde,
+                                  color: colorIconoRacha,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(

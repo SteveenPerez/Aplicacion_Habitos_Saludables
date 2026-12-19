@@ -4,6 +4,7 @@ import '../models/habit_model.dart';
 import '../services/habit_service.dart';
 import '../services/notification_service.dart';
 import '../services/stats_calculator.dart';
+import '../services/streak_milestone.dart';
 
 /// Estado de hábitos, check-in diario, rachas y estadísticas (HU-07 a HU-21).
 class HabitProvider extends ChangeNotifier {
@@ -13,11 +14,16 @@ class HabitProvider extends ChangeNotifier {
 
   StreamSubscription<List<HabitModel>>? _habitosSub;
   StreamSubscription<Map<String, bool>>? _logsHoySub;
+  final StreamController<StreakMilestoneEvent> _hitosController =
+      StreamController<StreakMilestoneEvent>.broadcast();
 
   String? _userId;
   List<HabitModel> _habitosActivos = [];
   Map<String, bool> _logsHoy = {};
   final Set<String> _procesandoCheckIn = {};
+  final Map<String, int> _ultimasRachas = {};
+  final Set<String> _hitosCelebrados = {};
+  bool _rachasInicializadas = false;
   bool _soloHoy = true;
   bool _cargandoHabitos = false;
   bool _cargandoEstadisticas = false;
@@ -51,6 +57,7 @@ class HabitProvider extends ChangeNotifier {
   PeriodStatsResult? get estadisticas => _estadisticas;
   List<HabitModel> get todosLosHabitos => _todosLosHabitos;
   String? get error => _error;
+  Stream<StreakMilestoneEvent> get hitosEnVivo => _hitosController.stream;
 
   int get mejorRachaGlobal {
     int maxRacha = 0;
@@ -90,11 +97,15 @@ class HabitProvider extends ChangeNotifier {
 
     _userId = userId;
     _cargandoHabitos = true;
+    _ultimasRachas.clear();
+    _hitosCelebrados.clear();
+    _rachasInicializadas = false;
     _error = null;
     notifyListeners();
 
     _habitosSub = _habitService.obtenerHabitosActivos(userId).listen(
       (habitos) {
+        _procesarHitosRacha(habitos);
         _habitosActivos = habitos;
         _cargandoHabitos = false;
         unawaited(_sincronizarRecordatoriosSeguro());
@@ -120,6 +131,34 @@ class HabitProvider extends ChangeNotifier {
     );
 
     cargarEstadisticas(dias: _diasEstadisticas);
+  }
+
+  void _procesarHitosRacha(List<HabitModel> habitos) {
+    if (!_rachasInicializadas) {
+      for (final h in habitos) {
+        _ultimasRachas[h.id] = h.rachaActual;
+      }
+      _rachasInicializadas = true;
+      return;
+    }
+
+    for (final h in habitos) {
+      final previa = _ultimasRachas[h.id] ?? 0;
+      if (h.rachaActual > previa && StreakMilestone.esHito(h.rachaActual)) {
+        final clave = '${h.id}_${h.rachaActual}';
+        if (_hitosCelebrados.add(clave) && !_hitosController.isClosed) {
+          _hitosController.add(
+            StreakMilestoneEvent(
+              habitId: h.id,
+              titulo: h.titulo,
+              racha: h.rachaActual,
+              estilo: StreakMilestone.estiloParaRacha(h.rachaActual),
+            ),
+          );
+        }
+      }
+      _ultimasRachas[h.id] = h.rachaActual;
+    }
   }
 
   void cambiarFiltroSoloHoy(bool valor) {
@@ -281,6 +320,9 @@ class HabitProvider extends ChangeNotifier {
     _habitosActivos = [];
     _logsHoy = {};
     _procesandoCheckIn.clear();
+    _ultimasRachas.clear();
+    _hitosCelebrados.clear();
+    _rachasInicializadas = false;
     _soloHoy = true;
     _cargandoHabitos = false;
     _cargandoEstadisticas = false;
@@ -316,6 +358,9 @@ class HabitProvider extends ChangeNotifier {
   void dispose() {
     _habitosSub?.cancel();
     _logsHoySub?.cancel();
+    if (!_hitosController.isClosed) {
+      _hitosController.close();
+    }
     super.dispose();
   }
 }

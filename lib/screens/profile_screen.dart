@@ -10,6 +10,7 @@ import '../providers/habit_provider.dart';
 import '../providers/settings_provider.dart';
 import '../services/auth_service.dart';
 import '../services/notification_service.dart';
+import '../services/streak_milestone.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_ui.dart';
 
@@ -637,6 +638,12 @@ class ProfileScreen extends StatelessWidget {
                           MediaQuery.textScalerOf(context).scale(14) > 17;
                       final usarWrap =
                           constraints.maxWidth < 340 || textoGrande;
+                      final estiloMejorRacha = StreakMilestone.estiloParaRacha(
+                        habitProvider.mejorRachaGlobal,
+                      );
+                      final colorRacha = habitProvider.mejorRachaGlobal > 0
+                          ? estiloMejorRacha.primario
+                          : AppTheme.ambar;
                       final cartas = [
                         _MetricMiniCard(
                           icon: Icons.spa_outlined,
@@ -650,8 +657,8 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         _MetricMiniCard(
                           icon: Icons.local_fire_department_outlined,
-                          iconColor: AppTheme.ambar,
-                          glowColor: AppTheme.ambar,
+                          iconColor: colorRacha,
+                          glowColor: colorRacha,
                           valor: '${habitProvider.mejorRachaGlobal} d',
                           etiqueta: t.mejorRacha,
                           onTap: () => _mostrarAnimacionMejorRacha(
@@ -1089,6 +1096,8 @@ class _BestStreakOverlayState extends State<_BestStreakOverlay> {
   Widget build(BuildContext context) {
     final dias = widget.mejorRacha;
     final esOscuro = AppTheme.esOscuro(context);
+    final estilo = StreakMilestone.estiloParaRacha(dias);
+    final colorHito = dias > 0 ? estilo.primario : AppTheme.ambar;
 
     return Center(
       child: Padding(
@@ -1114,12 +1123,12 @@ class _BestStreakOverlayState extends State<_BestStreakOverlay> {
                       : AppTheme.superficieClara,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                    color: AppTheme.ambar.withValues(alpha: 0.65),
+                    color: colorHito.withValues(alpha: 0.75),
                     width: 1.6,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.ambar.withValues(alpha: 0.35),
+                      color: colorHito.withValues(alpha: 0.35),
                       blurRadius: 32,
                       spreadRadius: 4,
                     ),
@@ -1135,22 +1144,22 @@ class _BestStreakOverlayState extends State<_BestStreakOverlay> {
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            AppTheme.ambar.withValues(alpha: 0.35),
+                            colorHito.withValues(alpha: 0.35),
                             esOscuro
                                 ? AppTheme.negroCarbon
-                                : const Color(0xFFFEF3C7),
+                                : estilo.fondoClaro,
                           ],
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: AppTheme.ambar.withValues(alpha: 0.35),
+                            color: colorHito.withValues(alpha: 0.35),
                             blurRadius: 18,
                           ),
                         ],
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.local_fire_department_rounded,
-                        color: AppTheme.ambar,
+                        color: colorHito,
                         size: 44,
                       ),
                     ),
@@ -1181,7 +1190,7 @@ class _BestStreakOverlayState extends State<_BestStreakOverlay> {
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: AppTheme.ambar,
+                            color: colorHito,
                           ),
                     ),
                     const SizedBox(height: 8),

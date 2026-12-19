@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_strings.dart';
 import '../providers/habit_provider.dart';
 import '../providers/settings_provider.dart';
+import '../services/streak_milestone.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_ui.dart';
 import 'habit_form_screen.dart';
@@ -21,6 +23,27 @@ class HomeShellScreen extends StatefulWidget {
 class _HomeShellScreenState extends State<HomeShellScreen> {
   int _indiceActual = 0;
   bool _hoverFab = false;
+  StreamSubscription<StreakMilestoneEvent>? _hitoSub;
+  StreakMilestoneEvent? _hitoActivo;
+  bool _hitoSubIniciada = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_hitoSubIniciada) {
+      _hitoSubIniciada = true;
+      _hitoSub = context.read<HabitProvider>().hitosEnVivo.listen((evento) {
+        if (!mounted) return;
+        setState(() => _hitoActivo = evento);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _hitoSub?.cancel();
+    super.dispose();
+  }
 
   void _seleccionarTab(int index) {
     setState(() => _indiceActual = index);
@@ -61,7 +84,9 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
       ),
     );
 
-    return Scaffold(
+    return Stack(
+      children: [
+        Scaffold(
       extendBody: !esEscritorio,
       body: OrganicGlowBackground(
         child: SafeArea(
@@ -179,6 +204,21 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                 ),
               ),
             ),
+        ),
+        if (_hitoActivo != null)
+          StreakMilestoneOverlay(
+            key: ValueKey<String>(
+              'hito_${_hitoActivo!.habitId}_${_hitoActivo!.racha}',
+            ),
+            evento: _hitoActivo!,
+            t: t,
+            onFinish: () {
+              if (mounted) {
+                setState(() => _hitoActivo = null);
+              }
+            },
+          ),
+      ],
     );
   }
 }

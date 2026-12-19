@@ -3,8 +3,10 @@ import 'dart:math' as math;
 import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_strings.dart';
 import '../providers/settings_provider.dart';
 import '../services/notification_service.dart';
+import '../services/streak_milestone.dart';
 import '../theme/app_theme.dart';
 
 /// Fondo cyber-botánico vibrante en verde neón sobre obsidiana profunda.
@@ -1286,6 +1288,265 @@ class _ReminderToastCardState extends State<_ReminderToastCard>
         );
       },
     );
+  }
+}
+
+/// Celebración breve tipo TikTok al alcanzar un hito de racha (10, 100, 200, 300...).
+class StreakMilestoneOverlay extends StatefulWidget {
+  final StreakMilestoneEvent evento;
+  final AppStrings t;
+  final VoidCallback onFinish;
+
+  const StreakMilestoneOverlay({
+    super.key,
+    required this.evento,
+    required this.t,
+    required this.onFinish,
+  });
+
+  @override
+  State<StreakMilestoneOverlay> createState() => _StreakMilestoneOverlayState();
+}
+
+class _StreakMilestoneOverlayState extends State<StreakMilestoneOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  bool _cerrado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2600),
+    )
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed) {
+          _cerrar();
+        }
+      })
+      ..forward();
+  }
+
+  void _cerrar() {
+    if (_cerrado) return;
+    _cerrado = true;
+    _ctrl.stop();
+    widget.onFinish();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final esOscuro = AppTheme.esOscuro(context);
+    final estilo = widget.evento.estilo;
+
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, _) {
+        final v = _ctrl.value;
+        final opacidad = v < 0.10
+            ? (v / 0.10)
+            : (v > 0.85 ? ((1.0 - v) / 0.15).clamp(0.0, 1.0) : 1.0);
+        final popT = (v / 0.22).clamp(0.0, 1.0);
+        final escala = 0.78 + 0.22 * Curves.elasticOut.transform(popT);
+        final burstT = (v / 0.55).clamp(0.0, 1.0);
+        final countT = Curves.easeOutCubic.transform((v / 0.42).clamp(0.0, 1.0));
+        final numeroVisible = (widget.evento.racha * countT)
+            .round()
+            .clamp(1, widget.evento.racha);
+
+        return Positioned.fill(
+          child: Opacity(
+            opacity: opacidad,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _cerrar,
+              child: ColoredBox(
+                color: Colors.black.withValues(alpha: 0.46),
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Transform.scale(
+                      scale: escala,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: Container(
+                          constraints: const BoxConstraints(maxWidth: 330),
+                          padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+                          decoration: BoxDecoration(
+                            color: esOscuro
+                                ? AppTheme.superficieOscura
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(26),
+                            border: Border.all(
+                              color: estilo.primario.withValues(alpha: 0.85),
+                              width: 1.8,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: estilo.primario.withValues(alpha: 0.42),
+                                blurRadius: 34,
+                                spreadRadius: 4,
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 120,
+                                height: 108,
+                                child: CustomPaint(
+                                  painter: _StreakBurstPainter(
+                                    progreso: burstT,
+                                    primario: estilo.primario,
+                                    secundario: estilo.secundario,
+                                  ),
+                                  child: Center(
+                                    child: Container(
+                                      width: 74,
+                                      height: 74,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                          colors: [
+                                            estilo.primario,
+                                            estilo.secundario,
+                                          ],
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: estilo.primario
+                                                .withValues(alpha: 0.48),
+                                            blurRadius: 18,
+                                          ),
+                                        ],
+                                      ),
+                                      child: const Icon(
+                                        Icons.local_fire_department_rounded,
+                                        color: Colors.white,
+                                        size: 40,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                widget.t.hitoRachaTitulo,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.3,
+                                  color: estilo.primario,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                widget.t.hitoRachaDias(numeroVisible),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w800,
+                                  color: esOscuro
+                                      ? AppTheme.textoClaro
+                                      : AppTheme.textoOscuro,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                widget.evento.titulo,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: esOscuro
+                                      ? AppTheme.textoSecundarioOscuro
+                                      : AppTheme.textoSecundario,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                widget.t.tocaParaContinuar,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: esOscuro
+                                      ? AppTheme.textoSecundarioOscuro
+                                          .withValues(alpha: 0.85)
+                                      : AppTheme.textoSecundario
+                                          .withValues(alpha: 0.85),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _StreakBurstPainter extends CustomPainter {
+  final double progreso;
+  final Color primario;
+  final Color secundario;
+
+  const _StreakBurstPainter({
+    required this.progreso,
+    required this.primario,
+    required this.secundario,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progreso <= 0 || progreso >= 1) return;
+    final centro = Offset(size.width / 2, size.height / 2);
+    final alpha = (1.0 - progreso).clamp(0.0, 1.0);
+
+    final ringPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6 * (1.0 - progreso * 0.5)
+      ..color = primario.withValues(alpha: alpha * 0.65);
+    canvas.drawCircle(centro, 28 + progreso * 34, ringPaint);
+
+    const particulas = 12;
+    for (int i = 0; i < particulas; i++) {
+      final angulo = (i / particulas) * math.pi * 2;
+      final distancia = 32 + Curves.easeOutCubic.transform(progreso) * 28;
+      final p = Offset(
+        centro.dx + math.cos(angulo) * distancia,
+        centro.dy + math.sin(angulo) * distancia,
+      );
+      final radio = (1.0 - progreso * 0.65) * (i.isEven ? 4.0 : 2.8);
+      final paint = Paint()
+        ..color = (i.isEven ? primario : secundario).withValues(alpha: alpha);
+      canvas.drawCircle(p, radio, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _StreakBurstPainter oldDelegate) {
+    return oldDelegate.progreso != progreso ||
+        oldDelegate.primario != primario ||
+        oldDelegate.secundario != secundario;
   }
 }
 
