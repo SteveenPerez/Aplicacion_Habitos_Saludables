@@ -189,4 +189,16 @@ void main() {
     await tester.pump();
     expect(find.text('Seguridad: Fuerte'), findsOneWidget);
   });
+
+  testWidgets('Presionar Enter en contraseña envía el formulario de login',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(construirAppPrueba());
+
+    final campoPass = find.byKey(const ValueKey<String>('login_password'));
+    await tester.enterText(campoPass, 'Clave123');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ingresa tu correo electrónico.'), findsOneWidget);
+  });
 }

@@ -155,6 +155,17 @@ class _AuthScreenState extends State<AuthScreen> {
     final enviado = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
+        Future<void> enviarRecuperacion() async {
+          if (!(dialogKey.currentState?.validate() ?? false)) return;
+          final ok = await auth.recuperarPassword(
+            correoCtrl.text.trim(),
+            codigoIdioma: codigoIdioma,
+          );
+          if (dialogContext.mounted) {
+            Navigator.of(dialogContext).pop(ok);
+          }
+        }
+
         return AlertDialog(
           title: Text(t.recuperarContrasena),
           content: Form(
@@ -169,6 +180,8 @@ class _AuthScreenState extends State<AuthScreen> {
                   controller: correoCtrl,
                   keyboardType:
                       kIsWeb ? TextInputType.text : TextInputType.emailAddress,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => enviarRecuperacion(),
                   autocorrect: false,
                   enableSuggestions: false,
                   enableIMEPersonalizedLearning: false,
@@ -197,16 +210,7 @@ class _AuthScreenState extends State<AuthScreen> {
               child: Text(t.cancelar),
             ),
             FilledButton(
-              onPressed: () async {
-                if (!(dialogKey.currentState?.validate() ?? false)) return;
-                final ok = await auth.recuperarPassword(
-                  correoCtrl.text.trim(),
-                  codigoIdioma: codigoIdioma,
-                );
-                if (dialogContext.mounted) {
-                  Navigator.of(dialogContext).pop(ok);
-                }
-              },
+              onPressed: enviarRecuperacion,
               child: Text(t.enviarCorreo),
             ),
           ],
@@ -396,6 +400,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                           ),
                                           controller: _nombreController,
                                           maxLength: 60,
+                                          textInputAction: TextInputAction.next,
                                           textCapitalization:
                                               TextCapitalization.words,
                                           enableSuggestions: false,
@@ -436,6 +441,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                         keyboardType: kIsWeb
                                             ? TextInputType.text
                                             : TextInputType.emailAddress,
+                                        textInputAction: TextInputAction.next,
                                         autocorrect: false,
                                         enableSuggestions: false,
                                         enableIMEPersonalizedLearning: false,
@@ -465,6 +471,14 @@ class _AuthScreenState extends State<AuthScreen> {
                                         ),
                                         controller: _passwordController,
                                         obscureText: _ocultarPassword,
+                                        textInputAction: _esRegistro
+                                            ? TextInputAction.next
+                                            : TextInputAction.done,
+                                        onFieldSubmitted: (_) {
+                                          if (!_esRegistro && !auth.cargando) {
+                                            _enviarFormulario();
+                                          }
+                                        },
                                         autocorrect: false,
                                         enableSuggestions: false,
                                         enableIMEPersonalizedLearning: false,
@@ -532,6 +546,12 @@ class _AuthScreenState extends State<AuthScreen> {
                                           ),
                                           controller: _confirmPasswordController,
                                           obscureText: _ocultarConfirmPassword,
+                                          textInputAction: TextInputAction.done,
+                                          onFieldSubmitted: (_) {
+                                            if (!auth.cargando) {
+                                              _enviarFormulario();
+                                            }
+                                          },
                                           autocorrect: false,
                                           enableSuggestions: false,
                                           enableIMEPersonalizedLearning: false,
