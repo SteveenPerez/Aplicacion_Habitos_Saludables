@@ -760,11 +760,6 @@ void main() {
       const Offset(0, -400),
     );
     await tester.pumpAndSettle();
-    final btnTodosDiasRnf = find.text('Todos los días');
-    await tester.ensureVisible(btnTodosDiasRnf);
-    await tester.pumpAndSettle();
-    await tester.tap(btnTodosDiasRnf);
-    await tester.pumpAndSettle();
     await tester.ensureVisible(btnGuardar);
     await tester.pumpAndSettle();
     await tester.tap(btnGuardar);

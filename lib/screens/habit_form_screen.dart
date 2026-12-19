@@ -601,16 +601,20 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                         _diasSeleccionados.length == 7,
                                     onTap: () {
                                       setState(() {
-                                        _diasSeleccionados = {
-                                          1,
-                                          2,
-                                          3,
-                                          4,
-                                          5,
-                                          6,
-                                          7,
-                                        };
-                                        _mostrarErrorDias = false;
+                                        if (_diasSeleccionados.length == 7) {
+                                          _diasSeleccionados = <int>{};
+                                        } else {
+                                          _diasSeleccionados = {
+                                            1,
+                                            2,
+                                            3,
+                                            4,
+                                            5,
+                                            6,
+                                            7,
+                                          };
+                                          _mostrarErrorDias = false;
+                                        }
                                       });
                                     },
                                   ),
