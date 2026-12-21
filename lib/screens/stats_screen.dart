@@ -580,9 +580,9 @@ class _ResumenAdherenciaCard extends StatelessWidget {
                 AppTheme.superficieOscura,
                 AppTheme.superficieOscuraElevada,
               ]
-            : [
-                AppTheme.superficieClara,
-                AppTheme.verdeSalvia.withValues(alpha: 0.55),
+            : const [
+                Colors.white,
+                Color(0xFFECFDF5),
               ],
       ),
       child: Column(
