@@ -495,6 +495,8 @@ class AppStrings {
           'Bem-estar Mental',
           'Bien-être Mental',
         );
+      case 'Otro':
+        return _pick('Otro', 'Other', 'Outro', 'Autre');
       default:
         return canonica;
     }
@@ -1360,6 +1362,14 @@ class AppStrings {
         );
       case 'Ya tienes un hábito activo con ese título.':
         return errTituloDuplicado;
+      case 'Ingresa un nombre para la categoría.':
+        return errCategoriaVacia;
+      case 'Debe tener entre 3 y 25 caracteres.':
+        return errCategoriaLongitud;
+      case 'Usa solo letras, números y espacios (mínimo 2 letras).':
+        return errCategoriaCaracteres;
+      case 'Esa categoría ya existe.':
+        return errCategoriaDuplicada;
       default:
         return mensaje;
     }
@@ -1502,5 +1512,128 @@ class AppStrings {
         'Could not restore the habit.',
         'Não foi possível restaurar o hábito.',
         'Impossible de restaurer l\'habitude.',
+      );
+
+  // Categorías personalizadas (+ Nueva categoría y 20 íconos)
+  String get nuevaCategoriaBtn => _pick(
+        'Nueva categoría',
+        'New category',
+        'Nova categoria',
+        'Nouvelle catégorie',
+      );
+  String get crearCategoriaTitulo => _pick(
+        'Nueva categoría',
+        'New category',
+        'Nova categoria',
+        'Nouvelle catégorie',
+      );
+  String get nombreCategoriaLabel => _pick(
+        'Nombre de la categoría',
+        'Category name',
+        'Nome da categoria',
+        'Nom de la catégorie',
+      );
+  String get nombreCategoriaHint => _pick(
+        'Ej. Higiene dental',
+        'e.g. Dental hygiene',
+        'Ex. Higiene bucal',
+        'Ex. Hygiène dentaire',
+      );
+  String get eligeIconoLabel => _pick(
+        'Elige un ícono',
+        'Choose an icon',
+        'Escolha um ícone',
+        'Choisissez une icône',
+      );
+  String get crearBtn => _pick('Crear', 'Create', 'Criar', 'Créer');
+  String get errCategoriaVacia => _pick(
+        'Ingresa un nombre para la categoría.',
+        'Enter a category name.',
+        'Digite um nome para a categoria.',
+        'Entrez un nom pour la catégorie.',
+      );
+  String get errCategoriaLongitud => _pick(
+        'Debe tener entre 3 y 25 caracteres.',
+        'Must be between 3 and 25 characters.',
+        'Deve ter entre 3 e 25 caracteres.',
+        'Doit contenir entre 3 et 25 caractères.',
+      );
+  String get errCategoriaCaracteres => _pick(
+        'Usa solo letras, números y espacios (mínimo 2 letras).',
+        'Use only letters, numbers and spaces (at least 2 letters).',
+        'Use apenas letras, números e espaços (mínimo 2 letras).',
+        'Utilisez uniquement lettres, chiffres et espaces (min. 2 lettres).',
+      );
+  String get errCategoriaDuplicada => _pick(
+        'Esa categoría ya existe.',
+        'That category already exists.',
+        'Essa categoria já existe.',
+        'Cette catégorie existe déjà.',
+      );
+  String errMaxCategorias(int max) => _pick(
+        'Puedes crear hasta $max categorías personalizadas. Elimina una si deseas agregar otra.',
+        'You can create up to $max custom categories. Delete one to add another.',
+        'Você pode criar até $max categorias personalizadas. Exclua uma para adicionar outra.',
+        'Vous pouvez créer jusqu\'à $max catégories personnalisées. Supprimez-en une pour en ajouter.',
+      );
+  String get toastCategoriaBadge =>
+      _pick('CATEGORÍA', 'CATEGORY', 'CATEGORIA', 'CATÉGORIE');
+  String get categoriaCreadaTitulo => _pick(
+        'Categoría creada',
+        'Category created',
+        'Categoria criada',
+        'Catégorie créée',
+      );
+  String get eliminarCategoriaTooltip => _pick(
+        'Eliminar categoría',
+        'Delete category',
+        'Excluir categoria',
+        'Supprimer la catégorie',
+      );
+  String confirmarEliminarCategoriaTitulo(String nombre) => _pick(
+        '¿Eliminar categoría "$nombre"?',
+        'Delete category "$nombre"?',
+        'Excluir categoria "$nombre"?',
+        'Supprimer la catégorie « $nombre » ?',
+      );
+  String get confirmarEliminarCategoriaVacia => _pick(
+        'Esta categoría personalizada se quitará de tu lista.',
+        'This custom category will be removed from your list.',
+        'Esta categoria personalizada será removida da sua lista.',
+        'Cette catégorie personnalisée sera retirée de votre liste.',
+      );
+  String confirmarEliminarCategoriaConHabitos(
+    String nombre,
+    int cantidad,
+    String otroLabel,
+  ) =>
+      _pick(
+        'Tienes $cantidad ${cantidad == 1 ? 'hábito' : 'hábitos'} en "$nombre". Si la eliminas, ${cantidad == 1 ? 'pasará' : 'pasarán'} automáticamente a la categoría "$otroLabel" sin perder sus rachas ni su historial.',
+        'You have $cantidad ${cantidad == 1 ? 'habit' : 'habits'} in "$nombre". If you delete it, ${cantidad == 1 ? 'it' : 'they'} will automatically move to "$otroLabel" without losing streaks or history.',
+        'Você tem $cantidad ${cantidad == 1 ? 'hábito' : 'hábitos'} em "$nombre". Se excluir, ${cantidad == 1 ? 'passará' : 'passarão'} automaticamente para "$otroLabel" sem perder sequências ou histórico.',
+        'Vous avez $cantidad ${cantidad == 1 ? 'habitude' : 'habitudes'} dans « $nombre ». Si vous la supprimez, ${cantidad == 1 ? 'elle passera' : 'elles passeront'} automatiquement dans « $otroLabel » sans perdre séries ni historique.',
+      );
+  String eliminarYMoverAOtro(String otroLabel) => _pick(
+        'Eliminar y mover a $otroLabel',
+        'Delete & move to $otroLabel',
+        'Excluir e mover para $otroLabel',
+        'Supprimer et déplacer vers $otroLabel',
+      );
+  String categoriaEliminadaVacia(String nombre) => _pick(
+        'Categoría "$nombre" eliminada.',
+        'Category "$nombre" deleted.',
+        'Categoria "$nombre" excluída.',
+        'Catégorie « $nombre » supprimée.',
+      );
+  String categoriaEliminadaMovidos(
+    String nombre,
+    int cantidad,
+    String otroLabel,
+  ) =>
+      _pick(
+        'Categoría "$nombre" eliminada · $cantidad ${cantidad == 1 ? 'hábito pasó' : 'hábitos pasaron'} a "$otroLabel".',
+        'Category "$nombre" deleted · $cantidad ${cantidad == 1 ? 'habit' : 'habits'} moved to "$otroLabel".',
+        'Categoria "$nombre" excluída · $cantidad ${cantidad == 1 ? 'hábito passou' : 'hábitos passaram'} para "$otroLabel".',
+        'Catégorie « $nombre » supprimée · $cantidad ${cantidad == 1 ? 'habitude déplacée' : 'habitudes déplacées'} vers « $otroLabel ».',
       );
 }

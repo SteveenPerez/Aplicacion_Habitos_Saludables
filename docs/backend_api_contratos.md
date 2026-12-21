@@ -44,6 +44,9 @@
 | `actualizarHabito` | `HabitModel habito` | `Future<void>` | `habits/{id}` (valida con `validarHabito`, conserva rachas) | `RF-06`, `HU-11` |
 | `archivarHabito` | `String habitId` | `Future<void>` | `habits/{id}` (`estadoActivo: false`) | `RF-07`, `HU-12` |
 | `restaurarHabito` | `String habitId` | `Future<void>` | `habits/{id}` (`estadoActivo: true`, conserva historial) | `RF-07`, `HU-12` |
+| `obtenerCategoriasPersonalizadas` | `String userId` | `Stream<List<CustomCategoryModel>>` | `users/{uid}/custom_categories` (ordenadas por `fechaCreacion`) | `RF-04`, `RNF-02` |
+| `crearCategoriaPersonalizada` | `userId`, `nombre`, `iconoClave`, `colorIndex` | `Future<CustomCategoryModel>` | `users/{uid}/custom_categories` (valida 3–25 chars, máx. 8, sin duplicados) | `RF-04`, `RNF-02` |
+| `eliminarCategoriaPersonalizada` | `userId`, `categoria` | `Future<int>` | Reasigna en `WriteBatch` los hábitos afectados a `'Otro'` (preservando rachas/logs) y elimina la categoría | `RF-04`, `RF-07`, `RNF-02` |
 | `eliminarHabito` | `String habitId`, `{required String userId}` | `Future<void>` | Elimina en lotes (`WriteBatch`, máx. 400 ops) los `habit_logs` del usuario para ese hábito y el documento `habits/{id}` | `RF-07`, `RNF-02` |
 | `obtenerLogsPorFecha` | `String userId`, `DateTime fecha` | `Stream<Map<String, bool>>` | `habit_logs` (`userId` + `fecha`) | `RF-08`, `RNF-07`, `HU-13` |
 | `obtenerLogsPorRango` | `String userId`, `DateTime desde`, `DateTime hasta` | `Future<List<HabitLogModel>>` | `habit_logs` (`userId` + rango `fecha`) | `RF-10`, `RNF-07`, `HU-18`, `HU-19` |
@@ -118,8 +121,8 @@ Exporta `web_notification_bridge_web.dart` cuando está disponible `dart.library
   - Helpers `isSignedIn()` e `isOwner(userId)` (`request.auth != null && request.auth.uid == userId`) aplicados en `users/{userId}`, `habits/{habitId}` y `habit_logs/{logId}`.
   - Regla de cierre global por defecto: `match /{document=**} { allow read, write: if false; }`.
 - **Validación estricta de esquema en servidor:**
-  - **`users/{userId}` (`isValidUserData`):** lista blanca exacta (`uid`, `nombre`, `email`, `fotoUrl` opcional, `fechaCreacion`); `nombre` de 3–60 chars; `email` válido (5–120 chars); `fotoUrl` restringido a `null`, `preset:[a-z]+` (≤ 40 chars) o Data URI Base64 (`jpeg`/`jpg`/`png`/`webp`, ≤ 70,000 chars); `uid` y `fechaCreacion` inmutables al actualizar.
-  - **`habits/{habitId}` (`isValidHabitData`):** lista blanca exacta (`userId`, `titulo`, `descripcion`, `categoria`, `diasSemana`, `horaRecordatorio`, `rachaActual`, `mejorRacha`, `estadoActivo`, `fechaCreacion`); `titulo` de 3–50 chars; `descripcion` ≤ 200 chars; 5 categorías válidas (`Hidratación`, `Ejercicio`, `Alimentación`, `Sueño`, `Bienestar Mental`); `diasSemana` lista de 1 a 7 elementos; `horaRecordatorio` `null` o texto ≤ 16 chars; `rachaActual` y `mejorRacha` enteros `>= 0`; `userId` y `fechaCreacion` inmutables al actualizar.
+  - **`users/{userId}` (`isValidUserData`) y subcolección `custom_categories/{categoryId}` (`isValidCustomCategoryData`):** lista blanca exacta (`uid`, `nombre`, `email`, `fotoUrl` opcional, `fechaCreacion`); `nombre` de 3–60 chars; `email` válido (5–120 chars); `fotoUrl` restringido a `null`, `preset:[a-z]+` (≤ 40 chars) o Data URI Base64 (`jpeg`/`jpg`/`png`/`webp`, ≤ 70,000 chars); `uid` y `fechaCreacion` inmutables al actualizar. En `custom_categories`, solo el propietario puede leer/crear/editar/borrar (`userId == userId`, `nombre` validado por `isValidCategoria`, `iconoClave` 2–24 chars, `colorIndex` 0–15).
+  - **`habits/{habitId}` (`isValidHabitData`):** lista blanca exacta (`userId`, `titulo`, `descripcion`, `categoria`, `diasSemana`, `horaRecordatorio`, `rachaActual`, `mejorRacha`, `estadoActivo`, `fechaCreacion`); `titulo` de 3–50 chars; `descripcion` ≤ 200 chars; 6 categorías predeterminadas (`Hidratación`, `Ejercicio`, `Alimentación`, `Sueño`, `Bienestar Mental`, `Otro`) o categoría personalizada segura (3–25 chars sin caracteres peligrosos); `diasSemana` lista de 1 a 7 elementos; `horaRecordatorio` `null` o texto ≤ 16 chars; `rachaActual` y `mejorRacha` enteros `>= 0`; `userId` y `fechaCreacion` inmutables al actualizar.
   - **`habit_logs/{logId}` (`isValidLogData`):** lista blanca exacta (`habitId`, `userId`, `fecha` ISO `YYYY-MM-DD`, `completado`, `timestampRegistro`); clave determinística `logId == habitId + '_' + fecha`; al crear exige existencia y propiedad del hábito padre mediante `exists(...)` y `get(...).data.userId == request.auth.uid`; `userId`, `habitId` y `fecha` inmutables al actualizar.
 - **Índices compuestos (`RNF-07`):**
   - `habits`: `userId (ASC)` + `estadoActivo (ASC)`
@@ -127,7 +130,7 @@ Exporta `web_notification_bridge_web.dart` cuando está disponible `dart.library
   - `habit_logs`: `userId (ASC)` + `habitId (ASC)`
 - **Despliegue:** `firebase deploy --only firestore`
 
-## 6. Validación Automatizada (52 pruebas en 8 archivos)
+## 6. Validación Automatizada (53 pruebas en 8 archivos)
 
 Pruebas ejecutables sin conexión a Firebase mediante `flutter test`:
 
@@ -138,4 +141,4 @@ Pruebas ejecutables sin conexión a Firebase mediante `flutter test`:
 - `test/reminder_scheduler_test.dart` (9 pruebas): parseo de horas `12h AM/PM` y `24h`, cálculo de próxima ocurrencia, IDs determinísticos, disparo único por minuto y sincronización desde `HabitProvider`.
 - `test/streak_milestone_test.dart` (5 pruebas): detección de hitos (`10`, `100`, `200`, `300`...), paletas progresivas, overlay animado sin ciclos infinitos y sincronización automática de rachas vencidas.
 - `test/widget_test.dart` (9 pruebas): renderizado y validaciones de `AuthScreen`, envío con tecla `Enter`, indicador de fortaleza de contraseña, recuperación de contraseña y modal de Términos y Condiciones.
-- `test/app_integration_test.dart` (8 pruebas): flujo completo E2E, layout responsivo `360x640 dp` sin overflow (`RNF-04`), perfil interactivo, seguridad/validaciones, rail lateral en escritorio (`1280x800`) con texto `1.4x` en móvil, nuevas funciones (saludo multilingüe, sugerencias rápidas, modo oscuro e idioma), eliminación permanente de hábitos, mapa de consistencia interactivo y modales traducidos, y filtro por categoría + restauración de hábitos archivados.
+- `test/app_integration_test.dart` (9 pruebas): flujo completo E2E, layout responsivo `360x640 dp` sin overflow (`RNF-04`), perfil interactivo, seguridad/validaciones, rail lateral en escritorio (`1280x800`) con texto `1.4x` en móvil, nuevas funciones (saludo multilingüe, sugerencias rápidas, modo oscuro e idioma), eliminación permanente de hábitos, mapa de consistencia interactivo y modales traducidos, filtro por categoría + restauración de hábitos archivados, y categorías personalizadas (crear con 20 íconos, filtrar, eliminar con doble aviso y paso automático a `'Otro'`).

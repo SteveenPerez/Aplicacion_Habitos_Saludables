@@ -6,7 +6,7 @@ import 'package:habitos_saludable/models/user_model.dart';
 
 void main() {
   group('Modelos de datos', () {
-    test('HabitModel.categoriasValidas coincide con las 5 categorias de RF-04', () {
+    test('HabitModel.categoriasValidas incluye las 5 categorias de RF-04 y Otro', () {
       expect(
         HabitModel.categoriasValidas,
         const [
@@ -15,6 +15,7 @@ void main() {
           'Alimentación',
           'Sueño',
           'Bienestar Mental',
+          'Otro',
         ],
       );
     });

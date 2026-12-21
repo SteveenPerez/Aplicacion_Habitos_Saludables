@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habitos_saludable/main.dart';
+import 'package:habitos_saludable/models/custom_category_model.dart';
 import 'package:habitos_saludable/models/habit_log_model.dart';
 import 'package:habitos_saludable/models/habit_model.dart';
 import 'package:habitos_saludable/models/user_model.dart';
@@ -108,8 +109,10 @@ class _FakeHabitService implements HabitService {
   final StreamController<void> _cambiosController =
       StreamController<void>.broadcast();
   final List<HabitModel> _habitos = [];
+  final List<CustomCategoryModel> _categoriasCustom = [];
   final Map<String, HabitLogModel> _logs = {};
   int _seq = 0;
+  int _catSeq = 0;
 
   void _notificarCambios() {
     if (!_cambiosController.isClosed) {
@@ -128,7 +131,7 @@ class _FakeHabitService implements HabitService {
     if (habito.diasSemana.isEmpty) {
       throw Exception('Debes seleccionar al menos un dia de la semana.');
     }
-    if (!HabitModel.categoriasValidas.contains(habito.categoria)) {
+    if (!HabitModel.esCategoriaValida(habito.categoria)) {
       throw Exception('La categoria seleccionada no es valida.');
     }
 
@@ -250,6 +253,76 @@ class _FakeHabitService implements HabitService {
       );
       _notificarCambios();
     }
+  }
+
+  @override
+  Stream<List<CustomCategoryModel>> obtenerCategoriasPersonalizadas(
+    String userId,
+  ) {
+    List<CustomCategoryModel> snap() => _categoriasCustom
+        .where((c) => c.userId == userId)
+        .toList();
+
+    return Stream<List<CustomCategoryModel>>.multi((controller) {
+      controller.add(snap());
+      final sub = _cambiosController.stream.listen((_) {
+        if (!controller.isClosed) controller.add(snap());
+      });
+      controller.onCancel = sub.cancel;
+    });
+  }
+
+  @override
+  Future<CustomCategoryModel> crearCategoriaPersonalizada({
+    required String userId,
+    required String nombre,
+    required String iconoClave,
+    required int colorIndex,
+  }) async {
+    _catSeq++;
+    final normalizada = HabitModel.normalizarCategoria(nombre);
+    final creada = CustomCategoryModel(
+      id: 'cat_$_catSeq',
+      userId: userId,
+      nombre: normalizada,
+      iconoClave: iconoClave,
+      colorIndex: colorIndex,
+      fechaCreacion: DateTime.now(),
+    );
+    _categoriasCustom.add(creada);
+    _notificarCambios();
+    return creada;
+  }
+
+  @override
+  Future<int> eliminarCategoriaPersonalizada({
+    required String userId,
+    required CustomCategoryModel categoria,
+  }) async {
+    final lower = categoria.nombre.trim().toLowerCase();
+    int movidos = 0;
+    for (int i = 0; i < _habitos.length; i++) {
+      final h = _habitos[i];
+      if (h.userId == userId && h.categoria.trim().toLowerCase() == lower) {
+        _habitos[i] = HabitModel(
+          id: h.id,
+          userId: h.userId,
+          titulo: h.titulo,
+          descripcion: h.descripcion,
+          categoria: HabitModel.categoriaOtro,
+          diasSemana: h.diasSemana,
+          horaRecordatorio: h.horaRecordatorio,
+          rachaActual: h.rachaActual,
+          mejorRacha: h.mejorRacha,
+          estadoActivo: h.estadoActivo,
+          fechaCreacion: h.fechaCreacion,
+        );
+        movidos++;
+      }
+    }
+    _categoriasCustom.removeWhere((c) => c.id == categoria.id);
+    _notificarCambios();
+    return movidos;
   }
 
   @override
@@ -1291,5 +1364,141 @@ void main() {
     await tester.tap(find.text('Inicio'));
     await tester.pumpAndSettle();
     expect(find.text('Salir a trotar'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Categorias personalizadas: crear con icono, filtrar, eliminar y mover habitos a Otro conservando racha',
+      (WidgetTester tester) async {
+    final fakeAuth = _FakeAuthService();
+    final fakeHabit = _FakeHabitService();
+
+    await tester.pumpWidget(
+      HabitosSaludablesApp(
+        authProvider: AuthProvider(authService: fakeAuth, escucharSesion: false),
+        habitProvider: HabitProvider(habitService: fakeHabit),
+        settingsProvider: SettingsProvider(cargarGuardado: false),
+      ),
+    );
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Correo electrónico'),
+      'steveen@ejemplo.com',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Contraseña'),
+      'Clave1234',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Iniciar Sesión'));
+    await tester.pumpAndSettle();
+
+    // 1. Abrir Nuevo Hábito y crear categoría 'Higiene dental' con ícono dental
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+
+    final btnNuevaCat =
+        find.byKey(const ValueKey<String>('btn_nueva_categoria'));
+    await tester.ensureVisible(btnNuevaCat);
+    await tester.pumpAndSettle();
+    await tester.tap(btnNuevaCat);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Nombre de la categoría'),
+      'higiene dental',
+    );
+    final iconDental = find.byKey(const ValueKey<String>('icon_opt_dental'));
+    await tester.ensureVisible(iconDental);
+    await tester.tap(iconDental);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Crear'));
+    await tester.pumpAndSettle();
+    expect(find.text('Higiene dental'), findsOneWidget);
+
+    // 2. Crear hábito 'Usar hilo dental' en esa categoría personalizada
+    final campoTitulo = find.widgetWithText(TextFormField, 'Título del hábito');
+    await tester.ensureVisible(campoTitulo);
+    await tester.pumpAndSettle();
+    await tester.enterText(campoTitulo, 'Usar hilo dental');
+
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, -450),
+    );
+    await tester.pumpAndSettle();
+    final btnTodosDias = find.text('Todos los días');
+    await tester.ensureVisible(btnTodosDias);
+    await tester.pumpAndSettle();
+    await tester.tap(btnTodosDias);
+    await tester.pumpAndSettle();
+
+    final btnGuardar = find.widgetWithText(FilledButton, 'Guardar Hábito');
+    await tester.ensureVisible(btnGuardar);
+    await tester.pumpAndSettle();
+    await tester.tap(btnGuardar);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Usar hilo dental'), findsOneWidget);
+
+    // 3. Marcar check-in (racha 1 día) y filtrar en Inicio por Higiene dental
+    await tester.tap(find.byTooltip('Marcar hábito'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 día'), findsOneWidget);
+
+    final chipFiltroCustom =
+        find.byKey(const ValueKey<String>('cat_filter_Higiene dental'));
+    await tester.ensureVisible(chipFiltroCustom);
+    await tester.pumpAndSettle();
+    await tester.tap(chipFiltroCustom);
+    await tester.pumpAndSettle();
+    expect(find.text('Usar hilo dental'), findsOneWidget);
+
+    // 4. Eliminar categoría personalizada desde Nuevo Hábito y verificar doble aviso + paso a Otro
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+
+    final chipCustom =
+        find.byKey(const ValueKey<String>('custom_cat_Higiene dental'));
+    await tester.ensureVisible(chipCustom);
+    await tester.pumpAndSettle();
+
+    final btnBorrarChip = find.descendant(
+      of: chipCustom,
+      matching: find.byIcon(Icons.close_rounded),
+    );
+    await tester.tap(btnBorrarChip);
+    await tester.pumpAndSettle();
+
+    expect(find.text('¿Eliminar categoría "Higiene dental"?'), findsOneWidget);
+    expect(
+      find.textContaining('pasará automáticamente a la categoría "Otro"'),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Eliminar y mover a Otro'),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text('CATEGORÍA'), findsOneWidget);
+    expect(
+      find.textContaining('1 hábito pasó a "Otro"'),
+      findsOneWidget,
+    );
+
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    // 5. Verificar que el hábito sigue activo, ahora en 'Otro' y con su racha de 1 día intacta
+    expect(find.text('Usar hilo dental'), findsOneWidget);
+    expect(find.text('1 día'), findsOneWidget);
+
+    final chipOtro = find.byKey(const ValueKey<String>('cat_filter_Otro'));
+    await tester.ensureVisible(chipOtro);
+    await tester.pumpAndSettle();
+    await tester.tap(chipOtro);
+    await tester.pumpAndSettle();
+    expect(find.text('Usar hilo dental'), findsOneWidget);
   });
 }

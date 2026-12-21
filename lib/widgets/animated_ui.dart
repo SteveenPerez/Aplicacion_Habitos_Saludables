@@ -1903,10 +1903,6 @@ class _StreakBurstPainter extends CustomPainter {
 
 class HabitModelCheck {
   static bool esCategoriaConocida(String categoria) {
-    return categoria == 'Hidratación' ||
-        categoria == 'Ejercicio' ||
-        categoria == 'Alimentación' ||
-        categoria == 'Sueño' ||
-        categoria == 'Bienestar Mental';
+    return categoria.trim().isNotEmpty && categoria != 'Recordatorio';
   }
 }

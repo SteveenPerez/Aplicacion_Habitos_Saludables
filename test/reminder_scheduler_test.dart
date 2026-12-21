@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habitos_saludable/main.dart';
+import 'package:habitos_saludable/models/custom_category_model.dart';
 import 'package:habitos_saludable/models/habit_log_model.dart';
 import 'package:habitos_saludable/models/habit_model.dart';
 import 'package:habitos_saludable/providers/auth_provider.dart';
@@ -136,6 +137,36 @@ class _FakeHabitServiceSync implements HabitService {
     }
     _ctrl.add(null);
   }
+
+  @override
+  Stream<List<CustomCategoryModel>> obtenerCategoriasPersonalizadas(
+    String userId,
+  ) =>
+      Stream.value(const []);
+
+  @override
+  Future<CustomCategoryModel> crearCategoriaPersonalizada({
+    required String userId,
+    required String nombre,
+    required String iconoClave,
+    required int colorIndex,
+  }) async {
+    return CustomCategoryModel(
+      id: 'cat_1',
+      userId: userId,
+      nombre: nombre,
+      iconoClave: iconoClave,
+      colorIndex: colorIndex,
+      fechaCreacion: DateTime.now(),
+    );
+  }
+
+  @override
+  Future<int> eliminarCategoriaPersonalizada({
+    required String userId,
+    required CustomCategoryModel categoria,
+  }) async =>
+      0;
 
   @override
   Stream<Map<String, bool>> obtenerLogsPorFecha(String userId, DateTime fecha) =>

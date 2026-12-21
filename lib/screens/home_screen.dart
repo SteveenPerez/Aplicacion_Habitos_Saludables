@@ -318,7 +318,7 @@ class HomeScreen extends StatelessWidget {
                                 onTap: () =>
                                     habitProvider.cambiarFiltroCategoria(null),
                               ),
-                              ...HabitModel.categoriasValidas.map((cat) {
+                              ...habitProvider.categoriasDisponibles.map((cat) {
                                 return Padding(
                                   padding: const EdgeInsets.only(left: 8),
                                   child: _CategoryFilterChip(

@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../l10n/app_strings.dart';
+import '../models/custom_category_model.dart';
 import '../models/habit_model.dart';
 import '../services/habit_service.dart';
 import '../services/notification_service.dart';
 import '../services/stats_calculator.dart';
 import '../services/streak_calculator.dart';
 import '../services/streak_milestone.dart';
+import '../theme/app_theme.dart';
 
 /// Estado de hábitos, check-in diario, rachas y estadísticas (HU-07 a HU-21).
 class HabitProvider extends ChangeNotifier {
@@ -15,11 +18,13 @@ class HabitProvider extends ChangeNotifier {
 
   StreamSubscription<List<HabitModel>>? _habitosSub;
   StreamSubscription<Map<String, bool>>? _logsHoySub;
+  StreamSubscription<List<CustomCategoryModel>>? _categoriasSub;
   final StreamController<StreakMilestoneEvent> _hitosController =
       StreamController<StreakMilestoneEvent>.broadcast();
 
   String? _userId;
   List<HabitModel> _habitosActivos = [];
+  List<CustomCategoryModel> _categoriasPersonalizadas = [];
   Map<String, bool> _logsHoy = {};
   final Set<String> _procesandoCheckIn = {};
   final Map<String, int> _ultimasRachas = {};
@@ -43,6 +48,33 @@ class HabitProvider extends ChangeNotifier {
             notificationService ?? NotificationService.instance;
 
   List<HabitModel> get habitosActivos => _habitosActivos;
+
+  List<CustomCategoryModel> get categoriasPersonalizadas =>
+      _categoriasPersonalizadas;
+
+  /// Orden visual acordado: 5 principales → personalizadas del usuario → `Otro`.
+  List<String> get categoriasDisponibles => [
+        ...HabitModel.categoriasPrincipales,
+        ..._categoriasPersonalizadas.map((c) => c.nombre),
+        HabitModel.categoriaOtro,
+      ];
+
+  bool existeCategoria(String nombre) {
+    final lower = nombre.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+    if (lower.isEmpty) return false;
+    if (categoriasDisponibles.any((c) => c.toLowerCase() == lower)) {
+      return true;
+    }
+    for (final code in AppStrings.idiomasSoportados) {
+      final str = AppStrings.of(code);
+      for (final canonica in HabitModel.categoriasValidas) {
+        if (str.traducirCategoria(canonica).toLowerCase() == lower) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
 
   List<HabitModel> get habitosDeHoy {
     final diaHoy = DateTime.now().weekday;
@@ -106,15 +138,29 @@ class HabitProvider extends ChangeNotifier {
 
     _habitosSub?.cancel();
     _logsHoySub?.cancel();
+    _categoriasSub?.cancel();
 
     _userId = userId;
     _cargandoHabitos = true;
+    _categoriasPersonalizadas = [];
+    AppTheme.sincronizarCategoriasPersonalizadas(const []);
     _ultimasRachas.clear();
     _hitosCelebrados.clear();
     _rachasInicializadas = false;
     _ultimaFechaSyncRachas = null;
     _error = null;
     notifyListeners();
+
+    _categoriasSub = _habitService
+        .obtenerCategoriasPersonalizadas(userId)
+        .listen(
+      (cats) {
+        _categoriasPersonalizadas = cats;
+        AppTheme.sincronizarCategoriasPersonalizadas(cats);
+        notifyListeners();
+      },
+      onError: (_) {},
+    );
 
     _habitosSub = _habitService.obtenerHabitosActivos(userId).listen(
       (habitos) {
@@ -322,6 +368,106 @@ class HabitProvider extends ChangeNotifier {
     }
   }
 
+  Future<int> contarHabitosEnCategoria(String nombreCategoria) async {
+    final uid = _userId;
+    final lower = nombreCategoria.trim().toLowerCase();
+    List<HabitModel> lista =
+        _todosLosHabitos.isNotEmpty ? _todosLosHabitos : _habitosActivos;
+    if (uid != null) {
+      try {
+        lista = await _habitService.obtenerTodosLosHabitos(uid);
+        _todosLosHabitos = lista;
+      } catch (_) {}
+    }
+    return lista
+        .where((h) => h.categoria.trim().toLowerCase() == lower)
+        .length;
+  }
+
+  Future<CustomCategoryModel?> crearCategoriaPersonalizada({
+    required String nombre,
+    required String iconoClave,
+  }) async {
+    final uid = _userId;
+    if (uid == null) return null;
+
+    if (_categoriasPersonalizadas.length >=
+        CustomCategoryModel.maxCategoriasPorUsuario) {
+      _error =
+          'Puedes crear hasta ${CustomCategoryModel.maxCategoriasPorUsuario} categorías personalizadas.';
+      notifyListeners();
+      return null;
+    }
+
+    final normalizada = HabitModel.normalizarCategoria(nombre);
+    if (existeCategoria(normalizada)) {
+      _error = 'Esa categoría ya existe.';
+      notifyListeners();
+      return null;
+    }
+
+    final usados = _categoriasPersonalizadas.map((c) => c.colorIndex).toSet();
+    int colorIndex = _categoriasPersonalizadas.length %
+        CustomCategoryModel.coloresPrimarios.length;
+    for (int i = 0; i < CustomCategoryModel.coloresPrimarios.length; i++) {
+      if (!usados.contains(i)) {
+        colorIndex = i;
+        break;
+      }
+    }
+
+    _error = null;
+    try {
+      final creada = await _habitService.crearCategoriaPersonalizada(
+        userId: uid,
+        nombre: normalizada,
+        iconoClave: iconoClave,
+        colorIndex: colorIndex,
+      );
+      if (!_categoriasPersonalizadas.any((c) => c.id == creada.id)) {
+        _categoriasPersonalizadas = [..._categoriasPersonalizadas, creada];
+        AppTheme.sincronizarCategoriasPersonalizadas(_categoriasPersonalizadas);
+      }
+      notifyListeners();
+      return creada;
+    } catch (e) {
+      _error = _limpiarError(e);
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<int?> eliminarCategoriaPersonalizada(
+    CustomCategoryModel categoria,
+  ) async {
+    final uid = _userId;
+    if (uid == null) return null;
+
+    _error = null;
+    try {
+      final movidos = await _habitService.eliminarCategoriaPersonalizada(
+        userId: uid,
+        categoria: categoria,
+      );
+      _categoriasPersonalizadas = _categoriasPersonalizadas
+          .where((c) => c.id != categoria.id)
+          .toList();
+      AppTheme.sincronizarCategoriasPersonalizadas(_categoriasPersonalizadas);
+      if (_categoriaFiltro != null &&
+          _categoriaFiltro!.trim().toLowerCase() ==
+              categoria.nombre.trim().toLowerCase()) {
+        _categoriaFiltro = null;
+      }
+      await _sincronizarRecordatoriosSeguro();
+      await cargarEstadisticas(dias: _diasEstadisticas);
+      return movidos;
+    } catch (e) {
+      _error = _limpiarError(e);
+      notifyListeners();
+      return null;
+    }
+  }
+
   Future<void> toggleCheckIn(HabitModel habito) async {
     if (_procesandoCheckIn.contains(habito.id)) return;
 
@@ -393,10 +539,14 @@ class HabitProvider extends ChangeNotifier {
   void limpiarEstado() {
     _habitosSub?.cancel();
     _logsHoySub?.cancel();
+    _categoriasSub?.cancel();
     _habitosSub = null;
     _logsHoySub = null;
+    _categoriasSub = null;
     _userId = null;
     _habitosActivos = [];
+    _categoriasPersonalizadas = [];
+    AppTheme.sincronizarCategoriasPersonalizadas(const []);
     _logsHoy = {};
     _procesandoCheckIn.clear();
     _ultimasRachas.clear();
@@ -447,6 +597,7 @@ class HabitProvider extends ChangeNotifier {
   void dispose() {
     _habitosSub?.cancel();
     _logsHoySub?.cancel();
+    _categoriasSub?.cancel();
     if (!_hitosController.isClosed) {
       _hitosController.close();
     }

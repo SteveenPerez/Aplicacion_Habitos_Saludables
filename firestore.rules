@@ -34,8 +34,40 @@ service cloud.firestore {
         'Ejercicio',
         'Alimentación',
         'Sueño',
-        'Bienestar Mental'
-      ];
+        'Bienestar Mental',
+        'Otro'
+      ] || (
+        v is string
+        && v.size() >= 3
+        && v.size() <= 25
+        && !v.matches('.*[<>"{}\\[\\]\\\\^`~|;$*+=].*')
+      );
+    }
+
+    function isValidCustomCategoryData(d, userId) {
+      return d.keys().hasOnly([
+          'userId',
+          'nombre',
+          'iconoClave',
+          'colorIndex',
+          'fechaCreacion'
+        ])
+        && d.keys().hasAll([
+          'userId',
+          'nombre',
+          'iconoClave',
+          'colorIndex',
+          'fechaCreacion'
+        ])
+        && d.userId == userId
+        && isValidCategoria(d.nombre)
+        && d.iconoClave is string
+        && d.iconoClave.size() >= 2
+        && d.iconoClave.size() <= 24
+        && d.colorIndex is int
+        && d.colorIndex >= 0
+        && d.colorIndex <= 15
+        && d.fechaCreacion is timestamp;
     }
 
     function isValidDateIso(v) {
@@ -128,6 +160,13 @@ service cloud.firestore {
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.fechaCreacion == resource.data.fechaCreacion
         && isValidUserData(request.resource.data);
+
+      // Subcoleccion de categorias personalizadas del usuario
+      match /custom_categories/{categoryId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isValidCustomCategoryData(request.resource.data, userId);
+      }
     }
 
     // Coleccion de habitos (habits/{habitId})

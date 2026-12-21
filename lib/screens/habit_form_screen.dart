@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_strings.dart';
+import '../models/custom_category_model.dart';
 import '../models/habit_model.dart';
 import '../providers/habit_provider.dart';
 import '../providers/settings_provider.dart';
@@ -79,7 +80,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
     _descripcionController =
         TextEditingController(text: existente?.descripcion ?? '');
     _categoria = existente != null &&
-            HabitModel.categoriasValidas.contains(existente.categoria)
+            HabitModel.esCategoriaValida(existente.categoria)
         ? existente.categoria
         : HabitModel.categoriasValidas.first;
     _diasSeleccionados = existente != null
@@ -332,6 +333,116 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
       },
     );
     return resultado ?? false;
+  }
+
+  Future<void> _mostrarDialogoCrearCategoria(AppStrings t) async {
+    final habitProvider = context.read<HabitProvider>();
+    if (habitProvider.categoriasPersonalizadas.length >=
+        CustomCategoryModel.maxCategoriasPorUsuario) {
+      GlobalReminderToastHost.mostrarAviso(
+        badge: t.toastErrorBadge,
+        titulo: t.toastErrorTitulo,
+        mensaje: t.errMaxCategorias(CustomCategoryModel.maxCategoriasPorUsuario),
+        icon: Icons.info_outline_rounded,
+        acento: const Color(0xFFF59E0B),
+        duracion: const Duration(seconds: 4),
+      );
+      return;
+    }
+
+    final creada = await showDialog<CustomCategoryModel>(
+      context: context,
+      builder: (_) => _CrearCategoriaDialog(habitProvider: habitProvider),
+    );
+
+    if (creada != null && mounted) {
+      setState(() => _categoria = creada.nombre);
+      GlobalReminderToastHost.mostrarAviso(
+        badge: t.toastCategoriaBadge,
+        titulo: t.categoriaCreadaTitulo,
+        mensaje: creada.nombre,
+        icon: CustomCategoryModel.iconoPorClave(creada.iconoClave),
+        duracion: const Duration(seconds: 4),
+      );
+    }
+  }
+
+  Future<void> _confirmarEliminarCategoria(
+    CustomCategoryModel cat,
+    AppStrings t,
+  ) async {
+    final habitProvider = context.read<HabitProvider>();
+    final afectados = await habitProvider.contarHabitosEnCategoria(cat.nombre);
+    if (!mounted) return;
+
+    final otroLabel = t.traducirCategoria(HabitModel.categoriaOtro);
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(t.confirmarEliminarCategoriaTitulo(cat.nombre)),
+          content: Text(
+            afectados > 0
+                ? t.confirmarEliminarCategoriaConHabitos(
+                    cat.nombre,
+                    afectados,
+                    otroLabel,
+                  )
+                : t.confirmarEliminarCategoriaVacia,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(t.cancelar),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFDC2626),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(
+                afectados > 0
+                    ? t.eliminarYMoverAOtro(otroLabel)
+                    : t.eliminar,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmar != true || !mounted) return;
+
+    final movidos = await habitProvider.eliminarCategoriaPersonalizada(cat);
+    if (!mounted) return;
+
+    if (movidos != null) {
+      if (_categoria.trim().toLowerCase() == cat.nombre.trim().toLowerCase()) {
+        setState(() => _categoria = HabitModel.categoriaOtro);
+      }
+      GlobalReminderToastHost.mostrarAviso(
+        badge: t.toastCategoriaBadge,
+        titulo: t.categoriaEliminadaVacia(cat.nombre),
+        mensaje: movidos > 0
+            ? t.categoriaEliminadaMovidos(cat.nombre, movidos, otroLabel)
+            : t.confirmarEliminarCategoriaVacia,
+        icon: Icons.delete_outline_rounded,
+        acento: movidos > 0 ? const Color(0xFFF59E0B) : AppTheme.neonVerde,
+        duracion: const Duration(seconds: 5),
+      );
+    } else {
+      GlobalReminderToastHost.mostrarAviso(
+        badge: t.toastErrorBadge,
+        titulo: t.toastErrorTitulo,
+        mensaje: t.traducirErrorHabito(
+          habitProvider.error ?? t.errorEliminar,
+        ),
+        icon: Icons.error_outline_rounded,
+        acento: const Color(0xFFEF4444),
+        duracion: const Duration(seconds: 4),
+      );
+    }
   }
 
   @override
@@ -615,42 +726,145 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                               Wrap(
                                 spacing: 8,
                                 runSpacing: 8,
-                                children:
-                                    HabitModel.categoriasValidas.map((cat) {
-                                  final seleccionada = _categoria == cat;
-                                  final colorCat = AppTheme.colorCategoria(cat);
-                                  final fondoCat = AppTheme.fondoCategoria(cat);
-                                  return ChoiceChip(
-                                    selected: seleccionada,
-                                    avatar: Icon(
-                                      AppTheme.iconoCategoria(cat),
-                                      size: 16,
-                                      color: seleccionada
-                                          ? Colors.white
-                                          : (esOscuro
-                                              ? Colors.white70
-                                              : colorCat),
+                                children: [
+                                  ...habitProvider.categoriasDisponibles
+                                      .map((cat) {
+                                    final seleccionada = _categoria == cat;
+                                    final colorCat =
+                                        AppTheme.colorCategoria(cat);
+                                    final fondoCat =
+                                        AppTheme.fondoCategoria(cat);
+                                    CustomCategoryModel? customMatch;
+                                    for (final c in habitProvider
+                                        .categoriasPersonalizadas) {
+                                      if (c.nombre == cat) {
+                                        customMatch = c;
+                                        break;
+                                      }
+                                    }
+
+                                    if (customMatch != null) {
+                                      final customCat = customMatch;
+                                      return InputChip(
+                                        key: ValueKey<String>(
+                                          'custom_cat_${customCat.nombre}',
+                                        ),
+                                        showCheckmark: false,
+                                        selected: seleccionada,
+                                        avatar: Icon(
+                                          AppTheme.iconoCategoria(cat),
+                                          size: 16,
+                                          color: seleccionada
+                                              ? Colors.white
+                                              : (esOscuro
+                                                  ? Colors.white70
+                                                  : colorCat),
+                                        ),
+                                        label: Text(customCat.nombre),
+                                        selectedColor: colorCat,
+                                        backgroundColor: esOscuro
+                                            ? AppTheme.negroCarbon
+                                            : fondoCat.withValues(alpha: 0.55),
+                                        side: BorderSide(
+                                          color: seleccionada
+                                              ? colorCat
+                                              : colorCat.withValues(
+                                                  alpha: 0.35,
+                                                ),
+                                        ),
+                                        labelStyle: TextStyle(
+                                          color: seleccionada
+                                              ? Colors.white
+                                              : textoOsc,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 12.5,
+                                        ),
+                                        deleteIcon: Icon(
+                                          Icons.close_rounded,
+                                          size: 15,
+                                          color: seleccionada
+                                              ? Colors.white
+                                              : textoSec,
+                                        ),
+                                        deleteButtonTooltipMessage:
+                                            t.eliminarCategoriaTooltip,
+                                        onSelected: (_) =>
+                                            setState(() => _categoria = cat),
+                                        onDeleted: () =>
+                                            _confirmarEliminarCategoria(
+                                          customCat,
+                                          t,
+                                        ),
+                                      );
+                                    }
+
+                                    return ChoiceChip(
+                                      showCheckmark: false,
+                                      selected: seleccionada,
+                                      avatar: Icon(
+                                        AppTheme.iconoCategoria(cat),
+                                        size: 16,
+                                        color: seleccionada
+                                            ? Colors.white
+                                            : (esOscuro
+                                                ? Colors.white70
+                                                : colorCat),
+                                      ),
+                                      label: Text(t.traducirCategoria(cat)),
+                                      selectedColor: colorCat,
+                                      backgroundColor: esOscuro
+                                          ? AppTheme.negroCarbon
+                                          : fondoCat.withValues(alpha: 0.55),
+                                      side: BorderSide(
+                                        color: seleccionada
+                                            ? colorCat
+                                            : colorCat.withValues(alpha: 0.35),
+                                      ),
+                                      labelStyle: TextStyle(
+                                        color: seleccionada
+                                            ? Colors.white
+                                            : textoOsc,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 12.5,
+                                      ),
+                                      onSelected: (_) =>
+                                          setState(() => _categoria = cat),
+                                    );
+                                  }),
+                                  ActionChip(
+                                    key: const ValueKey<String>(
+                                      'btn_nueva_categoria',
                                     ),
-                                    label: Text(t.traducirCategoria(cat)),
-                                    selectedColor: colorCat,
+                                    avatar: Icon(
+                                      Icons.add_circle_outline_rounded,
+                                      size: 16,
+                                      color: esOscuro
+                                          ? AppTheme.neonVerde
+                                          : AppTheme.verdeBosque,
+                                    ),
+                                    label: Text(t.nuevaCategoriaBtn),
                                     backgroundColor: esOscuro
                                         ? AppTheme.negroCarbon
-                                        : fondoCat.withValues(alpha: 0.55),
+                                        : AppTheme.verdeSalvia
+                                            .withValues(alpha: 0.65),
                                     side: BorderSide(
-                                      color: seleccionada
-                                          ? colorCat
-                                          : colorCat.withValues(alpha: 0.35),
+                                      color: (esOscuro
+                                              ? AppTheme.neonVerde
+                                              : AppTheme.esmeralda)
+                                          .withValues(alpha: 0.55),
+                                      width: 1.1,
                                     ),
                                     labelStyle: TextStyle(
-                                      color:
-                                          seleccionada ? Colors.white : textoOsc,
-                                      fontWeight: FontWeight.w600,
+                                      color: esOscuro
+                                          ? AppTheme.neonVerde
+                                          : AppTheme.verdeBosque,
+                                      fontWeight: FontWeight.w700,
                                       fontSize: 12.5,
                                     ),
-                                    onSelected: (_) =>
-                                        setState(() => _categoria = cat),
-                                  );
-                                }).toList(),
+                                    onPressed: () =>
+                                        _mostrarDialogoCrearCategoria(t),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -1109,6 +1323,217 @@ class _TodosLosDiasButtonState extends State<_TodosLosDiasButton> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Diálogo para crear una categoría personalizada eligiendo nombre y 1 de 20 íconos.
+class _CrearCategoriaDialog extends StatefulWidget {
+  final HabitProvider habitProvider;
+
+  const _CrearCategoriaDialog({required this.habitProvider});
+
+  @override
+  State<_CrearCategoriaDialog> createState() => _CrearCategoriaDialogState();
+}
+
+class _CrearCategoriaDialogState extends State<_CrearCategoriaDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _nombreCtrl = TextEditingController();
+  String _iconoSeleccionado = CustomCategoryModel.catalogoIconos.first.clave;
+  bool _guardando = false;
+  String? _errorGuardar;
+
+  @override
+  void dispose() {
+    _nombreCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _guardar(AppStrings t) async {
+    if (_guardando) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    setState(() {
+      _guardando = true;
+      _errorGuardar = null;
+    });
+
+    final navigator = Navigator.of(context);
+    final creada = await widget.habitProvider.crearCategoriaPersonalizada(
+      nombre: _nombreCtrl.text,
+      iconoClave: _iconoSeleccionado,
+    );
+
+    if (!mounted) return;
+    if (creada != null) {
+      navigator.pop(creada);
+    } else {
+      setState(() {
+        _guardando = false;
+        _errorGuardar = t.traducirErrorHabito(
+          widget.habitProvider.error ?? t.errCategoriaDuplicada,
+        );
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.watch<SettingsProvider>().textos;
+    final esOscuro = AppTheme.esOscuro(context);
+    final textoOsc = esOscuro ? AppTheme.textoClaro : AppTheme.textoOscuro;
+    final textoSec =
+        esOscuro ? AppTheme.textoSecundarioOscuro : AppTheme.textoSecundario;
+
+    return AlertDialog(
+      title: Text(t.crearCategoriaTitulo),
+      content: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _nombreCtrl,
+                  autofocus: true,
+                  maxLength: 25,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _guardar(t),
+                  decoration: InputDecoration(
+                    labelText: t.nombreCategoriaLabel,
+                    hintText: t.nombreCategoriaHint,
+                    prefixIcon: Icon(
+                      CustomCategoryModel.iconoPorClave(_iconoSeleccionado),
+                    ),
+                  ),
+                  validator: (value) {
+                    final texto = (value ?? '')
+                        .trim()
+                        .replaceAll(RegExp(r'\s+'), ' ');
+                    if (texto.isEmpty) return t.errCategoriaVacia;
+                    if (texto.length < 3 || texto.length > 25) {
+                      return t.errCategoriaLongitud;
+                    }
+                    if (!HabitModel.esCategoriaValida(texto)) {
+                      return t.errCategoriaCaracteres;
+                    }
+                    if (widget.habitProvider.existeCategoria(texto)) {
+                      return t.errCategoriaDuplicada;
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  t.eligeIconoLabel,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: textoSec,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: CustomCategoryModel.catalogoIconos.map((opt) {
+                    final activo = _iconoSeleccionado == opt.clave;
+                    final colorActivo =
+                        esOscuro ? AppTheme.neonVerde : AppTheme.verdeBosque;
+                    return InkWell(
+                      key: ValueKey<String>('icon_opt_${opt.clave}'),
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () =>
+                          setState(() => _iconoSeleccionado = opt.clave),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: activo
+                              ? colorActivo
+                              : (esOscuro
+                                  ? AppTheme.negroCarbon
+                                  : AppTheme.verdeSalvia
+                                      .withValues(alpha: 0.6)),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: activo
+                                ? AppTheme.neonVerde
+                                : (esOscuro
+                                    ? AppTheme.bordeOscuroNeon
+                                    : AppTheme.bordeSuave),
+                            width: activo ? 1.6 : 1.0,
+                          ),
+                          boxShadow: activo
+                              ? [
+                                  BoxShadow(
+                                    color: AppTheme.neonVerde
+                                        .withValues(alpha: 0.35),
+                                    blurRadius: 8,
+                                  ),
+                                ]
+                              : const [],
+                        ),
+                        child: Icon(
+                          opt.icon,
+                          size: 20,
+                          color: activo
+                              ? (esOscuro
+                                  ? AppTheme.fondoObsidiana
+                                  : Colors.white)
+                              : textoOsc,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                if (_errorGuardar != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEE2E2),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      _errorGuardar!,
+                      style: const TextStyle(
+                        color: Color(0xFF991B1B),
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _guardando ? null : () => Navigator.of(context).pop(),
+          child: Text(t.cancelar),
+        ),
+        FilledButton(
+          onPressed: _guardando ? null : () => _guardar(t),
+          child: _guardando
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Text(t.crearBtn),
+        ),
+      ],
     );
   }
 }

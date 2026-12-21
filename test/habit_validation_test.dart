@@ -63,9 +63,29 @@ void main() {
       );
     });
 
-    test('rechaza categoria invalida, dias vacios, fuera de rango o duplicados', () {
+    test('acepta Otro y categorias personalizadas validas, rechaza invalidas', () {
       expect(
         () => HabitService.validarHabito(crearBase(categoria: 'Otro')),
+        returnsNormally,
+      );
+      expect(
+        () => HabitService.validarHabito(crearBase(categoria: 'Higiene dental')),
+        returnsNormally,
+      );
+      expect(
+        () => HabitService.validarHabito(crearBase(categoria: '')),
+        throwsException,
+      );
+      expect(
+        () => HabitService.validarHabito(crearBase(categoria: 'ab')),
+        throwsException,
+      );
+      expect(
+        () => HabitService.validarHabito(crearBase(categoria: 'a' * 26)),
+        throwsException,
+      );
+      expect(
+        () => HabitService.validarHabito(crearBase(categoria: 'Mala<script>')),
         throwsException,
       );
       expect(

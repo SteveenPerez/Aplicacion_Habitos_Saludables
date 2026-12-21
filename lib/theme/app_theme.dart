@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../models/custom_category_model.dart';
 
 /// Paleta orgánica + acentos neón y Modo Oscuro Material Design 3 (SRS Sección 3.3.1).
 class AppTheme {
@@ -396,7 +397,26 @@ class AppTheme {
     );
   }
 
-  /// Icono Material asociado a cada categoría oficial de RF-04.
+  // Registro reactivo en memoria de categorías personalizadas del usuario.
+  static final Map<String, CustomCategoryModel> _categoriasCustom = {};
+
+  static void sincronizarCategoriasPersonalizadas(
+    List<CustomCategoryModel> lista,
+  ) {
+    _categoriasCustom
+      ..clear()
+      ..addEntries(lista.map((c) => MapEntry(c.nombre, c)));
+  }
+
+  static int _colorIndexDeterministico(String categoria) {
+    int sum = 0;
+    for (final unit in categoria.toLowerCase().codeUnits) {
+      sum += unit;
+    }
+    return sum % CustomCategoryModel.coloresPrimarios.length;
+  }
+
+  /// Icono Material asociado a cada categoría oficial (RF-04), Otro o personalizada.
   static IconData iconoCategoria(String categoria) {
     switch (categoria) {
       case 'Hidratación':
@@ -409,12 +429,18 @@ class AppTheme {
         return Icons.bedtime_outlined;
       case 'Bienestar Mental':
         return Icons.self_improvement_outlined;
+      case 'Otro':
+        return Icons.auto_awesome_outlined;
       default:
-        return Icons.spa_outlined;
+        final custom = _categoriasCustom[categoria];
+        if (custom != null) {
+          return CustomCategoryModel.iconoPorClave(custom.iconoClave);
+        }
+        return Icons.label_outline_rounded;
     }
   }
 
-  /// Color principal distintivo por categoría oficial de RF-04.
+  /// Color principal distintivo por categoría oficial, Otro o personalizada.
   static Color colorCategoria(String categoria) {
     switch (categoria) {
       case 'Hidratación':
@@ -427,12 +453,16 @@ class AppTheme {
         return const Color(0xFF4F46E5);
       case 'Bienestar Mental':
         return const Color(0xFF9333EA);
+      case 'Otro':
+        return const Color(0xFF0D9488);
       default:
-        return esmeralda;
+        final custom = _categoriasCustom[categoria];
+        final idx = custom?.colorIndex ?? _colorIndexDeterministico(categoria);
+        return CustomCategoryModel.colorPorIndice(idx);
     }
   }
 
-  /// Color de fondo suave para badges e íconos por categoría oficial de RF-04.
+  /// Color de fondo suave para badges e íconos por categoría oficial, Otro o personalizada.
   static Color fondoCategoria(String categoria) {
     switch (categoria) {
       case 'Hidratación':
@@ -445,8 +475,12 @@ class AppTheme {
         return const Color(0xFFE0E7FF);
       case 'Bienestar Mental':
         return const Color(0xFFF3E8FF);
+      case 'Otro':
+        return const Color(0xFFCCFBF1);
       default:
-        return verdeSalvia;
+        final custom = _categoriasCustom[categoria];
+        final idx = custom?.colorIndex ?? _colorIndexDeterministico(categoria);
+        return CustomCategoryModel.fondoPorIndice(idx);
     }
   }
 }

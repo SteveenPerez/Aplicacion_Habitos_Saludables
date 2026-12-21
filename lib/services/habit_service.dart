@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/custom_category_model.dart';
 import '../models/habit_log_model.dart';
 import '../models/habit_model.dart';
 import 'streak_calculator.dart';
@@ -34,7 +35,7 @@ class HabitService {
         diasUnicos.any((d) => d < 1 || d > 7)) {
       throw Exception('Los días de la semana seleccionados no son válidos.');
     }
-    if (!HabitModel.categoriasValidas.contains(habito.categoria)) {
+    if (!HabitModel.esCategoriaValida(habito.categoria)) {
       throw Exception('La categoría seleccionada no es válida.');
     }
   }
@@ -47,7 +48,7 @@ class HabitService {
       userId: habito.userId,
       titulo: habito.titulo.trim(),
       descripcion: habito.descripcion.trim(),
-      categoria: habito.categoria,
+      categoria: HabitModel.normalizarCategoria(habito.categoria),
       diasSemana: List<int>.from(habito.diasSemana)..sort(),
       horaRecordatorio: habito.horaRecordatorio,
       rachaActual: habito.rachaActual,
@@ -83,7 +84,7 @@ class HabitService {
     await _db.collection('habits').doc(habito.id).update({
       'titulo': habito.titulo.trim(),
       'descripcion': habito.descripcion.trim(),
-      'categoria': habito.categoria,
+      'categoria': HabitModel.normalizarCategoria(habito.categoria),
       'diasSemana': List<int>.from(habito.diasSemana)..sort(),
       'horaRecordatorio': habito.horaRecordatorio,
     });
@@ -125,6 +126,105 @@ class HabitService {
     }
 
     await _db.collection('habits').doc(habitId).delete();
+  }
+
+  /// Escucha en tiempo real las categorías personalizadas del usuario.
+  Stream<List<CustomCategoryModel>> obtenerCategoriasPersonalizadas(
+    String userId,
+  ) {
+    return _db
+        .collection('users')
+        .doc(userId)
+        .collection('custom_categories')
+        .snapshots()
+        .map((snapshot) {
+      final lista = snapshot.docs
+          .map((doc) => CustomCategoryModel.fromMap(doc.data(), doc.id))
+          .toList()
+        ..sort((a, b) => a.fechaCreacion.compareTo(b.fechaCreacion));
+      return lista;
+    });
+  }
+
+  /// Crea una nueva categoría personalizada bajo `users/{userId}/custom_categories`.
+  Future<CustomCategoryModel> crearCategoriaPersonalizada({
+    required String userId,
+    required String nombre,
+    required String iconoClave,
+    required int colorIndex,
+  }) async {
+    final normalizada = HabitModel.normalizarCategoria(nombre);
+    if (normalizada.isEmpty) {
+      throw Exception('Ingresa un nombre para la categoría.');
+    }
+    if (!HabitModel.esCategoriaValida(normalizada)) {
+      throw Exception(
+        'Usa solo letras, números y espacios (mínimo 2 letras).',
+      );
+    }
+    if (HabitModel.categoriasValidas
+        .any((c) => c.toLowerCase() == normalizada.toLowerCase())) {
+      throw Exception('Esa categoría ya existe.');
+    }
+
+    final nueva = CustomCategoryModel(
+      id: '',
+      userId: userId,
+      nombre: normalizada,
+      iconoClave: iconoClave,
+      colorIndex: colorIndex,
+      fechaCreacion: DateTime.now(),
+    );
+
+    final ref = await _db
+        .collection('users')
+        .doc(userId)
+        .collection('custom_categories')
+        .add(nueva.toMap());
+
+    return CustomCategoryModel(
+      id: ref.id,
+      userId: nueva.userId,
+      nombre: nueva.nombre,
+      iconoClave: nueva.iconoClave,
+      colorIndex: nueva.colorIndex,
+      fechaCreacion: nueva.fechaCreacion,
+    );
+  }
+
+  /// Elimina una categoría personalizada y reasigna sus hábitos a `Otro` sin afectar rachas ni historial.
+  Future<int> eliminarCategoriaPersonalizada({
+    required String userId,
+    required CustomCategoryModel categoria,
+  }) async {
+    final todos = await obtenerTodosLosHabitos(userId);
+    final lower = categoria.nombre.trim().toLowerCase();
+    final afectados = todos
+        .where((h) => h.categoria.trim().toLowerCase() == lower)
+        .toList();
+
+    const maxOps = 400;
+    for (int i = 0; i < afectados.length; i += maxOps) {
+      final batch = _db.batch();
+      final fin =
+          (i + maxOps < afectados.length) ? i + maxOps : afectados.length;
+      for (int j = i; j < fin; j++) {
+        batch.update(
+          _db.collection('habits').doc(afectados[j].id),
+          {'categoria': HabitModel.categoriaOtro},
+        );
+      }
+      await batch.commit();
+    }
+
+    await _db
+        .collection('users')
+        .doc(userId)
+        .collection('custom_categories')
+        .doc(categoria.id)
+        .delete();
+
+    return afectados.length;
   }
 
   Stream<Map<String, bool>> obtenerLogsPorFecha(String userId, DateTime fecha) {
