@@ -221,6 +221,16 @@ class _FakeHabitService implements HabitService {
   }
 
   @override
+  Future<void> eliminarHabito(
+    String habitId, {
+    required String userId,
+  }) async {
+    _habitos.removeWhere((h) => h.id == habitId && h.userId == userId);
+    _logs.removeWhere((_, l) => l.habitId == habitId && l.userId == userId);
+    _notificarCambios();
+  }
+
+  @override
   Stream<Map<String, bool>> obtenerLogsPorFecha(
       String userId, DateTime fecha) {
     final fechaStr = formatearFecha(fecha);
@@ -1055,5 +1065,108 @@ void main() {
     await tester.tap(find.text('Español'));
     await tester.pumpAndSettle();
     expect(find.text('Apariencia e Idioma'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Eliminar habito desde menu, mapa de consistencia interactivo y modales traducidos',
+      (WidgetTester tester) async {
+    final fakeAuth = _FakeAuthService();
+    final fakeHabit = _FakeHabitService();
+    final settings = SettingsProvider(cargarGuardado: false);
+
+    final habId = await fakeHabit.crearHabito(
+      HabitModel(
+        id: '',
+        userId: 'uid_prueba_1',
+        titulo: 'Leer 20 minutos',
+        categoria: 'Bienestar Mental',
+        diasSemana: const [1, 2, 3, 4, 5, 6, 7],
+        fechaCreacion: DateTime.now(),
+      ),
+    );
+    await fakeHabit.registrarCheckIn(
+      habito: HabitModel(
+        id: habId,
+        userId: 'uid_prueba_1',
+        titulo: 'Leer 20 minutos',
+        categoria: 'Bienestar Mental',
+        diasSemana: const [1, 2, 3, 4, 5, 6, 7],
+        fechaCreacion: DateTime.now(),
+      ),
+      fecha: DateTime.now(),
+      completado: true,
+    );
+
+    await tester.pumpWidget(
+      HabitosSaludablesApp(
+        authProvider: AuthProvider(authService: fakeAuth, escucharSesion: true),
+        habitProvider: HabitProvider(habitService: fakeHabit),
+        settingsProvider: settings,
+      ),
+    );
+    await fakeAuth.iniciarSesion(
+      email: 'steveen@ejemplo.com',
+      password: 'Clave1234',
+    );
+    await tester.pumpAndSettle();
+
+    // 1. Verificar mapa de consistencia interactivo en Estadisticas
+    await tester.tap(find.text('Estadísticas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Toca un día para ver su detalle'), findsOneWidget);
+    expect(find.textContaining('¡100% cumplido!'), findsOneWidget);
+
+    final ayer = DateTime.now().subtract(const Duration(days: 1));
+    final celdaAyer = find.text('${ayer.day}').first;
+    await tester.ensureVisible(celdaAyer);
+    await tester.pumpAndSettle();
+    await tester.tap(celdaAyer);
+    await tester.pumpAndSettle();
+    expect(find.text('Sin hábitos programados este día'), findsOneWidget);
+
+    // 2. Cambiar a English y verificar modal de Privacidad traducido
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+    final chipEnglish = find.text('English');
+    await tester.ensureVisible(chipEnglish);
+    await tester.pumpAndSettle();
+    await tester.tap(chipEnglish);
+    await tester.pumpAndSettle();
+
+    final cardPrivacidad = find.text('Privacy & Secure Storage');
+    await tester.ensureVisible(cardPrivacidad);
+    await tester.pumpAndSettle();
+    await tester.tap(cardPrivacidad);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Secure authentication (RNF-03)'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Got it'));
+    await tester.pumpAndSettle();
+
+    // Volver a Español y regresar a Inicio
+    final chipEs = find.text('Español');
+    await tester.ensureVisible(chipEs);
+    await tester.pumpAndSettle();
+    await tester.tap(chipEs);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Inicio'));
+    await tester.pumpAndSettle();
+    expect(find.text('Leer 20 minutos'), findsOneWidget);
+
+    // 3. Eliminar habito desde el menu de HabitCard
+    await tester.tap(find.byIcon(Icons.more_horiz));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eliminar'));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Eliminar hábito?'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Eliminar'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text('Leer 20 minutos'), findsOneWidget); // visible en el toast
+    expect(find.text('ELIMINADO'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.text('Leer 20 minutos'), findsNothing);
   });
 }

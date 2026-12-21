@@ -110,6 +110,15 @@ class _FakeHabitServiceSync implements HabitService {
   }
 
   @override
+  Future<void> eliminarHabito(
+    String habitId, {
+    required String userId,
+  }) async {
+    _habitos.removeWhere((h) => h.id == habitId && h.userId == userId);
+    _ctrl.add(null);
+  }
+
+  @override
   Stream<Map<String, bool>> obtenerLogsPorFecha(String userId, DateTime fecha) =>
       Stream.value(const {});
 

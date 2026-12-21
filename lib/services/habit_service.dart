@@ -95,6 +95,32 @@ class HabitService {
     });
   }
 
+  /// Elimina permanentemente un hábito y todos sus registros diarios en lotes de hasta 400.
+  Future<void> eliminarHabito(
+    String habitId, {
+    required String userId,
+  }) async {
+    final logsSnap = await _db
+        .collection('habit_logs')
+        .where('userId', isEqualTo: userId)
+        .where('habitId', isEqualTo: habitId)
+        .get();
+
+    const maxOps = 400;
+    final refs = logsSnap.docs.map((doc) => doc.reference).toList();
+
+    for (int i = 0; i < refs.length; i += maxOps) {
+      final batch = _db.batch();
+      final fin = (i + maxOps < refs.length) ? i + maxOps : refs.length;
+      for (int j = i; j < fin; j++) {
+        batch.delete(refs[j]);
+      }
+      await batch.commit();
+    }
+
+    await _db.collection('habits').doc(habitId).delete();
+  }
+
   Stream<Map<String, bool>> obtenerLogsPorFecha(String userId, DateTime fecha) {
     final fechaStr = formatearFecha(fecha);
     return _db

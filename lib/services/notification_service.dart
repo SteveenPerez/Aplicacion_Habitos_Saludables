@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import '../l10n/app_strings.dart';
 import '../models/habit_model.dart';
 import 'reminder_scheduler.dart';
 import 'web_notification_bridge.dart';
@@ -34,9 +35,6 @@ class NotificationService {
   static final NotificationService instance = NotificationService();
 
   static const String _channelId = 'habitos_recordatorios';
-  static const String _channelName = 'Recordatorios de hábitos';
-  static const String _channelDesc =
-      'Avisos diarios programados para tus hábitos saludables.';
 
   final bool modoPrueba;
   final FlutterLocalNotificationsPlugin _plugin =
@@ -44,12 +42,20 @@ class NotificationService {
   final StreamController<HabitReminderEvent> _recordatoriosController =
       StreamController<HabitReminderEvent>.broadcast();
 
+  String _codigoIdioma = 'es';
   bool _inicializado = false;
   bool _tzInicializado = false;
   Timer? _webTimer;
   List<HabitModel> _habitosActivos = const [];
   Map<String, bool> _logsHoy = const {};
   final Set<String> _disparados = {};
+
+  /// Sincroniza el idioma usado en las notificaciones locales y del navegador.
+  void configurarIdioma(String codigo) {
+    if (AppStrings.idiomasSoportados.contains(codigo)) {
+      _codigoIdioma = codigo;
+    }
+  }
 
   Stream<HabitReminderEvent> get recordatoriosEnVivo =>
       _recordatoriosController.stream;
@@ -70,11 +76,12 @@ class NotificationService {
 
         final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>();
+        final t = AppStrings.of(_codigoIdioma);
         await androidPlugin?.createNotificationChannel(
-          const AndroidNotificationChannel(
+          AndroidNotificationChannel(
             _channelId,
-            _channelName,
-            description: _channelDesc,
+            t.notifCanalNombre,
+            description: t.notifCanalDescripcion,
             importance: Importance.high,
           ),
         );
@@ -202,17 +209,18 @@ class NotificationService {
       return;
     }
 
+    final t = AppStrings.of(_codigoIdioma);
     for (final habito in _habitosActivos) {
       if (!habito.estadoActivo) continue;
       final parsed = ReminderScheduler.parsearHora(habito.horaRecordatorio);
       if (parsed == null) continue;
 
-      final mensaje = '⏰ Es hora de tu hábito: ${habito.titulo}';
+      final mensaje = t.horaDeTuHabito(habito.titulo);
       final details = NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
-          _channelName,
-          channelDescription: _channelDesc,
+          t.notifCanalNombre,
+          channelDescription: t.notifCanalDescripcion,
           importance: Importance.high,
           priority: Priority.high,
           icon: '@mipmap/ic_launcher',
@@ -221,8 +229,9 @@ class NotificationService {
           enableVibration: true,
           styleInformation: BigTextStyleInformation(
             mensaje,
-            contentTitle: 'Hábitos Saludables • ${habito.categoria}',
-            summaryText: habito.horaRecordatorio ?? 'Recordatorio diario',
+            contentTitle:
+                '${t.appTitle} • ${t.traducirCategoria(habito.categoria)}',
+            summaryText: habito.horaRecordatorio ?? t.recordatorioDiario,
           ),
         ),
       );
@@ -235,7 +244,7 @@ class NotificationService {
         try {
           await _plugin.zonedSchedule(
             id,
-            'Hábitos Saludables',
+            t.appTitle,
             mensaje,
             fechaTz,
             details,
@@ -248,7 +257,7 @@ class NotificationService {
           try {
             await _plugin.zonedSchedule(
               id,
-              'Hábitos Saludables',
+              t.appTitle,
               mensaje,
               fechaTz,
               details,
@@ -294,9 +303,10 @@ class NotificationService {
       _disparados.add(ReminderScheduler.claveDisparo(habito.id, ahora));
 
       if (kIsWeb && !modoPrueba) {
+        final t = AppStrings.of(_codigoIdioma);
         showWebNotification(
-          title: 'Hábitos Saludables',
-          body: '⏰ Es hora de tu hábito: ${habito.titulo}',
+          title: t.appTitle,
+          body: t.horaDeTuHabito(habito.titulo),
         );
       }
 
@@ -326,10 +336,11 @@ class NotificationService {
       try {
         await inicializar();
         await solicitarPermisos();
+        final t = AppStrings.of(_codigoIdioma);
         final androidDetails = AndroidNotificationDetails(
           _channelId,
-          _channelName,
-          channelDescription: _channelDesc,
+          t.notifCanalNombre,
+          channelDescription: t.notifCanalDescripcion,
           importance: Importance.high,
           priority: Priority.high,
           icon: '@mipmap/ic_launcher',
@@ -339,7 +350,7 @@ class NotificationService {
           styleInformation: BigTextStyleInformation(
             cuerpo,
             contentTitle: titulo,
-            summaryText: hora.isNotEmpty ? hora : 'Recordatorio',
+            summaryText: hora.isNotEmpty ? hora : t.recordatorioDiario,
           ),
         );
         await _plugin.show(

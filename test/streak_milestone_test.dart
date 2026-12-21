@@ -58,6 +58,12 @@ class _SpyHabitServiceSync implements HabitService {
   Future<void> archivarHabito(String habitId) async {}
 
   @override
+  Future<void> eliminarHabito(
+    String habitId, {
+    required String userId,
+  }) async {}
+
+  @override
   Stream<List<HabitModel>> obtenerHabitosDeHoy(String userId) =>
       _habitosCtrl.stream;
 

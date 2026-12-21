@@ -16,6 +16,7 @@ class HabitCard extends StatefulWidget {
   final VoidCallback? onToggleCheckIn;
   final VoidCallback onEditar;
   final VoidCallback onArchivar;
+  final VoidCallback? onEliminar;
 
   const HabitCard({
     super.key,
@@ -26,6 +27,7 @@ class HabitCard extends StatefulWidget {
     required this.onToggleCheckIn,
     required this.onEditar,
     required this.onArchivar,
+    this.onEliminar,
   });
 
   @override
@@ -369,30 +371,58 @@ class _HabitCardState extends State<HabitCard> {
                           widget.onEditar();
                         } else if (opcion == 'archivar') {
                           widget.onArchivar();
+                        } else if (opcion == 'eliminar') {
+                          widget.onEliminar?.call();
                         }
                       },
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                          value: 'editar',
-                          child: Row(
-                            children: [
-                              const Icon(Icons.edit_outlined, size: 18),
-                              const SizedBox(width: 8),
-                              Text(t.editar),
-                            ],
+                      itemBuilder: (_) {
+                        final colorEliminar = esOscuro
+                            ? const Color(0xFFF87171)
+                            : const Color(0xFFDC2626);
+                        return [
+                          PopupMenuItem(
+                            value: 'editar',
+                            child: Row(
+                              children: [
+                                const Icon(Icons.edit_outlined, size: 18),
+                                const SizedBox(width: 8),
+                                Text(t.editar),
+                              ],
+                            ),
                           ),
-                        ),
-                        PopupMenuItem(
-                          value: 'archivar',
-                          child: Row(
-                            children: [
-                              const Icon(Icons.archive_outlined, size: 18),
-                              const SizedBox(width: 8),
-                              Text(t.archivar),
-                            ],
+                          PopupMenuItem(
+                            value: 'archivar',
+                            child: Row(
+                              children: [
+                                const Icon(Icons.archive_outlined, size: 18),
+                                const SizedBox(width: 8),
+                                Text(t.archivar),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                          if (widget.onEliminar != null)
+                            PopupMenuItem(
+                              value: 'eliminar',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.delete_outline_rounded,
+                                    size: 18,
+                                    color: colorEliminar,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    t.eliminar,
+                                    style: TextStyle(
+                                      color: colorEliminar,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ];
+                      },
                     ),
                   ],
                 ),

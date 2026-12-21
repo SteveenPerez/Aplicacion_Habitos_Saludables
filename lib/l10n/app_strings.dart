@@ -1196,4 +1196,254 @@ class AppStrings {
         return mensaje;
     }
   }
+
+  // Modales legales e informativos (Punto 2)
+  String get terminosModalContenido => _pick(
+        '1. Uso de la aplicación\n'
+            'Hábitos Saludables es una herramienta personal de seguimiento diario. La información registrada tiene fines organizativos y de bienestar, y no sustituye asesoría médica o profesional.\n\n'
+            '2. Cuenta y seguridad\n'
+            'Eres responsable de mantener la confidencialidad de tu correo y contraseña (mínimo 6 caracteres). Tus credenciales se gestionan mediante Firebase Authentication.\n\n'
+            '3. Privacidad y datos\n'
+            'Tus hábitos y registros diarios se almacenan de forma privada en Cloud Firestore bajo reglas de aislamiento por propietario (firestore.rules). Al archivar un hábito se conserva tu historial estadístico.',
+        '1. Use of the application\n'
+            'Healthy Habits is a personal daily tracking tool. Recorded information is for organizational and wellness purposes and does not replace medical or professional advice.\n\n'
+            '2. Account and security\n'
+            'You are responsible for keeping your email and password (minimum 6 characters) confidential. Your credentials are managed via Firebase Authentication.\n\n'
+            '3. Privacy and data\n'
+            'Your habits and daily logs are stored privately in Cloud Firestore under owner-isolation rules (firestore.rules). Archiving a habit preserves your statistical history.',
+        '1. Uso do aplicativo\n'
+            'Hábitos Saudáveis é uma ferramenta pessoal de acompanhamento diário. As informações registradas têm fins organizacionais e de bem-estar e não substituem aconselhamento médico ou profissional.\n\n'
+            '2. Conta e segurança\n'
+            'Você é responsável por manter a confidencialidade do seu e-mail e senha (mínimo 6 caracteres). Suas credenciais são gerenciadas pelo Firebase Authentication.\n\n'
+            '3. Privacidade e dados\n'
+            'Seus hábitos e registros diários são armazenados de forma privada no Cloud Firestore sob regras de isolamento por proprietário (firestore.rules). Ao arquivar um hábito, seu histórico estatístico é mantido.',
+        '1. Utilisation de l\'application\n'
+            'Habitudes Saines est un outil personnel de suivi quotidien. Les informations enregistrées ont des fins d\'organisation et de bien-être et ne remplacent pas un avis médical ou professionnel.\n\n'
+            '2. Compte et sécurité\n'
+            'Vous êtes responsable de la confidentialité de votre e-mail et mot de passe (minimum 6 caractères). Vos identifiants sont gérés via Firebase Authentication.\n\n'
+            '3. Confidentialité et données\n'
+            'Vos habitudes et journaux quotidiens sont stockés en privé dans Cloud Firestore avec des règles d\'isolation par propriétaire (firestore.rules). Archiver une habitude conserve votre historique statistique.',
+      );
+
+  String get privacidadModalContenido => _pick(
+        '• Autenticación segura (RNF-03):\n'
+            'Tus credenciales se gestionan exclusivamente con Firebase Authentication; nunca se guardan contraseñas en texto plano.\n\n'
+            '• Aislamiento por propietario (RNF-02 / firestore.rules):\n'
+            'Cada lectura o escritura en users, habits y habit_logs valida que tu UID autenticado coincida con el propietario del documento.\n\n'
+            '• Modo offline y sincronización (RNF-05):\n'
+            'Cloud Firestore mantiene una caché local cifrada por el dispositivo para registrar check-ins sin conexión y sincronizar al reconectar.\n\n'
+            '• Comunicación cifrada:\n'
+            'Todo el tráfico viaja sobre canales HTTPS / TLS 1.2+.',
+        '• Secure authentication (RNF-03):\n'
+            'Your credentials are managed exclusively by Firebase Authentication; passwords are never stored in plain text.\n\n'
+            '• Owner isolation (RNF-02 / firestore.rules):\n'
+            'Every read or write to users, habits, and habit_logs validates that your authenticated UID matches the document owner.\n\n'
+            '• Offline mode and sync (RNF-05):\n'
+            'Cloud Firestore keeps an encrypted local cache on your device to record check-ins offline and sync when back online.\n\n'
+            '• Encrypted communication:\n'
+            'All traffic travels over HTTPS / TLS 1.2+.',
+        '• Autenticação segura (RNF-03):\n'
+            'Suas credenciais são gerenciadas exclusivamente pelo Firebase Authentication; senhas nunca são salvas em texto puro.\n\n'
+            '• Isolamento por proprietário (RNF-02 / firestore.rules):\n'
+            'Cada leitura ou escrita em users, habits e habit_logs valida se seu UID autenticado corresponde ao proprietário do documento.\n\n'
+            '• Modo offline e sincronização (RNF-05):\n'
+            'O Cloud Firestore mantém um cache local criptografado no dispositivo para registrar check-ins sem internet e sincronizar ao reconectar.\n\n'
+            '• Comunicação criptografada:\n'
+            'Todo o tráfego viaja por canais HTTPS / TLS 1.2+.',
+        '• Authentification sécurisée (RNF-03) :\n'
+            'Vos identifiants sont gérés exclusivement par Firebase Authentication ; aucun mot de passe n\'est stocké en clair.\n\n'
+            '• Isolation par propriétaire (RNF-02 / firestore.rules) :\n'
+            'Chaque lecture ou écriture dans users, habits et habit_logs vérifie que votre UID authentifié correspond au propriétaire du document.\n\n'
+            '• Mode hors ligne et synchronisation (RNF-05) :\n'
+            'Cloud Firestore conserve un cache local chiffré pour enregistrer les validations hors ligne et synchroniser à la reconnexion.\n\n'
+            '• Communication chiffrée :\n'
+            'Tout le trafic transite par HTTPS / TLS 1.2+.',
+      );
+
+  String get acercaDeModalContenido => _pick(
+        'Aplicación de Hábitos Saludables — v1.0 MVP\n\n'
+            '• Proyecto asignado: #23 (Nivel Avanzado)\n'
+            '• Programa: Tecnólogo en Análisis y Desarrollo de Software (ADSO) — SENA\n'
+            '• Ficha: 3407799\n'
+            '• Autor: Steveen Pérez Polania\n'
+            '• Stack tecnológico: Flutter (Dart), Material Design 3, Provider, fl_chart, Firebase Authentication y Cloud Firestore.',
+        'Healthy Habits App — v1.0 MVP\n\n'
+            '• Assigned project: #23 (Advanced Level)\n'
+            '• Program: Software Analysis & Development (ADSO) — SENA\n'
+            '• Ficha: 3407799\n'
+            '• Author: Steveen Pérez Polania\n'
+            '• Tech stack: Flutter (Dart), Material Design 3, Provider, fl_chart, Firebase Authentication, and Cloud Firestore.',
+        'Aplicativo de Hábitos Saudáveis — v1.0 MVP\n\n'
+            '• Projeto atribuído: #23 (Nível Avançado)\n'
+            '• Programa: Análise e Desenvolvimento de Software (ADSO) — SENA\n'
+            '• Ficha: 3407799\n'
+            '• Autor: Steveen Pérez Polania\n'
+            '• Stack tecnológica: Flutter (Dart), Material Design 3, Provider, fl_chart, Firebase Authentication e Cloud Firestore.',
+        'Application Habitudes Saines — v1.0 MVP\n\n'
+            '• Projet assigné : #23 (Niveau Avancé)\n'
+            '• Programme : Analyse et Développement Logiciel (ADSO) — SENA\n'
+            '• Ficha: 3407799\n'
+            '• Auteur : Steveen Pérez Polania\n'
+            '• Stack technique : Flutter (Dart), Material Design 3, Provider, fl_chart, Firebase Authentication et Cloud Firestore.',
+      );
+
+  // Etiquetas de avatares predefinidos
+  String traducirAvatarPreset(String clave) {
+    switch (clave) {
+      case 'preset:leaf':
+        return _pick('Hoja', 'Leaf', 'Folha', 'Feuille');
+      case 'preset:water':
+        return _pick('Agua', 'Water', 'Água', 'Eau');
+      case 'preset:run':
+        return _pick('Energía', 'Energy', 'Energia', 'Énergie');
+      case 'preset:moon':
+        return _pick('Sueño', 'Sleep', 'Sono', 'Sommeil');
+      case 'preset:sun':
+        return _pick('Sol', 'Sun', 'Sol', 'Soleil');
+      case 'preset:heart':
+        return _pick('Bienestar', 'Wellness', 'Bem-estar', 'Bien-être');
+      default:
+        return clave;
+    }
+  }
+
+  // Canal de notificaciones del sistema
+  String get notifCanalNombre => _pick(
+        'Recordatorios de hábitos',
+        'Habit reminders',
+        'Lembretes de hábitos',
+        'Rappels d\'habitudes',
+      );
+  String get notifCanalDescripcion => _pick(
+        'Avisos diarios programados para tus hábitos saludables.',
+        'Daily scheduled alerts for your healthy habits.',
+        'Avisos diários programados para seus hábitos saudáveis.',
+        'Alertes quotidiennes programmées pour vos habitudes saines.',
+      );
+
+  String traducirErrorHabito(String mensaje) {
+    if (codigo == 'es') return mensaje;
+    switch (mensaje) {
+      case 'El título del hábito es obligatorio.':
+        return errTituloObligatorio;
+      case 'El título debe tener al menos 3 caracteres.':
+        return errTituloCorto;
+      case 'El título no puede superar los 50 caracteres.':
+        return _pick(
+          mensaje,
+          'Title cannot exceed 50 characters.',
+          'O título não pode ultrapassar 50 caracteres.',
+          'Le titre ne peut pas dépasser 50 caractères.',
+        );
+      case 'La descripción no puede superar los 200 caracteres.':
+        return _pick(
+          mensaje,
+          'Description cannot exceed 200 characters.',
+          'A descrição não pode ultrapassar 200 caracteres.',
+          'La description ne peut pas dépasser 200 caractères.',
+        );
+      case 'Debes seleccionar al menos un día de la semana.':
+        return errDiasVacio;
+      case 'Los días de la semana seleccionados no son válidos.':
+        return _pick(
+          mensaje,
+          'The selected days of the week are invalid.',
+          'Os dias da semana selecionados não são válidos.',
+          'Les jours de la semaine sélectionnés ne sont pas valides.',
+        );
+      case 'La categoría seleccionada no es válida.':
+        return _pick(
+          mensaje,
+          'The selected category is invalid.',
+          'A categoria selecionada não é válida.',
+          'La catégorie sélectionnée n\'est pas valide.',
+        );
+      case 'Ya tienes un hábito activo con ese título.':
+        return errTituloDuplicado;
+      default:
+        return mensaje;
+    }
+  }
+
+  // Eliminar hábito permanentemente
+  String get eliminar =>
+      _pick('Eliminar', 'Delete', 'Excluir', 'Supprimer');
+  String get eliminarHabito => _pick(
+        'Eliminar hábito',
+        'Delete habit',
+        'Excluir hábito',
+        'Supprimer l\'habitude',
+      );
+  String get confirmarEliminarTitulo => _pick(
+        '¿Eliminar hábito?',
+        'Delete habit?',
+        'Excluir hábito?',
+        'Supprimer l\'habitude ?',
+      );
+  String confirmarEliminarContenido(String titulo) => _pick(
+        'El hábito "$titulo" y todo su historial de registros se eliminarán permanentemente. Si prefieres conservar tus estadísticas, usa Archivar.',
+        'The habit "$titulo" and all of its log history will be permanently deleted. If you prefer to keep your stats, use Archive instead.',
+        'O hábito "$titulo" e todo o seu histórico de registros serão excluídos permanentemente. Se preferir manter suas estatísticas, use Arquivar.',
+        'L\'habitude "$titulo" et tout son historique seront supprimés définitivement. Si vous préférez conserver vos statistiques, utilisez Archiver.',
+      );
+  String get toastEliminadoBadge =>
+      _pick('ELIMINADO', 'DELETED', 'EXCLUÍDO', 'SUPPRIMÉ');
+  String get habitoEliminado => _pick(
+        'Hábito eliminado permanentemente.',
+        'Habit permanently deleted.',
+        'Hábito excluído permanentemente.',
+        'Habitude supprimée définitivement.',
+      );
+  String get errorEliminar => _pick(
+        'No se pudo eliminar el hábito.',
+        'Could not delete the habit.',
+        'Não foi possível excluir o hábito.',
+        'Impossible de supprimer l\'habitude.',
+      );
+
+  // Mapa de consistencia interactivo
+  List<String> get mesesCortos {
+    switch (codigo) {
+      case 'en':
+        return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      case 'pt':
+        return ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+      case 'fr':
+        return ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'];
+      case 'es':
+      default:
+        return ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    }
+  }
+
+  String formatearFechaCortaMapa(DateTime fecha, {required bool esHoy}) {
+    final diaSemana = diasSemanaCompletos[fecha.weekday - 1];
+    final mes = mesesCortos[fecha.month - 1];
+    final base = codigo == 'en'
+        ? '$diaSemana, $mes ${fecha.day}'
+        : codigo == 'fr'
+            ? '$diaSemana ${fecha.day} $mes'
+            : '$diaSemana, ${fecha.day} $mes';
+    if (!esHoy) return base;
+    return '$base • $filtroHoy';
+  }
+
+  String get mapaTocaDiaHint => _pick(
+        'Toca un día para ver su detalle',
+        'Tap a day to view details',
+        'Toque em um dia para ver detalhes',
+        'Appuyez sur un jour pour voir le détail',
+      );
+  String get mapaSinProgramadosDia => _pick(
+        'Sin hábitos programados este día',
+        'No habits scheduled this day',
+        'Sem hábitos programados neste dia',
+        'Aucune habitude prévue ce jour',
+      );
+  String get mapaDiaPerfecto => _pick(
+        '¡100% cumplido!',
+        '100% completed!',
+        '100% concluído!',
+        '100 % accompli !',
+      );
 }

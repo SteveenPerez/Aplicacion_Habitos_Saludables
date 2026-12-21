@@ -48,9 +48,58 @@ class HomeScreen extends StatelessWidget {
         GlobalReminderToastHost.mostrarAviso(
           badge: ok ? t.toastArchivadoBadge : t.toastErrorBadge,
           titulo: ok ? t.habitoArchivado : t.toastErrorTitulo,
-          mensaje: ok ? habito.titulo : (habitProvider.error ?? t.errorArchivar),
+          mensaje: ok
+              ? habito.titulo
+              : t.traducirErrorHabito(habitProvider.error ?? t.errorArchivar),
           icon: ok ? Icons.archive_rounded : Icons.error_outline_rounded,
           acento: ok ? AppTheme.neonVerde : const Color(0xFFEF4444),
+          duracion: const Duration(seconds: 4),
+        );
+      }
+    }
+  }
+
+  Future<void> _confirmarEliminacion(
+    BuildContext context,
+    HabitProvider habitProvider,
+    HabitModel habito,
+    AppStrings t,
+  ) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(t.confirmarEliminarTitulo),
+          content: Text(t.confirmarEliminarContenido(habito.titulo)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(t.cancelar),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFDC2626),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(t.eliminar),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmar == true && context.mounted) {
+      final ok = await habitProvider.eliminarHabito(habito.id);
+      if (context.mounted) {
+        GlobalReminderToastHost.mostrarAviso(
+          badge: ok ? t.toastEliminadoBadge : t.toastErrorBadge,
+          titulo: ok ? t.habitoEliminado : t.toastErrorTitulo,
+          mensaje: ok
+              ? habito.titulo
+              : t.traducirErrorHabito(habitProvider.error ?? t.errorEliminar),
+          icon: ok ? Icons.delete_outline_rounded : Icons.error_outline_rounded,
+          acento: ok ? const Color(0xFFF59E0B) : const Color(0xFFEF4444),
           duracion: const Duration(seconds: 4),
         );
       }
@@ -105,6 +154,12 @@ class HomeScreen extends StatelessWidget {
                 );
               },
               onArchivar: () => _confirmarArchivado(
+                context,
+                habitProvider,
+                habito,
+                t,
+              ),
+              onEliminar: () => _confirmarEliminacion(
                 context,
                 habitProvider,
                 habito,
@@ -254,7 +309,7 @@ class HomeScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          habitProvider.error!,
+                          t.traducirErrorHabito(habitProvider.error!),
                           style: const TextStyle(
                             color: Color(0xFF991B1B),
                             fontSize: 13,

@@ -240,7 +240,70 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
       GlobalReminderToastHost.mostrarAviso(
         badge: t.toastErrorBadge,
         titulo: t.toastErrorTitulo,
-        mensaje: habitProvider.error ?? t.errGuardarHabito,
+        mensaje: t.traducirErrorHabito(
+          habitProvider.error ?? t.errGuardarHabito,
+        ),
+        icon: Icons.error_outline_rounded,
+        acento: const Color(0xFFEF4444),
+        duracion: const Duration(seconds: 4),
+      );
+    }
+  }
+
+  Future<void> _confirmarYEliminar(AppStrings t) async {
+    final existente = widget.habitoExistente;
+    if (existente == null || _guardando) return;
+
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(t.confirmarEliminarTitulo),
+          content: Text(t.confirmarEliminarContenido(existente.titulo)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(t.cancelar),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFDC2626),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(t.eliminar),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmar != true || !mounted) return;
+
+    setState(() => _guardando = true);
+    final habitProvider = context.read<HabitProvider>();
+    final ok = await habitProvider.eliminarHabito(existente.id);
+    if (!mounted) return;
+    setState(() => _guardando = false);
+
+    if (ok) {
+      setState(() => _permitirSalida = true);
+      GlobalReminderToastHost.mostrarAviso(
+        badge: t.toastEliminadoBadge,
+        titulo: t.habitoEliminado,
+        mensaje: existente.titulo,
+        icon: Icons.delete_outline_rounded,
+        acento: const Color(0xFFF59E0B),
+        duracion: const Duration(seconds: 4),
+      );
+      Navigator.of(context).pop(true);
+    } else {
+      GlobalReminderToastHost.mostrarAviso(
+        badge: t.toastErrorBadge,
+        titulo: t.toastErrorTitulo,
+        mensaje: t.traducirErrorHabito(
+          habitProvider.error ?? t.errorEliminar,
+        ),
         icon: Icons.error_outline_rounded,
         acento: const Color(0xFFEF4444),
         duracion: const Duration(seconds: 4),
@@ -306,6 +369,17 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
           title: Text(
             _esEdicion ? t.editarHabitoTitulo : t.nuevoHabitoTitulo,
           ),
+          actions: [
+            if (_esEdicion)
+              IconButton(
+                tooltip: t.eliminarHabito,
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: Color(0xFFF87171),
+                ),
+                onPressed: _guardando ? null : () => _confirmarYEliminar(t),
+              ),
+          ],
         ),
       body: OrganicGlowBackground(
         child: SafeArea(
@@ -906,6 +980,30 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                           ),
                         ),
                       ),
+                      if (_esEdicion) ...[
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48),
+                            foregroundColor: esOscuro
+                                ? const Color(0xFFF87171)
+                                : const Color(0xFFDC2626),
+                            side: BorderSide(
+                              color: (esOscuro
+                                      ? const Color(0xFFF87171)
+                                      : const Color(0xFFDC2626))
+                                  .withValues(alpha: 0.55),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed:
+                              _guardando ? null : () => _confirmarYEliminar(t),
+                          icon: const Icon(Icons.delete_outline_rounded),
+                          label: Text(t.eliminarHabito),
+                        ),
+                      ],
                     ],
                   ),
                 ),

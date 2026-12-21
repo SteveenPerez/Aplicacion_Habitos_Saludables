@@ -343,21 +343,14 @@ class ProfileScreen extends StatelessWidget {
       builder: (dialogContext) {
         return AlertDialog(
           title: Text(t.privacidadTitulo),
-          content: const SingleChildScrollView(
+          content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '• Autenticación segura (RNF-03):\n'
-                  'Tus credenciales se gestionan exclusivamente con Firebase Authentication; nunca se guardan contraseñas en texto plano.\n\n'
-                  '• Aislamiento por propietario (RNF-02 / firestore.rules):\n'
-                  'Cada lectura o escritura en users, habits y habit_logs valida que tu UID autenticado coincida con el propietario del documento.\n\n'
-                  '• Modo offline y sincronización (RNF-05):\n'
-                  'Cloud Firestore mantiene una caché local cifrada por el dispositivo para registrar check-ins sin conexión y sincronizar al reconectar.\n\n'
-                  '• Comunicación cifrada:\n'
-                  'Todo el tráfico viaja sobre canales HTTPS / TLS 1.2+.',
-                  style: TextStyle(fontSize: 13.5, height: 1.4),
+                  t.privacidadModalContenido,
+                  style: const TextStyle(fontSize: 13.5, height: 1.4),
                 ),
               ],
             ),
@@ -382,19 +375,14 @@ class ProfileScreen extends StatelessWidget {
       builder: (dialogContext) {
         return AlertDialog(
           title: Text(t.acercaDeTitulo),
-          content: const SingleChildScrollView(
+          content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Aplicación de Hábitos Saludables — v1.0 MVP\n\n'
-                  '• Proyecto asignado: #23 (Nivel Avanzado)\n'
-                  '• Programa: Tecnólogo en Análisis y Desarrollo de Software (ADSO) — SENA\n'
-                  '• Ficha: 3407799\n'
-                  '• Autor: Steveen Pérez Polania\n'
-                  '• Stack tecnológico: Flutter (Dart), Material Design 3, Provider, fl_chart, Firebase Authentication y Cloud Firestore.',
-                  style: TextStyle(fontSize: 13.5, height: 1.45),
+                  t.acercaDeModalContenido,
+                  style: const TextStyle(fontSize: 13.5, height: 1.45),
                 ),
               ],
             ),
@@ -419,19 +407,14 @@ class ProfileScreen extends StatelessWidget {
       builder: (dialogContext) {
         return AlertDialog(
           title: Text(t.terminosYCondiciones),
-          content: const SingleChildScrollView(
+          content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '1. Uso de la aplicación\n'
-                  'Hábitos Saludables es una herramienta personal de seguimiento diario. La información registrada tiene fines organizativos y de bienestar, y no sustituye asesoría médica o profesional.\n\n'
-                  '2. Cuenta y seguridad\n'
-                  'Eres responsable de mantener la confidencialidad de tu correo y contraseña (mínimo 6 caracteres). Tus credenciales se gestionan mediante Firebase Authentication.\n\n'
-                  '3. Privacidad y datos\n'
-                  'Tus hábitos y registros diarios se almacenan de forma privada en Cloud Firestore bajo reglas de aislamiento por propietario (firestore.rules). Al archivar un hábito se conserva tu historial estadístico.',
-                  style: TextStyle(fontSize: 13.5, height: 1.4),
+                  t.terminosModalContenido,
+                  style: const TextStyle(fontSize: 13.5, height: 1.4),
                 ),
               ],
             ),
@@ -1408,7 +1391,7 @@ class _EditarPerfilDialogState extends State<_EditarPerfilDialog> {
                           size: 16,
                           color: activo ? Colors.white : p.color,
                         ),
-                        label: Text(p.etiqueta),
+                        label: Text(t.traducirAvatarPreset(p.clave)),
                         selectedColor: p.color,
                         labelStyle: TextStyle(
                           fontSize: 12,

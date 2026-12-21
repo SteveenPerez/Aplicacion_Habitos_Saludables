@@ -107,19 +107,14 @@ class _AuthScreenState extends State<AuthScreen> {
       builder: (dialogContext) {
         return AlertDialog(
           title: Text(t.terminosYCondiciones),
-          content: const SingleChildScrollView(
+          content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '1. Uso de la aplicación\n'
-                  'Hábitos Saludables es una herramienta personal de seguimiento diario. La información registrada tiene fines organizativos y de bienestar, y no sustituye asesoría médica o profesional.\n\n'
-                  '2. Cuenta y seguridad\n'
-                  'Eres responsable de mantener la confidencialidad de tu correo y contraseña (mínimo 6 caracteres). Tus credenciales se gestionan mediante Firebase Authentication.\n\n'
-                  '3. Privacidad y datos\n'
-                  'Tus hábitos y registros diarios se almacenan de forma privada en Cloud Firestore bajo reglas de aislamiento por propietario (firestore.rules). Al archivar un hábito se conserva tu historial estadístico.',
-                  style: TextStyle(fontSize: 13.5, height: 1.4),
+                  t.terminosModalContenido,
+                  style: const TextStyle(fontSize: 13.5, height: 1.4),
                 ),
               ],
             ),

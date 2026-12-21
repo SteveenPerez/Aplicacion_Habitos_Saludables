@@ -251,6 +251,24 @@ class HabitProvider extends ChangeNotifier {
     }
   }
 
+  Future<bool> eliminarHabito(String habitId) async {
+    final uid = _userId;
+    if (uid == null) return false;
+
+    _error = null;
+    try {
+      await _habitService.eliminarHabito(habitId, userId: uid);
+      _ultimasRachas.remove(habitId);
+      await _sincronizarRecordatoriosSeguro();
+      await cargarEstadisticas(dias: _diasEstadisticas);
+      return true;
+    } catch (e) {
+      _error = _limpiarError(e);
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<void> toggleCheckIn(HabitModel habito) async {
     if (_procesandoCheckIn.contains(habito.id)) return;
 

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_strings.dart';
+import '../services/notification_service.dart';
 import '../services/web_notification_bridge.dart';
 
 /// Preferencias visuales e idioma persistidas localmente (modo oscuro e i18n).
@@ -45,9 +46,11 @@ class SettingsProvider extends ChangeNotifier {
           idioma != _codigoIdioma) {
         _codigoIdioma = idioma;
         setWebDocumentLang(idioma);
+        NotificationService.instance.configurarIdioma(idioma);
         cambio = true;
       } else {
         setWebDocumentLang(_codigoIdioma);
+        NotificationService.instance.configurarIdioma(_codigoIdioma);
       }
       if (cambio) {
         notifyListeners();
@@ -74,6 +77,7 @@ class SettingsProvider extends ChangeNotifier {
     }
     _codigoIdioma = codigo;
     setWebDocumentLang(codigo);
+    NotificationService.instance.configurarIdioma(codigo);
     notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();

@@ -340,7 +340,7 @@ class StatsScreen extends StatelessWidget {
   }
 }
 
-class _ConsistencyHeatmapCard extends StatelessWidget {
+class _ConsistencyHeatmapCard extends StatefulWidget {
   final List<DailyAdherencePoint> puntos;
   final int diasPeriodo;
   final AppStrings t;
@@ -351,7 +351,42 @@ class _ConsistencyHeatmapCard extends StatelessWidget {
     required this.t,
   });
 
-  Color _colorCelda(double pct, bool esOscuro) {
+  @override
+  State<_ConsistencyHeatmapCard> createState() =>
+      _ConsistencyHeatmapCardState();
+}
+
+class _ConsistencyHeatmapCardState extends State<_ConsistencyHeatmapCard> {
+  int? _indiceSeleccionado;
+
+  @override
+  void initState() {
+    super.initState();
+    _indiceSeleccionado =
+        widget.puntos.isEmpty ? null : widget.puntos.length - 1;
+  }
+
+  @override
+  void didUpdateWidget(covariant _ConsistencyHeatmapCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.diasPeriodo != widget.diasPeriodo ||
+        oldWidget.puntos.length != widget.puntos.length) {
+      _indiceSeleccionado =
+          widget.puntos.isEmpty ? null : widget.puntos.length - 1;
+    } else if (_indiceSeleccionado != null &&
+        _indiceSeleccionado! >= widget.puntos.length) {
+      _indiceSeleccionado =
+          widget.puntos.isEmpty ? null : widget.puntos.length - 1;
+    }
+  }
+
+  Color _colorCelda(DailyAdherencePoint p, bool esOscuro) {
+    if (p.programados == 0) {
+      return esOscuro
+          ? AppTheme.superficieOscuraElevada.withValues(alpha: 0.55)
+          : const Color(0xFFF1F5F9);
+    }
+    final pct = p.porcentaje.clamp(0.0, 100.0);
     if (pct <= 0) {
       return esOscuro ? AppTheme.negroCarbon : AppTheme.arenaCalida;
     }
@@ -365,11 +400,129 @@ class _ConsistencyHeatmapCard extends StatelessWidget {
     return AppTheme.neonLima;
   }
 
+  Color _colorTextoCelda(DailyAdherencePoint p, bool esOscuro) {
+    if (p.programados == 0) {
+      return esOscuro
+          ? AppTheme.textoSecundarioOscuro.withValues(alpha: 0.72)
+          : AppTheme.textoSecundario.withValues(alpha: 0.75);
+    }
+    final pct = p.porcentaje.clamp(0.0, 100.0);
+    if (pct <= 0) {
+      return esOscuro ? AppTheme.textoSecundarioOscuro : AppTheme.textoOscuro;
+    }
+    if (pct < 75) {
+      return esOscuro ? const Color(0xFFECFDF5) : const Color(0xFF064E3B);
+    }
+    return AppTheme.fondoObsidiana;
+  }
+
+  Widget _construirCelda({
+    required int index,
+    required DailyAdherencePoint p,
+    required double size,
+    required bool esOscuro,
+    required bool esHoy,
+    required bool seleccionado,
+  }) {
+    final pct = p.porcentaje.clamp(0.0, 100.0);
+    final tooltipMsg = p.programados == 0
+        ? '${widget.t.formatearFechaCortaMapa(p.fecha, esHoy: esHoy)}: ${widget.t.mapaSinProgramadosDia}'
+        : '${widget.t.formatearFechaCortaMapa(p.fecha, esHoy: esHoy)}: ${widget.t.habitosCumplidos(p.completados, p.programados)} (${pct.round()}%)';
+
+    final Color borderColor;
+    final double borderWidth;
+    if (seleccionado) {
+      borderColor = esOscuro ? AppTheme.neonVerde : AppTheme.verdeBosque;
+      borderWidth = 2.0;
+    } else if (esHoy) {
+      borderColor = esOscuro ? AppTheme.neonMenta : AppTheme.esmeralda;
+      borderWidth = 1.6;
+    } else if (p.programados == 0) {
+      borderColor = esOscuro
+          ? AppTheme.bordeOscuroNeon.withValues(alpha: 0.45)
+          : const Color(0xFFCBD5E1);
+      borderWidth = 0.8;
+    } else {
+      borderColor = esOscuro
+          ? AppTheme.bordeOscuroNeon
+          : AppTheme.bordeSuave.withValues(alpha: 0.8);
+      borderWidth = 0.8;
+    }
+
+    return Tooltip(
+      message: tooltipMsg,
+      child: Semantics(
+        button: true,
+        selected: seleccionado,
+        label: tooltipMsg,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () => setState(() => _indiceSeleccionado = index),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOutCubic,
+              width: size,
+              height: size,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: _colorCelda(p, esOscuro),
+                borderRadius: BorderRadius.circular(size >= 34 ? 9 : 7),
+                border: Border.all(
+                  color: borderColor,
+                  width: borderWidth,
+                ),
+                boxShadow: [
+                  if (seleccionado)
+                    BoxShadow(
+                      color: (esOscuro
+                              ? AppTheme.neonVerde
+                              : AppTheme.esmeralda)
+                          .withValues(alpha: 0.35),
+                      blurRadius: 8,
+                    )
+                  else if (p.programados > 0 && pct >= 100)
+                    BoxShadow(
+                      color: AppTheme.neonVerde.withValues(alpha: 0.30),
+                      blurRadius: 6,
+                    ),
+                ],
+              ),
+              child: Text(
+                '${p.fecha.day}',
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  fontSize: size >= 34 ? 12.5 : 10.5,
+                  fontWeight:
+                      seleccionado || esHoy ? FontWeight.w800 : FontWeight.w600,
+                  color: _colorTextoCelda(p, esOscuro),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final esOscuro = AppTheme.esOscuro(context);
+    final t = widget.t;
+    final puntos = widget.puntos;
+    final diasPeriodo = widget.diasPeriodo;
+    final Color textoOsc =
+        esOscuro ? AppTheme.textoClaro : AppTheme.textoOscuro;
     final Color textoSec =
         esOscuro ? AppTheme.textoSecundarioOscuro : AppTheme.textoSecundario;
+
+    final int? idxActivo = (_indiceSeleccionado != null &&
+            _indiceSeleccionado! >= 0 &&
+            _indiceSeleccionado! < puntos.length)
+        ? _indiceSeleccionado
+        : (puntos.isEmpty ? null : puntos.length - 1);
+    final DailyAdherencePoint? puntoActivo =
+        idxActivo != null ? puntos[idxActivo] : null;
 
     return HoverGlowCard(
       padding: const EdgeInsets.all(14),
@@ -383,14 +536,23 @@ class _ConsistencyHeatmapCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 6,
             children: [
-              Text(
-                t.mapaConsistencia(diasPeriodo),
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: esOscuro
-                          ? AppTheme.textoClaro
-                          : AppTheme.textoOscuro,
-                    ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    t.mapaConsistencia(diasPeriodo),
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: textoOsc,
+                        ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    t.mapaTocaDiaHint,
+                    style: TextStyle(fontSize: 11, color: textoSec),
+                  ),
+                ],
               ),
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -425,46 +587,183 @@ class _ConsistencyHeatmapCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 5,
-            runSpacing: 5,
-            children: List.generate(puntos.length, (index) {
-              final p = puntos[index];
-              final pct = p.porcentaje.clamp(0.0, 100.0);
-              final esHoy = index == puntos.length - 1;
-              return Tooltip(
-                message:
-                    '${p.fechaIso}: ${p.completados}/${p.programados} (${pct.round()}%)',
-                child: Container(
-                  width: diasPeriodo <= 7 ? 24 : 18,
-                  height: diasPeriodo <= 7 ? 24 : 18,
-                  decoration: BoxDecoration(
-                    color: _colorCelda(pct, esOscuro),
-                    borderRadius: BorderRadius.circular(5),
-                    border: Border.all(
-                      color: esHoy
-                          ? (esOscuro
-                              ? AppTheme.neonVerde
-                              : AppTheme.verdeBosque)
-                          : (esOscuro
-                              ? AppTheme.bordeOscuroNeon
-                              : AppTheme.bordeSuave.withValues(alpha: 0.7)),
-                      width: esHoy ? 1.6 : 0.7,
-                    ),
-                    boxShadow: pct >= 100
-                        ? [
-                            BoxShadow(
-                              color: AppTheme.neonVerde.withValues(alpha: 0.35),
-                              blurRadius: 6,
-                            ),
-                          ]
-                        : const [],
+          const SizedBox(height: 12),
+          if (diasPeriodo <= 7 && puntos.length == 7)
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final anchoCelda =
+                    ((constraints.maxWidth - (6 * 6)) / 7).clamp(28.0, 42.0);
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: List.generate(puntos.length, (index) {
+                    final p = puntos[index];
+                    final esHoy = index == puntos.length - 1;
+                    final seleccionado = index == idxActivo;
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          t.letrasDias[p.fecha.weekday - 1],
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: seleccionado || esHoy
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            color: seleccionado || esHoy
+                                ? (esOscuro
+                                    ? AppTheme.neonVerde
+                                    : AppTheme.verdeBosque)
+                                : textoSec,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        _construirCelda(
+                          index: index,
+                          p: p,
+                          size: anchoCelda,
+                          esOscuro: esOscuro,
+                          esHoy: esHoy,
+                          seleccionado: seleccionado,
+                        ),
+                      ],
+                    );
+                  }),
+                );
+              },
+            )
+          else
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: List.generate(puntos.length, (index) {
+                final p = puntos[index];
+                final esHoy = index == puntos.length - 1;
+                final seleccionado = index == idxActivo;
+                return _construirCelda(
+                  index: index,
+                  p: p,
+                  size: 30,
+                  esOscuro: esOscuro,
+                  esHoy: esHoy,
+                  seleccionado: seleccionado,
+                );
+              }),
+            ),
+          if (puntoActivo != null) ...[
+            const SizedBox(height: 12),
+            Builder(
+              builder: (_) {
+                final esHoy = idxActivo == puntos.length - 1;
+                final sinProg = puntoActivo.programados == 0;
+                final pct = puntoActivo.porcentaje.clamp(0.0, 100.0).round();
+                final perfecto = !sinProg && pct >= 100;
+                final acento = sinProg
+                    ? textoSec
+                    : (esOscuro ? AppTheme.neonVerde : AppTheme.esmeralda);
+
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
                   ),
-                ),
-              );
-            }),
-          ),
+                  decoration: BoxDecoration(
+                    color: esOscuro
+                        ? AppTheme.negroCarbon
+                        : (perfecto
+                            ? const Color(0xFFECFDF5)
+                            : const Color(0xFFF8FAFC)),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: acento.withValues(alpha: esOscuro ? 0.35 : 0.28),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: _colorCelda(puntoActivo, esOscuro),
+                          borderRadius: BorderRadius.circular(3),
+                          border: Border.all(
+                            color: acento.withValues(alpha: 0.65),
+                            width: 0.9,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              t.formatearFechaCortaMapa(
+                                puntoActivo.fecha,
+                                esHoy: esHoy,
+                              ),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: textoOsc,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              sinProg
+                                  ? t.mapaSinProgramadosDia
+                                  : (perfecto
+                                      ? '${t.habitosCumplidos(puntoActivo.completados, puntoActivo.programados)} • ${t.mapaDiaPerfecto}'
+                                      : t.habitosCumplidos(
+                                          puntoActivo.completados,
+                                          puntoActivo.programados,
+                                        )),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: perfecto
+                                    ? (esOscuro
+                                        ? AppTheme.neonVerde
+                                        : const Color(0xFF047857))
+                                    : textoSec,
+                                fontWeight: perfecto
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (!sinProg) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: acento.withValues(
+                              alpha: esOscuro ? 0.16 : 0.12,
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            '$pct%',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: esOscuro
+                                  ? AppTheme.neonVerde
+                                  : AppTheme.verdeBosque,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
         ],
       ),
     );
