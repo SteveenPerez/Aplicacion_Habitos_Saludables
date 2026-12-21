@@ -139,14 +139,24 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
     return '$hh:$mm $periodo';
   }
 
-  Future<void> _seleccionarHora() async {
+  Future<void> _seleccionarHora(AppStrings t) async {
     final elegida = await showTimePicker(
       context: context,
       initialTime: _horaRecordatorio,
-      builder: (context, child) {
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: false),
-          child: child!,
+      helpText: t.seleccionarHora,
+      cancelText: t.cancelar,
+      confirmText: t.aceptar,
+      hourLabelText: t.horaLabel,
+      minuteLabelText: t.minutoLabel,
+      builder: (pickerContext, child) {
+        return Localizations.override(
+          context: pickerContext,
+          locale: const Locale('en'),
+          child: MediaQuery(
+            data: MediaQuery.of(pickerContext)
+                .copyWith(alwaysUse24HourFormat: false),
+            child: child!,
+          ),
         );
       },
     );
@@ -809,7 +819,8 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                                             style: TextStyle(color: textoOsc),
                                           ),
                                           OutlinedButton.icon(
-                                            onPressed: _seleccionarHora,
+                                            onPressed: () =>
+                                                _seleccionarHora(t),
                                             icon: const Icon(Icons.access_time,
                                                 size: 18),
                                             label: Text(

@@ -612,6 +612,14 @@ class AppStrings {
       );
   String get horaPreferida =>
       _pick('Hora preferida:', 'Preferred time:', 'Horário preferido:', 'Heure préférée :');
+  String get seleccionarHora => _pick(
+        'Seleccionar hora',
+        'Select time',
+        'Selecionar hora',
+        'Choisir l\'heure',
+      );
+  String get horaLabel => _pick('Hora', 'Hour', 'Hora', 'Heure');
+  String get minutoLabel => _pick('Minuto', 'Minute', 'Minuto', 'Minute');
   String get probarAviso =>
       _pick('Probar aviso', 'Test alert', 'Testar aviso', 'Tester l\'alerte');
   String get avisoEnviado => _pick(
