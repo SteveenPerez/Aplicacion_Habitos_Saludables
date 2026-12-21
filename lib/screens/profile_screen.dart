@@ -334,6 +334,295 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _mostrarDialogoHabitosArchivados(
+    BuildContext context,
+    AppStrings t,
+  ) async {
+    final esOscuro = AppTheme.esOscuro(context);
+    unawaited(context.read<HabitProvider>().cargarEstadisticas());
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return Consumer<HabitProvider>(
+          builder: (_, habitProvider, _) {
+            final archivados = habitProvider.habitosArchivados;
+            final colorEliminar = esOscuro
+                ? const Color(0xFFF87171)
+                : const Color(0xFFDC2626);
+            final colorRestaurar =
+                esOscuro ? AppTheme.neonVerde : AppTheme.verdeBosque;
+
+            return AlertDialog(
+              title: Text('${t.habitosArchivadosTitulo} (${archivados.length})'),
+              content: SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 400),
+                  child: archivados.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.inventory_2_outlined,
+                                size: 36,
+                                color: esOscuro
+                                    ? AppTheme.textoSecundarioOscuro
+                                    : AppTheme.textoSecundario,
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                t.sinHabitosArchivados,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  color: esOscuro
+                                      ? AppTheme.textoSecundarioOscuro
+                                      : AppTheme.textoSecundario,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: archivados.map((h) {
+                            final colorCat = AppTheme.colorCategoria(h.categoria);
+                            final fondoCat = AppTheme.fondoCategoria(h.categoria);
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: esOscuro
+                                      ? AppTheme.negroCarbon
+                                      : AppTheme.arenaCalida,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: esOscuro
+                                        ? AppTheme.bordeOscuroNeon
+                                        : AppTheme.bordeSuave,
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        CircleAvatar(
+                                          radius: 18,
+                                          backgroundColor: esOscuro
+                                              ? colorCat.withValues(alpha: 0.22)
+                                              : fondoCat,
+                                          child: Icon(
+                                            AppTheme.iconoCategoria(h.categoria),
+                                            size: 18,
+                                            color: esOscuro
+                                                ? Colors.white
+                                                : colorCat,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                h.titulo,
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 13.5,
+                                                  color: esOscuro
+                                                      ? AppTheme.textoClaro
+                                                      : AppTheme.textoOscuro,
+                                                ),
+                                              ),
+                                              Text(
+                                                '${t.traducirCategoria(h.categoria)} • ${t.mejorRacha}: ${h.mejorRacha} d',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  color: esOscuro
+                                                      ? AppTheme
+                                                          .textoSecundarioOscuro
+                                                      : AppTheme.textoSecundario,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Wrap(
+                                      alignment: WrapAlignment.end,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: 6,
+                                      runSpacing: 6,
+                                      children: [
+                                        TextButton.icon(
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: colorRestaurar,
+                                            backgroundColor: colorRestaurar
+                                                .withValues(alpha: 0.12),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 6,
+                                            ),
+                                            minimumSize: Size.zero,
+                                            tapTargetSize:
+                                                MaterialTapTargetSize.shrinkWrap,
+                                          ),
+                                          onPressed: () async {
+                                            final ok = await habitProvider
+                                                .restaurarHabito(h);
+                                            if (context.mounted) {
+                                              GlobalReminderToastHost
+                                                  .mostrarAviso(
+                                                badge: ok
+                                                    ? t.toastRestauradoBadge
+                                                    : t.toastErrorBadge,
+                                                titulo: ok
+                                                    ? t.habitoRestaurado
+                                                    : t.toastErrorTitulo,
+                                                mensaje: ok
+                                                    ? h.titulo
+                                                    : t.traducirErrorHabito(
+                                                        habitProvider.error ??
+                                                            t.errorRestaurar,
+                                                      ),
+                                                icon: ok
+                                                    ? Icons.restore_rounded
+                                                    : Icons
+                                                        .error_outline_rounded,
+                                                acento: ok
+                                                    ? AppTheme.neonVerde
+                                                    : const Color(0xFFEF4444),
+                                                duracion:
+                                                    const Duration(seconds: 4),
+                                              );
+                                            }
+                                          },
+                                          icon: const Icon(
+                                            Icons.restore_rounded,
+                                            size: 16,
+                                          ),
+                                          label: Text(
+                                            t.restaurar,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                        IconButton(
+                                          tooltip: t.eliminarHabito,
+                                          icon: Icon(
+                                            Icons.delete_outline_rounded,
+                                            size: 20,
+                                            color: colorEliminar,
+                                          ),
+                                          onPressed: () async {
+                                            final confirmar =
+                                                await showDialog<bool>(
+                                              context: dialogContext,
+                                              builder: (confirmCtx) {
+                                                return AlertDialog(
+                                                  title: Text(
+                                                    t.confirmarEliminarTitulo,
+                                                  ),
+                                                  content: Text(
+                                                    t.confirmarEliminarContenido(
+                                                      h.titulo,
+                                                    ),
+                                                  ),
+                                                  actions: [
+                                                    TextButton(
+                                                      onPressed: () =>
+                                                          Navigator.of(
+                                                        confirmCtx,
+                                                      ).pop(false),
+                                                      child: Text(t.cancelar),
+                                                    ),
+                                                    FilledButton(
+                                                      style:
+                                                          FilledButton.styleFrom(
+                                                        backgroundColor:
+                                                            const Color(
+                                                          0xFFDC2626,
+                                                        ),
+                                                        foregroundColor:
+                                                            Colors.white,
+                                                      ),
+                                                      onPressed: () =>
+                                                          Navigator.of(
+                                                        confirmCtx,
+                                                      ).pop(true),
+                                                      child: Text(t.eliminar),
+                                                    ),
+                                                  ],
+                                                );
+                                              },
+                                            );
+                                            if (confirmar == true) {
+                                              final ok = await habitProvider
+                                                  .eliminarHabito(h.id);
+                                              if (context.mounted) {
+                                                GlobalReminderToastHost
+                                                    .mostrarAviso(
+                                                  badge: ok
+                                                      ? t.toastEliminadoBadge
+                                                      : t.toastErrorBadge,
+                                                  titulo: ok
+                                                      ? t.habitoEliminado
+                                                      : t.toastErrorTitulo,
+                                                  mensaje: ok
+                                                      ? h.titulo
+                                                      : t.traducirErrorHabito(
+                                                          habitProvider.error ??
+                                                              t.errorEliminar,
+                                                        ),
+                                                  icon: ok
+                                                      ? Icons
+                                                          .delete_outline_rounded
+                                                      : Icons
+                                                          .error_outline_rounded,
+                                                  acento: ok
+                                                      ? const Color(0xFFF59E0B)
+                                                      : const Color(0xFFEF4444),
+                                                  duracion: const Duration(
+                                                    seconds: 4,
+                                                  ),
+                                                );
+                                              }
+                                            }
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                ),
+              ),
+              actions: [
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: Text(t.cerrar),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   Future<void> _mostrarDialogoPrivacidad(
     BuildContext context,
     AppStrings t,
@@ -800,6 +1089,91 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                         _ReminderPermissionBadge(t: t),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FadeSlideIn(
+                  delayMs: 120,
+                  child: HoverGlowCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 13,
+                    ),
+                    onTap: () => _mostrarDialogoHabitosArchivados(context, t),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.inventory_2_outlined,
+                          color: esOscuro
+                              ? AppTheme.neonVerde
+                              : AppTheme.verdeBosque,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      t.habitosArchivadosTitulo,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: textoOsc,
+                                          ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: (esOscuro
+                                              ? AppTheme.neonVerde
+                                              : AppTheme.verdeBosque)
+                                          .withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      '${habitProvider.habitosArchivados.length}',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: esOscuro
+                                            ? AppTheme.neonVerde
+                                            : AppTheme.verdeBosque,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                t.habitosArchivadosSubtitulo,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(color: textoSec),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.chevron_right,
+                          color: textoSec,
+                        ),
                       ],
                     ),
                   ),

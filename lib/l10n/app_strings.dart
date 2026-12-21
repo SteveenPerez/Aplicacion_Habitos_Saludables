@@ -1446,4 +1446,61 @@ class AppStrings {
         '100% concluído!',
         '100 % accompli !',
       );
+
+  // Filtro por categoría en Inicio
+  String get todasCategorias => _pick('Todas', 'All', 'Todas', 'Toutes');
+  String vacioCategoria(String cat) => _pick(
+        'No tienes hábitos en "$cat" para esta vista',
+        'No habits in "$cat" for this view',
+        'Nenhum hábito em "$cat" nesta visualização',
+        'Aucune habitude dans « $cat » pour cette vue',
+      );
+  String get vacioCategoriaSub => _pick(
+        'Prueba cambiando entre Hoy y Todos o vuelve a mostrar todas las categorías.',
+        'Try switching between Today and All or show all categories again.',
+        'Tente alternar entre Hoje e Todos ou exiba todas as categorias novamente.',
+        'Essayez de basculer entre Aujourd\'hui et Tous ou affichez toutes les catégories.',
+      );
+  String get verTodasCategorias => _pick(
+        'Ver todas las categorías',
+        'Show all categories',
+        'Ver todas as categorias',
+        'Voir toutes les catégories',
+      );
+
+  // Hábitos archivados y restaurar en Perfil
+  String get habitosArchivadosTitulo => _pick(
+        'Hábitos archivados',
+        'Archived habits',
+        'Hábitos arquivados',
+        'Habitudes archivées',
+      );
+  String get habitosArchivadosSubtitulo => _pick(
+        'Consulta los hábitos que archivaste y restáuralos conservando su historial.',
+        'View your archived habits and restore them while keeping their history.',
+        'Consulte os hábitos arquivados e restaure-os mantendo o histórico.',
+        'Consultez vos habitudes archivées et restaurez-les avec leur historique.',
+      );
+  String get sinHabitosArchivados => _pick(
+        'No tienes hábitos archivados en este momento.',
+        'You have no archived habits right now.',
+        'Você não tem hábitos arquivados no momento.',
+        'Vous n\'avez aucune habitude archivée pour le moment.',
+      );
+  String get restaurar =>
+      _pick('Restaurar', 'Restore', 'Restaurar', 'Restaurer');
+  String get toastRestauradoBadge =>
+      _pick('RESTAURADO', 'RESTORED', 'RESTAURADO', 'RESTAURÉ');
+  String get habitoRestaurado => _pick(
+        'Hábito restaurado a tu lista activa.',
+        'Habit restored to your active list.',
+        'Hábito restaurado para sua lista ativa.',
+        'Habitude restaurée dans votre liste active.',
+      );
+  String get errorRestaurar => _pick(
+        'No se pudo restaurar el hábito.',
+        'Could not restore the habit.',
+        'Não foi possível restaurar o hábito.',
+        'Impossible de restaurer l\'habitude.',
+      );
 }

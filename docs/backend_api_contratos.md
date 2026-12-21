@@ -43,6 +43,7 @@
 | `obtenerTodosLosHabitos` | `String userId` | `Future<List<HabitModel>>` | `habits` (activos y archivados por `userId`) | `RF-07`, `RF-10`, `HU-19` |
 | `actualizarHabito` | `HabitModel habito` | `Future<void>` | `habits/{id}` (valida con `validarHabito`, conserva rachas) | `RF-06`, `HU-11` |
 | `archivarHabito` | `String habitId` | `Future<void>` | `habits/{id}` (`estadoActivo: false`) | `RF-07`, `HU-12` |
+| `restaurarHabito` | `String habitId` | `Future<void>` | `habits/{id}` (`estadoActivo: true`, conserva historial) | `RF-07`, `HU-12` |
 | `eliminarHabito` | `String habitId`, `{required String userId}` | `Future<void>` | Elimina en lotes (`WriteBatch`, máx. 400 ops) los `habit_logs` del usuario para ese hábito y el documento `habits/{id}` | `RF-07`, `RNF-02` |
 | `obtenerLogsPorFecha` | `String userId`, `DateTime fecha` | `Stream<Map<String, bool>>` | `habit_logs` (`userId` + `fecha`) | `RF-08`, `RNF-07`, `HU-13` |
 | `obtenerLogsPorRango` | `String userId`, `DateTime desde`, `DateTime hasta` | `Future<List<HabitLogModel>>` | `habit_logs` (`userId` + rango `fecha`) | `RF-10`, `RNF-07`, `HU-18`, `HU-19` |
@@ -126,7 +127,7 @@ Exporta `web_notification_bridge_web.dart` cuando está disponible `dart.library
   - `habit_logs`: `userId (ASC)` + `habitId (ASC)`
 - **Despliegue:** `firebase deploy --only firestore`
 
-## 6. Validación Automatizada (51 pruebas en 8 archivos)
+## 6. Validación Automatizada (52 pruebas en 8 archivos)
 
 Pruebas ejecutables sin conexión a Firebase mediante `flutter test`:
 
@@ -137,4 +138,4 @@ Pruebas ejecutables sin conexión a Firebase mediante `flutter test`:
 - `test/reminder_scheduler_test.dart` (9 pruebas): parseo de horas `12h AM/PM` y `24h`, cálculo de próxima ocurrencia, IDs determinísticos, disparo único por minuto y sincronización desde `HabitProvider`.
 - `test/streak_milestone_test.dart` (5 pruebas): detección de hitos (`10`, `100`, `200`, `300`...), paletas progresivas, overlay animado sin ciclos infinitos y sincronización automática de rachas vencidas.
 - `test/widget_test.dart` (9 pruebas): renderizado y validaciones de `AuthScreen`, envío con tecla `Enter`, indicador de fortaleza de contraseña, recuperación de contraseña y modal de Términos y Condiciones.
-- `test/app_integration_test.dart` (7 pruebas): flujo completo E2E, layout responsivo `360x640 dp` sin overflow (`RNF-04`), perfil interactivo, seguridad/validaciones, rail lateral en escritorio (`1280x800`) con texto `1.4x` en móvil, nuevas funciones (saludo multilingüe, sugerencias rápidas, modo oscuro e idioma) y eliminación permanente de hábitos, mapa de consistencia interactivo y modales traducidos.
+- `test/app_integration_test.dart` (8 pruebas): flujo completo E2E, layout responsivo `360x640 dp` sin overflow (`RNF-04`), perfil interactivo, seguridad/validaciones, rail lateral en escritorio (`1280x800`) con texto `1.4x` en móvil, nuevas funciones (saludo multilingüe, sugerencias rápidas, modo oscuro e idioma), eliminación permanente de hábitos, mapa de consistencia interactivo y modales traducidos, y filtro por categoría + restauración de hábitos archivados.

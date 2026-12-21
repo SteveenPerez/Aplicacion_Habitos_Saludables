@@ -300,6 +300,45 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 14),
+                    if (habitProvider.habitosActivos.isNotEmpty) ...[
+                      FadeSlideIn(
+                        delayMs: 110,
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              _CategoryFilterChip(
+                                key: const ValueKey<String>('cat_filter_all'),
+                                icon: Icons.grid_view_rounded,
+                                label: t.todasCategorias,
+                                color: esOscuro
+                                    ? AppTheme.neonVerde
+                                    : AppTheme.verdeBosque,
+                                active: habitProvider.categoriaFiltro == null,
+                                onTap: () =>
+                                    habitProvider.cambiarFiltroCategoria(null),
+                              ),
+                              ...HabitModel.categoriasValidas.map((cat) {
+                                return Padding(
+                                  padding: const EdgeInsets.only(left: 8),
+                                  child: _CategoryFilterChip(
+                                    key: ValueKey<String>('cat_filter_$cat'),
+                                    icon: AppTheme.iconoCategoria(cat),
+                                    label: t.traducirCategoria(cat),
+                                    color: AppTheme.colorCategoria(cat),
+                                    active:
+                                        habitProvider.categoriaFiltro == cat,
+                                    onTap: () => habitProvider
+                                        .cambiarFiltroCategoria(cat),
+                                  ),
+                                );
+                              }),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
                     if (habitProvider.error != null) ...[
                       Container(
                         padding: const EdgeInsets.all(12),
@@ -350,9 +389,16 @@ class HomeScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                habitProvider.soloHoy
-                                    ? t.vacioHoy
-                                    : t.vacioTodos,
+                                (habitProvider.categoriaFiltro != null &&
+                                        habitProvider.habitosActivos.isNotEmpty)
+                                    ? t.vacioCategoria(
+                                        t.traducirCategoria(
+                                          habitProvider.categoriaFiltro!,
+                                        ),
+                                      )
+                                    : (habitProvider.soloHoy
+                                        ? t.vacioHoy
+                                        : t.vacioTodos),
                                 textAlign: TextAlign.center,
                                 style: Theme.of(context)
                                     .textTheme
@@ -366,7 +412,10 @@ class HomeScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                t.vacioSubtitulo,
+                                (habitProvider.categoriaFiltro != null &&
+                                        habitProvider.habitosActivos.isNotEmpty)
+                                    ? t.vacioCategoriaSub
+                                    : t.vacioSubtitulo,
                                 textAlign: TextAlign.center,
                                 style: Theme.of(context)
                                     .textTheme
@@ -379,17 +428,32 @@ class HomeScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 16),
                               GlowButtonWrapper(
-                                child: FilledButton.icon(
-                                  onPressed: () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) => const HabitFormScreen(),
+                                child: (habitProvider.categoriaFiltro != null &&
+                                        habitProvider.habitosActivos.isNotEmpty)
+                                    ? FilledButton.icon(
+                                        onPressed: () => habitProvider
+                                            .cambiarFiltroCategoria(null),
+                                        icon: const Icon(
+                                          Icons.filter_alt_off_rounded,
+                                          size: 18,
+                                        ),
+                                        label: Text(t.verTodasCategorias),
+                                      )
+                                    : FilledButton.icon(
+                                        onPressed: () {
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute<void>(
+                                              builder: (_) =>
+                                                  const HabitFormScreen(),
+                                            ),
+                                          );
+                                        },
+                                        icon: const Icon(
+                                          Icons.auto_awesome,
+                                          size: 18,
+                                        ),
+                                        label: Text(t.crearPrimerHabito),
                                       ),
-                                    );
-                                  },
-                                  icon: const Icon(Icons.auto_awesome, size: 18),
-                                  label: Text(t.crearPrimerHabito),
-                                ),
                               ),
                             ],
                           ),
@@ -430,6 +494,115 @@ class HomeScreen extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _CategoryFilterChip extends StatefulWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _CategoryFilterChip({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  State<_CategoryFilterChip> createState() => _CategoryFilterChipState();
+}
+
+class _CategoryFilterChipState extends State<_CategoryFilterChip> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final esOscuro = AppTheme.esOscuro(context);
+    final active = widget.active;
+    final iluminado = active || _hover;
+    final Color fg = active
+        ? (widget.color.computeLuminance() > 0.55
+            ? AppTheme.fondoObsidiana
+            : Colors.white)
+        : (esOscuro ? Colors.white.withValues(alpha: 0.90) : Colors.white);
+
+    final Color bg = active
+        ? widget.color
+        : (_hover
+            ? widget.color.withValues(alpha: 0.24)
+            : Colors.white.withValues(alpha: esOscuro ? 0.08 : 0.12));
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: AnimatedScale(
+        scale: _hover ? 1.04 : 1.0,
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOutCubic,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: iluminado
+                  ? widget.color.withValues(alpha: active ? 0.95 : 0.72)
+                  : Colors.white.withValues(alpha: 0.24),
+              width: active ? 1.3 : 1.0,
+            ),
+            boxShadow: iluminado
+                ? [
+                    BoxShadow(
+                      color: widget.color.withValues(alpha: active ? 0.42 : 0.24),
+                      blurRadius: active ? 12 : 8,
+                    ),
+                  ]
+                : const [],
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            borderRadius: BorderRadius.circular(22),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(22),
+              onTap: widget.onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      widget.icon,
+                      size: 15,
+                      color: active ? fg : widget.color,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      widget.label,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                        color: fg,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

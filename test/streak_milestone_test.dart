@@ -64,6 +64,9 @@ class _SpyHabitServiceSync implements HabitService {
   }) async {}
 
   @override
+  Future<void> restaurarHabito(String habitId) async {}
+
+  @override
   Stream<List<HabitModel>> obtenerHabitosDeHoy(String userId) =>
       _habitosCtrl.stream;
 

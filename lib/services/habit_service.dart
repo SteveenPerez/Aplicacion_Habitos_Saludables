@@ -95,6 +95,12 @@ class HabitService {
     });
   }
 
+  Future<void> restaurarHabito(String habitId) async {
+    await _db.collection('habits').doc(habitId).update({
+      'estadoActivo': true,
+    });
+  }
+
   /// Elimina permanentemente un hábito y todos sus registros diarios en lotes de hasta 400.
   Future<void> eliminarHabito(
     String habitId, {

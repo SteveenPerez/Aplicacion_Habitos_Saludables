@@ -119,6 +119,25 @@ class _FakeHabitServiceSync implements HabitService {
   }
 
   @override
+  Future<void> restaurarHabito(String habitId) async {
+    final idx = _habitos.indexWhere((h) => h.id == habitId);
+    if (idx != -1) {
+      final h = _habitos[idx];
+      _habitos[idx] = HabitModel(
+        id: h.id,
+        userId: h.userId,
+        titulo: h.titulo,
+        categoria: h.categoria,
+        diasSemana: h.diasSemana,
+        horaRecordatorio: h.horaRecordatorio,
+        estadoActivo: true,
+        fechaCreacion: h.fechaCreacion,
+      );
+    }
+    _ctrl.add(null);
+  }
+
+  @override
   Stream<Map<String, bool>> obtenerLogsPorFecha(String userId, DateTime fecha) =>
       Stream.value(const {});
 

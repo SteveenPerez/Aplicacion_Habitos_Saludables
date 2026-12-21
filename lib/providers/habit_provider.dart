@@ -27,6 +27,7 @@ class HabitProvider extends ChangeNotifier {
   bool _rachasInicializadas = false;
   String? _ultimaFechaSyncRachas;
   bool _soloHoy = true;
+  String? _categoriaFiltro;
   bool _cargandoHabitos = false;
   bool _cargandoEstadisticas = false;
   int _diasEstadisticas = 7;
@@ -48,7 +49,16 @@ class HabitProvider extends ChangeNotifier {
     return _habitosActivos.where((h) => h.diasSemana.contains(diaHoy)).toList();
   }
 
-  List<HabitModel> get habitosVisibles => _soloHoy ? habitosDeHoy : _habitosActivos;
+  List<HabitModel> get habitosVisibles {
+    final base = _soloHoy ? habitosDeHoy : _habitosActivos;
+    if (_categoriaFiltro == null) return base;
+    return base.where((h) => h.categoria == _categoriaFiltro).toList();
+  }
+
+  List<HabitModel> get habitosArchivados =>
+      _todosLosHabitos.where((h) => !h.estadoActivo).toList();
+
+  String? get categoriaFiltro => _categoriaFiltro;
   Map<String, bool> get logsHoy => _logsHoy;
   bool estaProcesandoCheckIn(String habitId) =>
       _procesandoCheckIn.contains(habitId);
@@ -176,6 +186,15 @@ class HabitProvider extends ChangeNotifier {
     }
   }
 
+  void cambiarFiltroCategoria(String? categoria) {
+    final nueva =
+        (categoria == null || _categoriaFiltro == categoria) ? null : categoria;
+    if (_categoriaFiltro != nueva) {
+      _categoriaFiltro = nueva;
+      notifyListeners();
+    }
+  }
+
   Future<bool> crearHabito({
     required String titulo,
     String descripcion = '',
@@ -241,6 +260,40 @@ class HabitProvider extends ChangeNotifier {
     _error = null;
     try {
       await _habitService.archivarHabito(habitId);
+      await _sincronizarRecordatoriosSeguro();
+      await cargarEstadisticas(dias: _diasEstadisticas);
+      return true;
+    } catch (e) {
+      _error = _limpiarError(e);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> restaurarHabito(HabitModel habito) async {
+    if (existeHabitoConTitulo(habito.titulo, excluirId: habito.id)) {
+      _error = 'Ya tienes un hábito activo con ese título.';
+      notifyListeners();
+      return false;
+    }
+
+    _error = null;
+    try {
+      await _habitService.restaurarHabito(habito.id);
+      final reactivado = HabitModel(
+        id: habito.id,
+        userId: habito.userId,
+        titulo: habito.titulo,
+        descripcion: habito.descripcion,
+        categoria: habito.categoria,
+        diasSemana: habito.diasSemana,
+        horaRecordatorio: habito.horaRecordatorio,
+        rachaActual: habito.rachaActual,
+        mejorRacha: habito.mejorRacha,
+        estadoActivo: true,
+        fechaCreacion: habito.fechaCreacion,
+      );
+      unawaited(_sincronizarRachasVencidasSeguro([reactivado]));
       await _sincronizarRecordatoriosSeguro();
       await cargarEstadisticas(dias: _diasEstadisticas);
       return true;
@@ -351,6 +404,7 @@ class HabitProvider extends ChangeNotifier {
     _rachasInicializadas = false;
     _ultimaFechaSyncRachas = null;
     _soloHoy = true;
+    _categoriaFiltro = null;
     _cargandoHabitos = false;
     _cargandoEstadisticas = false;
     _diasEstadisticas = 7;

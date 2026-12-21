@@ -21,7 +21,7 @@ Aplicación móvil en **Flutter (Dart)** con gestión de estado mediante **Provi
 
 - **Semana 1 — Análisis y diseño:** ✅ Completo (SRS v1.4, Product Backlog de 24 HU y prototipos UI).
 - **Semana 2 — Desarrollo del backend:** ✅ Completo (modelos, `AuthService`, `HabitService`, `StreakCalculator`, `firestore.rules`, `firestore.indexes.json` y contratos API).
-- **Semana 3 — Desarrollo del frontend:** ✅ Completo (estética cyber-botánica verde neón, modo claro y modo oscuro sincronizados, internacionalización en 4 idiomas `es`/`en`/`pt`/`fr` con correos Firebase localizados, saludo animado al ingresar, sugerencias rápidas de hábitos, selector de hora 12h AM/PM, subida local gratuita de foto de perfil en Base64, recordatorios diarios programados en Android y Web con insignia de estado y tarjetas neón, hitos de racha estilo TikTok y sincronización automática de rachas vencidas, navegación responsiva con barra lateral en escritorio y 51 pruebas automatizadas).
+- **Semana 3 — Desarrollo del frontend:** ✅ Completo (estética cyber-botánica verde neón, modo claro y modo oscuro sincronizados, internacionalización en 4 idiomas `es`/`en`/`pt`/`fr` con correos Firebase localizados, saludo animado al ingresar, sugerencias rápidas de hábitos, selector de hora 12h AM/PM, subida local gratuita de foto de perfil en Base64, recordatorios diarios programados en Android y Web con insignia de estado y tarjetas neón, hitos de racha estilo TikTok y sincronización automática de rachas vencidas, navegación responsiva con barra lateral en escritorio, filtro por categoría, restauración de hábitos archivados y 52 pruebas automatizadas).
 - **Semana 4 — Pruebas y despliegue:** ⏳ Pendiente.
 
 ## Comandos útiles

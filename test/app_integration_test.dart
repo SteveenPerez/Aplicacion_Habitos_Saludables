@@ -231,6 +231,28 @@ class _FakeHabitService implements HabitService {
   }
 
   @override
+  Future<void> restaurarHabito(String habitId) async {
+    final idx = _habitos.indexWhere((h) => h.id == habitId);
+    if (idx != -1) {
+      final h = _habitos[idx];
+      _habitos[idx] = HabitModel(
+        id: h.id,
+        userId: h.userId,
+        titulo: h.titulo,
+        descripcion: h.descripcion,
+        categoria: h.categoria,
+        diasSemana: h.diasSemana,
+        horaRecordatorio: h.horaRecordatorio,
+        rachaActual: h.rachaActual,
+        mejorRacha: h.mejorRacha,
+        estadoActivo: true,
+        fechaCreacion: h.fechaCreacion,
+      );
+      _notificarCambios();
+    }
+  }
+
+  @override
   Stream<Map<String, bool>> obtenerLogsPorFecha(
       String userId, DateTime fecha) {
     final fechaStr = formatearFecha(fecha);
@@ -1168,5 +1190,106 @@ void main() {
 
     await tester.pumpAndSettle();
     expect(find.text('Leer 20 minutos'), findsNothing);
+  });
+
+  testWidgets(
+      'Filtro por categoria en Inicio y restaurar habito archivado desde Perfil',
+      (WidgetTester tester) async {
+    final fakeAuth = _FakeAuthService();
+    final fakeHabit = _FakeHabitService();
+
+    await fakeHabit.crearHabito(
+      HabitModel(
+        id: '',
+        userId: 'uid_prueba_1',
+        titulo: 'Tomar agua al despertar',
+        categoria: 'Hidratación',
+        diasSemana: const [1, 2, 3, 4, 5, 6, 7],
+        fechaCreacion: DateTime.now(),
+      ),
+    );
+    await fakeHabit.crearHabito(
+      HabitModel(
+        id: '',
+        userId: 'uid_prueba_1',
+        titulo: 'Salir a trotar',
+        categoria: 'Ejercicio',
+        diasSemana: const [1, 2, 3, 4, 5, 6, 7],
+        fechaCreacion: DateTime.now(),
+      ),
+    );
+
+    await tester.pumpWidget(
+      HabitosSaludablesApp(
+        authProvider: AuthProvider(authService: fakeAuth, escucharSesion: true),
+        habitProvider: HabitProvider(habitService: fakeHabit),
+        settingsProvider: SettingsProvider(cargarGuardado: false),
+      ),
+    );
+    await fakeAuth.iniciarSesion(
+      email: 'steveen@ejemplo.com',
+      password: 'Clave1234',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tomar agua al despertar'), findsOneWidget);
+    expect(find.text('Salir a trotar'), findsOneWidget);
+
+    // 1. Filtrar por Ejercicio
+    final chipEjercicio =
+        find.byKey(const ValueKey<String>('cat_filter_Ejercicio'));
+    await tester.ensureVisible(chipEjercicio);
+    await tester.pumpAndSettle();
+    await tester.tap(chipEjercicio);
+    await tester.pumpAndSettle();
+    expect(find.text('Salir a trotar'), findsOneWidget);
+    expect(find.text('Tomar agua al despertar'), findsNothing);
+
+    // 2. Filtrar por categoria vacia (Sueño) y volver con el boton Ver todas las categorías
+    final chipSueno = find.byKey(const ValueKey<String>('cat_filter_Sueño'));
+    await tester.ensureVisible(chipSueno);
+    await tester.pumpAndSettle();
+    await tester.tap(chipSueno);
+    await tester.pumpAndSettle();
+    expect(find.text('Ver todas las categorías'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -260));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ver todas las categorías'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tomar agua al despertar'), findsOneWidget);
+    expect(find.text('Salir a trotar'), findsOneWidget);
+
+    // 3. Archivar 'Salir a trotar', restaurarlo desde Perfil -> Hábitos archivados
+    await tester.tap(find.byIcon(Icons.more_horiz).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Archivar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Archivar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Salir a trotar'), findsNothing);
+
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+
+    final cardArchivados = find.text('Hábitos archivados');
+    await tester.ensureVisible(cardArchivados);
+    await tester.pumpAndSettle();
+    await tester.tap(cardArchivados);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hábitos archivados (1)'), findsOneWidget);
+    expect(find.text('Salir a trotar'), findsOneWidget);
+
+    await tester.tap(find.text('Restaurar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hábitos archivados (0)'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Cerrar'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Inicio'));
+    await tester.pumpAndSettle();
+    expect(find.text('Salir a trotar'), findsOneWidget);
   });
 }
