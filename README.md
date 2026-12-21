@@ -15,6 +15,7 @@ Aplicación móvil en **Flutter (Dart)** con gestión de estado mediante **Provi
 | Sprint 2 — Backend | [backend_api_contratos.md](docs/backend_api_contratos.md) | Contratos de servicios Firebase (`AuthService`, `HabitService`, `StreakCalculator`, `StatsCalculator`) trazados al SRS v1.4. |
 | Sprint 2 — Seguridad | [firestore.rules](firestore.rules) | Reglas de aislamiento por propietario y validación documental (`HU-24`, `RNF-02`). |
 | Sprint 2 — Índices | [firestore.indexes.json](firestore.indexes.json) | Índices compuestos de Firestore para `habits` y `habit_logs` (`RNF-07`). |
+| Sprint 3 — Frontend | [frontend_arquitectura.md](docs/frontend_arquitectura.md) | Arquitectura Flutter Web/Android: pantallas, `Provider`, sistema de diseño claro/oscuro, widgets neón, i18n (`es`/`en`/`pt`/`fr`), responsividad y pruebas UI. |
 
 ## Estado de avance por sprints
 
