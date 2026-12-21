@@ -1406,6 +1406,11 @@ void main() {
       find.widgetWithText(TextFormField, 'Nombre de la categoría'),
       'higiene dental',
     );
+    await tester.pump();
+    expect(
+      find.textContaining('Ícono sugerido automáticamente'),
+      findsOneWidget,
+    );
     final iconDental = find.byKey(const ValueKey<String>('icon_opt_dental'));
     await tester.ensureVisible(iconDental);
     await tester.tap(iconDental);

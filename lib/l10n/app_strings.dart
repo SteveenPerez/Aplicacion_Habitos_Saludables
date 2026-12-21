@@ -1545,6 +1545,18 @@ class AppStrings {
         'Escolha um ícone',
         'Choisissez une icône',
       );
+  String get iconoSugerenciaHint => _pick(
+        'Te sugeriremos un ícono según lo que escribas, o elige uno abajo.',
+        'We\'ll suggest an icon based on what you type, or pick one below.',
+        'Sugerimos um ícone conforme você digita, ou escolha um abaixo.',
+        'Nous suggérons une icône selon votre saisie, ou choisissez-en une ci-dessous.',
+      );
+  String get iconoSugeridoAuto => _pick(
+        'Ícono sugerido automáticamente (puedes cambiarlo si quieres).',
+        'Icon suggested automatically (you can change it).',
+        'Ícone sugerido automaticamente (você pode alterá-lo).',
+        'Icône suggérée automatiquement (vous pouvez la changer).',
+      );
   String get crearBtn => _pick('Crear', 'Create', 'Criar', 'Créer');
   String get errCategoriaVacia => _pick(
         'Ingresa un nombre para la categoría.',

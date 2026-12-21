@@ -1341,6 +1341,8 @@ class _CrearCategoriaDialogState extends State<_CrearCategoriaDialog> {
   final _formKey = GlobalKey<FormState>();
   final _nombreCtrl = TextEditingController();
   String _iconoSeleccionado = CustomCategoryModel.catalogoIconos.first.clave;
+  bool _iconoManual = false;
+  bool _iconoAuto = false;
   bool _guardando = false;
   String? _errorGuardar;
 
@@ -1404,6 +1406,15 @@ class _CrearCategoriaDialogState extends State<_CrearCategoriaDialog> {
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) => _guardar(t),
+                  onChanged: (valor) {
+                    if (_iconoManual) return;
+                    final sug = CustomCategoryModel.sugerirIcono(valor);
+                    setState(() {
+                      _iconoSeleccionado =
+                          sug ?? CustomCategoryModel.catalogoIconos.first.clave;
+                      _iconoAuto = sug != null;
+                    });
+                  },
                   decoration: InputDecoration(
                     labelText: t.nombreCategoriaLabel,
                     hintText: t.nombreCategoriaHint,
@@ -1428,6 +1439,46 @@ class _CrearCategoriaDialogState extends State<_CrearCategoriaDialog> {
                     return null;
                   },
                 ),
+                const SizedBox(height: 6),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 150),
+                  child: Row(
+                    key: ValueKey<bool>(_iconoAuto),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 1),
+                        child: Icon(
+                          Icons.auto_awesome_rounded,
+                          size: 14,
+                          color: _iconoAuto
+                              ? (esOscuro
+                                  ? AppTheme.neonVerde
+                                  : AppTheme.esmeralda)
+                              : textoSec,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          _iconoAuto
+                              ? t.iconoSugeridoAuto
+                              : t.iconoSugerenciaHint,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight:
+                                _iconoAuto ? FontWeight.w600 : FontWeight.w400,
+                            color: _iconoAuto
+                                ? (esOscuro
+                                    ? AppTheme.neonVerde
+                                    : AppTheme.esmeralda)
+                                : textoSec,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 10),
                 Text(
                   t.eligeIconoLabel,
@@ -1448,8 +1499,11 @@ class _CrearCategoriaDialogState extends State<_CrearCategoriaDialog> {
                     return InkWell(
                       key: ValueKey<String>('icon_opt_${opt.clave}'),
                       borderRadius: BorderRadius.circular(12),
-                      onTap: () =>
-                          setState(() => _iconoSeleccionado = opt.clave),
+                      onTap: () => setState(() {
+                        _iconoSeleccionado = opt.clave;
+                        _iconoManual = true;
+                        _iconoAuto = false;
+                      }),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 150),
                         width: 42,

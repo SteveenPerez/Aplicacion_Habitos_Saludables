@@ -130,15 +130,15 @@ Exporta `web_notification_bridge_web.dart` cuando está disponible `dart.library
   - `habit_logs`: `userId (ASC)` + `habitId (ASC)`
 - **Despliegue:** `firebase deploy --only firestore`
 
-## 6. Validación Automatizada (53 pruebas en 8 archivos)
+## 6. Validación Automatizada (54 pruebas en 8 archivos)
 
 Pruebas ejecutables sin conexión a Firebase mediante `flutter test`:
 
 - `test/models_test.dart` (4 pruebas): serialización de `UserModel`, `HabitModel` (5 categorías `RF-04`) y `HabitLogModel` (`timestampRegistro` y legado `fechaRegistro`).
 - `test/streak_calculator_test.dart` (6 pruebas): motor de rachas consecutivas (`CA-04`, `HU-14`, `HU-15`, `HU-16`).
 - `test/stats_calculator_test.dart` (4 pruebas): adherencia semanal/mensual, días programados e inclusión de hábitos archivados (`HU-18`, `HU-19`, `CA-03`, `CU-04`).
-- `test/habit_validation_test.dart` (7 pruebas): invariantes de negocio de hábitos, normalización de nombre y validación/codificación de foto de perfil Base64 y `preset`.
+- `test/habit_validation_test.dart` (8 pruebas): invariantes de negocio de hábitos, normalización de nombre, validación/codificación de foto de perfil Base64 y `preset`, y sugerencia inteligente de ícono (`CustomCategoryModel.sugerirIcono` con 24 íconos).
 - `test/reminder_scheduler_test.dart` (9 pruebas): parseo de horas `12h AM/PM` y `24h`, cálculo de próxima ocurrencia, IDs determinísticos, disparo único por minuto y sincronización desde `HabitProvider`.
 - `test/streak_milestone_test.dart` (5 pruebas): detección de hitos (`10`, `100`, `200`, `300`...), paletas progresivas, overlay animado sin ciclos infinitos y sincronización automática de rachas vencidas.
 - `test/widget_test.dart` (9 pruebas): renderizado y validaciones de `AuthScreen`, envío con tecla `Enter`, indicador de fortaleza de contraseña, recuperación de contraseña y modal de Términos y Condiciones.
-- `test/app_integration_test.dart` (9 pruebas): flujo completo E2E, layout responsivo `360x640 dp` sin overflow (`RNF-04`), perfil interactivo, seguridad/validaciones, rail lateral en escritorio (`1280x800`) con texto `1.4x` en móvil, nuevas funciones (saludo multilingüe, sugerencias rápidas, modo oscuro e idioma), eliminación permanente de hábitos, mapa de consistencia interactivo y modales traducidos, filtro por categoría + restauración de hábitos archivados, y categorías personalizadas (crear con 20 íconos, filtrar, eliminar con doble aviso y paso automático a `'Otro'`).
+- `test/app_integration_test.dart` (9 pruebas): flujo completo E2E, layout responsivo `360x640 dp` sin overflow (`RNF-04`), perfil interactivo, seguridad/validaciones, rail lateral en escritorio (`1280x800`) con texto `1.4x` en móvil, nuevas funciones (saludo multilingüe, sugerencias rápidas, modo oscuro e idioma), eliminación permanente de hábitos, mapa de consistencia interactivo y modales traducidos, filtro por categoría + restauración de hábitos archivados, y categorías personalizadas (crear con 24 íconos y sugerencia automática por palabras clave, filtrar, eliminar con doble aviso y paso automático a `'Otro'`).

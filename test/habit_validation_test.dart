@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:habitos_saludable/models/custom_category_model.dart';
 import 'package:habitos_saludable/models/habit_model.dart';
 import 'package:habitos_saludable/services/auth_service.dart';
 import 'package:habitos_saludable/services/habit_service.dart';
@@ -167,6 +168,24 @@ void main() {
         () => AuthService.codificarImagenBase64(bytesGrandes),
         throwsException,
       );
+    });
+  });
+
+  group('CustomCategoryModel.sugerirIcono', () {
+    test('detecta palabras clave en 4 idiomas sin tildes y mantiene 24 iconos', () {
+      expect(CustomCategoryModel.catalogoIconos.length, 24);
+      expect(CustomCategoryModel.catalogoIconos.first.clave, 'sparkle');
+
+      expect(CustomCategoryModel.sugerirIcono('Sacar al perro'), 'pets');
+      expect(CustomCategoryModel.sugerirIcono('Higiene dental'), 'dental');
+      expect(CustomCategoryModel.sugerirIcono('Ahorro mensual'), 'finance');
+      expect(CustomCategoryModel.sugerirIcono('Vitaminas'), 'pill');
+      expect(CustomCategoryModel.sugerirIcono('Read books'), 'book');
+      expect(CustomCategoryModel.sugerirIcono('Viaje a la playa'), 'travel');
+      expect(CustomCategoryModel.sugerirIcono('Cuidado de la PIEL'), 'skincare');
+      expect(CustomCategoryModel.sugerirIcono('Inglés'), 'book');
+      expect(CustomCategoryModel.sugerirIcono('xyzqw'), isNull);
+      expect(CustomCategoryModel.sugerirIcono(''), isNull);
     });
   });
 }
