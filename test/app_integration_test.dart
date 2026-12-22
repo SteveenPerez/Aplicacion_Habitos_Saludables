@@ -1402,11 +1402,20 @@ void main() {
     await tester.tap(btnNuevaCat);
     await tester.pumpAndSettle();
 
+    expect(find.text('1 / 3'), findsOneWidget);
+    final btnNext = find.byKey(const ValueKey<String>('icon_page_next'));
+    await tester.ensureVisible(btnNext);
+    await tester.pumpAndSettle();
+    await tester.tap(btnNext);
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 3'), findsOneWidget);
+
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Nombre de la categoría'),
       'higiene dental',
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 3'), findsOneWidget);
     expect(
       find.textContaining('Ícono sugerido automáticamente'),
       findsOneWidget,

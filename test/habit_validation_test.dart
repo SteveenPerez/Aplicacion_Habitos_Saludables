@@ -172,8 +172,12 @@ void main() {
   });
 
   group('CustomCategoryModel.sugerirIcono', () {
-    test('detecta palabras clave en 4 idiomas sin tildes y mantiene 24 iconos', () {
-      expect(CustomCategoryModel.catalogoIconos.length, 24);
+    test('detecta palabras clave en 4 idiomas sin tildes y mantiene 84 iconos (3 paginas 7x4)', () {
+      expect(CustomCategoryModel.catalogoIconos.length, 84);
+      expect(
+        CustomCategoryModel.catalogoIconos.map((e) => e.clave).toSet().length,
+        84,
+      );
       expect(CustomCategoryModel.catalogoIconos.first.clave, 'sparkle');
 
       expect(CustomCategoryModel.sugerirIcono('Sacar al perro'), 'pets');
@@ -181,11 +185,20 @@ void main() {
       expect(CustomCategoryModel.sugerirIcono('Ahorro mensual'), 'finance');
       expect(CustomCategoryModel.sugerirIcono('Vitaminas'), 'pill');
       expect(CustomCategoryModel.sugerirIcono('Read books'), 'book');
+      expect(CustomCategoryModel.sugerirIcono('Estudiar'), 'book');
+      expect(CustomCategoryModel.sugerirIcono('Inglés'), 'language');
+      expect(CustomCategoryModel.sugerirIcono('Programar'), 'code');
+      expect(CustomCategoryModel.sugerirIcono('Fútbol'), 'soccer');
+      expect(CustomCategoryModel.sugerirIcono('Podcast'), 'podcast');
+      expect(CustomCategoryModel.sugerirIcono('Reciclar'), 'trash');
       expect(CustomCategoryModel.sugerirIcono('Viaje a la playa'), 'travel');
       expect(CustomCategoryModel.sugerirIcono('Cuidado de la PIEL'), 'skincare');
-      expect(CustomCategoryModel.sugerirIcono('Inglés'), 'book');
       expect(CustomCategoryModel.sugerirIcono('xyzqw'), isNull);
       expect(CustomCategoryModel.sugerirIcono(''), isNull);
+
+      expect(CustomCategoryModel.paginaDeIcono('pets'), 0);
+      expect(CustomCategoryModel.paginaDeIcono('code'), 1);
+      expect(CustomCategoryModel.paginaDeIcono('podcast'), 2);
     });
   });
 }

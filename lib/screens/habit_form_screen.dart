@@ -1343,6 +1343,7 @@ class _CrearCategoriaDialogState extends State<_CrearCategoriaDialog> {
   String _iconoSeleccionado = CustomCategoryModel.catalogoIconos.first.clave;
   bool _iconoManual = false;
   bool _iconoAuto = false;
+  int _paginaIconos = 0;
   bool _guardando = false;
   String? _errorGuardar;
 
@@ -1413,6 +1414,9 @@ class _CrearCategoriaDialogState extends State<_CrearCategoriaDialog> {
                       _iconoSeleccionado =
                           sug ?? CustomCategoryModel.catalogoIconos.first.clave;
                       _iconoAuto = sug != null;
+                      if (sug != null) {
+                        _paginaIconos = CustomCategoryModel.paginaDeIcono(sug);
+                      }
                     });
                   },
                   decoration: InputDecoration(
@@ -1489,63 +1493,191 @@ class _CrearCategoriaDialogState extends State<_CrearCategoriaDialog> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: CustomCategoryModel.catalogoIconos.map((opt) {
-                    final activo = _iconoSeleccionado == opt.clave;
+                Builder(
+                  builder: (_) {
+                    const porPagina = CustomCategoryModel.iconosPorPagina;
+                    final todos = CustomCategoryModel.catalogoIconos;
+                    final totalPaginas = (todos.length / porPagina).ceil();
+                    final paginaSegura = _paginaIconos.clamp(0, totalPaginas - 1);
+                    final inicio = paginaSegura * porPagina;
+                    final fin = (inicio + porPagina).clamp(0, todos.length);
+                    final itemsPagina = todos.sublist(inicio, fin);
                     final colorActivo =
                         esOscuro ? AppTheme.neonVerde : AppTheme.verdeBosque;
-                    return InkWell(
-                      key: ValueKey<String>('icon_opt_${opt.clave}'),
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => setState(() {
-                        _iconoSeleccionado = opt.clave;
-                        _iconoManual = true;
-                        _iconoAuto = false;
-                      }),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 150),
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: activo
-                              ? colorActivo
-                              : (esOscuro
-                                  ? AppTheme.negroCarbon
-                                  : AppTheme.verdeSalvia
-                                      .withValues(alpha: 0.6)),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: activo
-                                ? AppTheme.neonVerde
-                                : (esOscuro
-                                    ? AppTheme.bordeOscuroNeon
-                                    : AppTheme.bordeSuave),
-                            width: activo ? 1.6 : 1.0,
+
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 160),
+                          child: Column(
+                            key: ValueKey<int>(paginaSegura),
+                            mainAxisSize: MainAxisSize.min,
+                            children: List.generate(4, (fila) {
+                              return Padding(
+                                padding: EdgeInsets.only(
+                                  bottom: fila < 3 ? 8 : 0,
+                                ),
+                                child: Row(
+                                  children: List.generate(7, (col) {
+                                    final idx = fila * 7 + col;
+                                    final child = idx < itemsPagina.length
+                                        ? (() {
+                                            final opt = itemsPagina[idx];
+                                            final activo =
+                                                _iconoSeleccionado == opt.clave;
+                                            return InkWell(
+                                              key: ValueKey<String>(
+                                                'icon_opt_${opt.clave}',
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              onTap: () => setState(() {
+                                                _iconoSeleccionado = opt.clave;
+                                                _iconoManual = true;
+                                                _iconoAuto = false;
+                                              }),
+                                              child: AnimatedContainer(
+                                                duration: const Duration(
+                                                  milliseconds: 150,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: activo
+                                                      ? colorActivo
+                                                      : (esOscuro
+                                                          ? AppTheme.negroCarbon
+                                                          : AppTheme.verdeSalvia
+                                                              .withValues(
+                                                              alpha: 0.6,
+                                                            )),
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                  border: Border.all(
+                                                    color: activo
+                                                        ? AppTheme.neonVerde
+                                                        : (esOscuro
+                                                            ? AppTheme
+                                                                .bordeOscuroNeon
+                                                            : AppTheme
+                                                                .bordeSuave),
+                                                    width: activo ? 1.6 : 1.0,
+                                                  ),
+                                                  boxShadow: activo
+                                                      ? [
+                                                          BoxShadow(
+                                                            color: AppTheme
+                                                                .neonVerde
+                                                                .withValues(
+                                                              alpha: 0.35,
+                                                            ),
+                                                            blurRadius: 8,
+                                                          ),
+                                                        ]
+                                                      : const [],
+                                                ),
+                                                child: Icon(
+                                                  opt.icon,
+                                                  size: 19,
+                                                  color: activo
+                                                      ? (esOscuro
+                                                          ? AppTheme
+                                                              .fondoObsidiana
+                                                          : Colors.white)
+                                                      : textoOsc,
+                                                ),
+                                              ),
+                                            );
+                                          })()
+                                        : const SizedBox.shrink();
+
+                                    return Expanded(
+                                      child: Padding(
+                                        padding: EdgeInsets.only(
+                                          right: col < 6 ? 8 : 0,
+                                        ),
+                                        child: AspectRatio(
+                                          aspectRatio: 1,
+                                          child: child,
+                                        ),
+                                      ),
+                                    );
+                                  }),
+                                ),
+                              );
+                            }),
                           ),
-                          boxShadow: activo
-                              ? [
-                                  BoxShadow(
-                                    color: AppTheme.neonVerde
-                                        .withValues(alpha: 0.35),
-                                    blurRadius: 8,
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            IconButton(
+                              key: const ValueKey<String>('icon_page_prev'),
+                              tooltip: t.paginaAnteriorTooltip,
+                              visualDensity: VisualDensity.compact,
+                              iconSize: 20,
+                              onPressed: paginaSegura > 0
+                                  ? () => setState(
+                                        () => _paginaIconos = paginaSegura - 1,
+                                      )
+                                  : null,
+                              icon: const Icon(Icons.chevron_left_rounded),
+                            ),
+                            const SizedBox(width: 4),
+                            ...List.generate(totalPaginas, (pIdx) {
+                              final esActual = pIdx == paginaSegura;
+                              return InkWell(
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: () =>
+                                    setState(() => _paginaIconos = pIdx),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 6,
                                   ),
-                                ]
-                              : const [],
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 160),
+                                    width: esActual ? 18 : 7,
+                                    height: 7,
+                                    decoration: BoxDecoration(
+                                      color: esActual
+                                          ? (esOscuro
+                                              ? AppTheme.neonVerde
+                                              : AppTheme.verdeBosque)
+                                          : textoSec.withValues(alpha: 0.35),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${paginaSegura + 1} / $totalPaginas',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: textoSec,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            IconButton(
+                              key: const ValueKey<String>('icon_page_next'),
+                              tooltip: t.paginaSiguienteTooltip,
+                              visualDensity: VisualDensity.compact,
+                              iconSize: 20,
+                              onPressed: paginaSegura < totalPaginas - 1
+                                  ? () => setState(
+                                        () => _paginaIconos = paginaSegura + 1,
+                                      )
+                                  : null,
+                              icon: const Icon(Icons.chevron_right_rounded),
+                            ),
+                          ],
                         ),
-                        child: Icon(
-                          opt.icon,
-                          size: 20,
-                          color: activo
-                              ? (esOscuro
-                                  ? AppTheme.fondoObsidiana
-                                  : Colors.white)
-                              : textoOsc,
-                        ),
-                      ),
+                      ],
                     );
-                  }).toList(),
+                  },
                 ),
                 if (_errorGuardar != null) ...[
                   const SizedBox(height: 12),

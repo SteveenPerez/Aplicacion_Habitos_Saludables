@@ -1557,6 +1557,18 @@ class AppStrings {
         'Ícone sugerido automaticamente (você pode alterá-lo).',
         'Icône suggérée automatiquement (vous pouvez la changer).',
       );
+  String get paginaAnteriorTooltip => _pick(
+        'Página anterior',
+        'Previous page',
+        'Página anterior',
+        'Page précédente',
+      );
+  String get paginaSiguienteTooltip => _pick(
+        'Página siguiente',
+        'Next page',
+        'Próxima página',
+        'Page suivante',
+      );
   String get crearBtn => _pick('Crear', 'Create', 'Criar', 'Créer');
   String get errCategoriaVacia => _pick(
         'Ingresa un nombre para la categoría.',
